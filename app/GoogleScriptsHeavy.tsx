@@ -33,6 +33,7 @@ const SOCIAL_DOMAINS = [
   "linkedin.com",
 ];
 const MESSAGING_DOMAINS = ["wa.me", "t.me"];
+const OUTLOOK_DOMAINS = ["outlook.live.com", "outlook.office.com"];
 
 function classifyOutboundLinkType(hostname: string, pathname: string): string {
   const h = hostname.toLowerCase();
@@ -46,6 +47,16 @@ function classifyOutboundLinkType(hostname: string, pathname: string): string {
       pathname.startsWith("/maps"))
   ) {
     return "maps";
+  }
+
+  // The add-to-calendar menu already sends `add_to_calendar` for these.
+  if (
+    ((h === "google.com" || h.endsWith(".google.com")) &&
+      pathname.startsWith("/calendar/")) ||
+    (OUTLOOK_DOMAINS.includes(h) &&
+      (pathname.startsWith("/owa/") || pathname.startsWith("/calendar")))
+  ) {
+    return "calendar";
   }
 
   // Social profiles

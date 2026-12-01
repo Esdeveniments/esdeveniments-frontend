@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
+import EventImage from "../app/[locale]/e/[eventId]/components/EventImage";
 
 vi.mock("@lib/context/AdContext", () => ({ ADS_SCRIPT_SETTLED_EVENT: "ads-script-settled" }));
 
@@ -86,6 +87,50 @@ describe("GoogleScriptsHeavy click analytics", () => {
         category_slug: "musica",
         place_slug: "girona",
       }),
+    ]);
+  });
+
+  it("types the hero image open as image_open with the event's id and slug", async () => {
+    const events = await setup();
+    const { container } = render(
+      <EventImage
+        image="https://fitxers.example.cat/agenda/concert.jpg"
+        title="Concert"
+        eventId="99"
+        eventSlug="concert-girona"
+      />,
+    );
+
+    fireEvent.click(container.querySelector("a") as HTMLAnchorElement);
+
+    expect(events()).toContainEqual([
+      "event",
+      "outbound_click",
+      expect.objectContaining({
+        link_type: "image_open",
+        context: "event_image",
+        event_id: "99",
+        event_slug: "concert-girona",
+      }),
+    ]);
+  });
+
+  it.each([
+    ["https://www.google.com/calendar/render?action=TEMPLATE", "calendar"],
+    ["https://outlook.live.com/owa/?path=%2Fcalendar%2Faction%2Fcompose", "calendar"],
+    ["https://outlook.office.com/calendar/action/compose", "calendar"],
+    ["https://www.google.com/maps/search/?q=girona", "maps"],
+    ["https://outlook.live.com/mail/", "external_website"],
+  ])("classifies %s as %s", async (href, linkType) => {
+    const events = await setup();
+    const { getByText } = render(<a href={href}>Link</a>);
+
+    fireEvent.click(getByText("Link"));
+
+    expect(events()).toContainEqual([
+      "event",
+      "outbound_click",
+      expect.objectContaining({ link_type: linkType }),
     ]);
   });
 });
