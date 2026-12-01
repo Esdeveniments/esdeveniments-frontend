@@ -143,6 +143,7 @@ describe("GoogleScriptsHeavy click analytics", () => {
     ["https://www.google.com/maps/search/?q=girona", "maps"],
     ["https://calendar.google.com/calendar/embed?src=agenda%40example.cat", "external_website"],
     ["https://outlook.live.com/mail/", "external_website"],
+    ["https://outlook.live.com/owa/?path=%2Fmail%2Finbox", "external_website"],
   ])("classifies %s as %s", async (href, linkType) => {
     const events = await setup();
     const { getByText } = render(<a href={href}>Link</a>);

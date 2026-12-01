@@ -35,7 +35,7 @@ const SOCIAL_DOMAINS = [
 const MESSAGING_DOMAINS = ["wa.me", "t.me"];
 const OUTLOOK_DOMAINS = ["outlook.live.com", "outlook.office.com"];
 
-function classifyOutboundLinkType(hostname: string, pathname: string): string {
+function classifyOutboundLinkType(hostname: string, pathname: string, owaPath: string | null): string {
   const h = hostname.toLowerCase();
 
   // Maps
@@ -54,7 +54,8 @@ function classifyOutboundLinkType(hostname: string, pathname: string): string {
     ((h === "google.com" || h === "www.google.com") &&
       pathname === "/calendar/render") ||
     (OUTLOOK_DOMAINS.includes(h) &&
-      (pathname.startsWith("/owa/") || pathname.startsWith("/calendar")))
+      (pathname.startsWith("/calendar/") ||
+        (pathname.startsWith("/owa/") && Boolean(owaPath?.startsWith("/calendar/")))))
   ) {
     return "calendar";
   }
@@ -206,7 +207,7 @@ export default function GoogleScriptsHeavy({
       // Classify link_type from domain when not explicitly set via data attribute
       const resolvedLinkType =
         outboundDataset.analyticsLinkType ||
-        classifyOutboundLinkType(url.hostname, url.pathname);
+        classifyOutboundLinkType(url.hostname, url.pathname, url.searchParams.get("path"));
 
       win.gtag("event", "outbound_click", {
         link_domain: url.hostname,
