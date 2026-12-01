@@ -51,8 +51,8 @@ function classifyOutboundLinkType(hostname: string, pathname: string): string {
 
   // The add-to-calendar menu already sends `add_to_calendar` for these.
   if (
-    ((h === "google.com" || h.endsWith(".google.com")) &&
-      pathname.startsWith("/calendar/")) ||
+    ((h === "google.com" || h === "www.google.com") &&
+      pathname === "/calendar/render") ||
     (OUTLOOK_DOMAINS.includes(h) &&
       (pathname.startsWith("/owa/") || pathname.startsWith("/calendar")))
   ) {

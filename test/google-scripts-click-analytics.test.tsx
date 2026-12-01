@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 import EventImage from "../app/[locale]/e/[eventId]/components/EventImage";
+import ShareMenu from "@components/ui/common/share/ShareMenu";
 
 vi.mock("@lib/context/AdContext", () => ({ ADS_SCRIPT_SETTLED_EVENT: "ads-script-settled" }));
 
@@ -115,11 +116,32 @@ describe("GoogleScriptsHeavy click analytics", () => {
     ]);
   });
 
+  it("does not count a share menu link as an outbound website click", async () => {
+    const events = await setup();
+    const { container } = render(
+      <ShareMenu
+        id="share-menu"
+        target={{ title: "Concert", text: "Concert", url: "https://www.esdeveniments.cat/e/concert" }}
+        onClose={vi.fn()}
+        onShared={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('a[href^="https://wa.me/"]') as HTMLAnchorElement);
+
+    expect(events()).toContainEqual([
+      "event",
+      "outbound_click",
+      expect.objectContaining({ link_type: "share" }),
+    ]);
+  });
+
   it.each([
     ["https://www.google.com/calendar/render?action=TEMPLATE", "calendar"],
     ["https://outlook.live.com/owa/?path=%2Fcalendar%2Faction%2Fcompose", "calendar"],
     ["https://outlook.office.com/calendar/action/compose", "calendar"],
     ["https://www.google.com/maps/search/?q=girona", "maps"],
+    ["https://calendar.google.com/calendar/embed?src=agenda%40example.cat", "external_website"],
     ["https://outlook.live.com/mail/", "external_website"],
   ])("classifies %s as %s", async (href, linkType) => {
     const events = await setup();
