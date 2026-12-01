@@ -34,6 +34,7 @@ const SOCIAL_DOMAINS = [
 ];
 const MESSAGING_DOMAINS = ["wa.me", "t.me"];
 const OUTLOOK_DOMAINS = ["outlook.live.com", "outlook.office.com"];
+const OUTLOOK_COMPOSE_PATHS = ["/calendar/action/compose", "/calendar/0/deeplink/compose"];
 
 function classifyOutboundLinkType(hostname: string, pathname: string, owaPath: string | null): string {
   const h = hostname.toLowerCase();
@@ -54,8 +55,8 @@ function classifyOutboundLinkType(hostname: string, pathname: string, owaPath: s
     ((h === "google.com" || h === "www.google.com") &&
       pathname === "/calendar/render") ||
     (OUTLOOK_DOMAINS.includes(h) &&
-      (pathname.startsWith("/calendar/") ||
-        (pathname.startsWith("/owa/") && Boolean(owaPath?.startsWith("/calendar/")))))
+      (OUTLOOK_COMPOSE_PATHS.includes(pathname) ||
+        (pathname.startsWith("/owa/") && OUTLOOK_COMPOSE_PATHS.includes(owaPath ?? ""))))
   ) {
     return "calendar";
   }
