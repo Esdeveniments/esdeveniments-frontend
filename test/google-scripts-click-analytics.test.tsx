@@ -140,6 +140,7 @@ describe("GoogleScriptsHeavy click analytics", () => {
     ["https://www.google.com/calendar/render?action=TEMPLATE", "calendar"],
     ["https://outlook.live.com/owa/?path=%2Fcalendar%2Faction%2Fcompose", "calendar"],
     ["https://outlook.office.com/calendar/action/compose", "calendar"],
+    ["https://outlook.office.com/calendar/0/deeplink/compose", "calendar"],
     ["https://www.google.com/maps/search/?q=girona", "maps"],
     ["https://calendar.google.com/calendar/embed?src=agenda%40example.cat", "external_website"],
     ["https://outlook.live.com/mail/", "external_website"],
