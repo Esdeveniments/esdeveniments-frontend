@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import { captureException } from "@sentry/nextjs";
 import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
-import { getAccessTokenFromCookies } from "@utils/auth-cookies";
+import {
+  getIdTokenFromCookies,
+  getRefreshTokenFromCookies,
+} from "@utils/auth-cookies";
 import { getCurrentUser } from "@lib/auth/session";
 import { fetchProfileStats } from "@lib/api/profile-stats";
 import ProfileStatsAuthGate from "@components/ui/profile-stats/ProfileStatsAuthGate";
@@ -25,7 +28,7 @@ async function readScenario(
 
 /**
  * Session check, report read and the error state shared by both screens. The
- * token and session check is the real boundary. It hands the account it
+ * cookie and session check is the real boundary. It hands the account it
  * rendered for to the client guard, which covers a report restored from the
  * router cache after the session ended or changed. `withHeading` adds the page
  * title above the sign-in and error states, for the route whose own title is
@@ -55,11 +58,17 @@ export default async function ProfileStatsGate({
     );
   };
 
-  const [token, user] = await Promise.all([
-    getAccessTokenFromCookies(),
-    getCurrentUser(),
+  // The same "signed out" rule as resolveSession (GET /api/auth/me): no
+  // id_token and no refresh token. With either, an unverifiable user (an
+  // expired id_token the refresh token restores, a Logto outage) gets the
+  // retry state, which succeeds once /api/auth/me has renewed the cookies.
+  const [idToken, refreshToken] = await Promise.all([
+    getIdTokenFromCookies(),
+    getRefreshTokenFromCookies(),
   ]);
-  if (!token || !user) return unavailable(<ProfileStatsAuthGate />);
+  if (!idToken && !refreshToken) return unavailable(<ProfileStatsAuthGate />);
+  const user = await getCurrentUser();
+  if (!user) return unavailable(<ProfileStatsError />);
 
   let report: ProfileStatsReport;
   try {

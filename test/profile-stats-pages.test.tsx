@@ -5,14 +5,16 @@ import "@testing-library/jest-dom";
 import type { ReactElement, ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
-  token: vi.fn(),
+  idToken: vi.fn(),
+  refreshToken: vi.fn(),
   currentUser: vi.fn(),
   fetchStats: vi.fn(),
   captureException: vi.fn(),
 }));
 
 vi.mock("@utils/auth-cookies", () => ({
-  getAccessTokenFromCookies: mocks.token,
+  getIdTokenFromCookies: mocks.idToken,
+  getRefreshTokenFromCookies: mocks.refreshToken,
 }));
 vi.mock("@lib/auth/session", () => ({ getCurrentUser: mocks.currentUser }));
 vi.mock("@lib/api/profile-stats", () => ({ fetchProfileStats: mocks.fetchStats }));
@@ -50,7 +52,8 @@ const query = (value?: string) => Promise.resolve(value ? { escenari: value } : 
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.token.mockResolvedValue("token");
+  mocks.idToken.mockResolvedValue("id-token");
+  mocks.refreshToken.mockResolvedValue("refresh-token");
   mocks.currentUser.mockResolvedValue({ id: "uuid", logtoId: "owner" });
   mocks.fetchStats.mockResolvedValue(report);
 });
@@ -92,18 +95,26 @@ describe("ProfileStatsGate", () => {
     return render(element as never);
   };
 
-  it("shows the sign-in gate, and reads nothing, without a session token", async () => {
-    mocks.token.mockResolvedValue(null);
+  it("shows the sign-in gate, and reads nothing, with neither an id_token nor a refresh token", async () => {
+    mocks.idToken.mockResolvedValue(null);
+    mocks.refreshToken.mockResolvedValue(null);
     await renderGate({});
     expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
     expect(mocks.fetchStats).not.toHaveBeenCalled();
   });
 
-  it("shows the sign-in gate when the session has no verified user", async () => {
+  it("shows the retry state, not the sign-in gate, when the cookies exist but the user can't be verified", async () => {
     mocks.currentUser.mockResolvedValue(null);
     await renderGate({});
-    expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
+    expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("profile-stats-auth-gate")).not.toBeInTheDocument();
     expect(mocks.fetchStats).not.toHaveBeenCalled();
+  });
+
+  it("treats a refresh token alone as signed in", async () => {
+    mocks.idToken.mockResolvedValue(null);
+    await renderGate({});
+    expect(screen.getByText("report")).toBeInTheDocument();
   });
 
   it("reports a failed read and shows the retry state", async () => {
@@ -119,12 +130,16 @@ describe("ProfileStatsGate", () => {
     expect(screen.getByText("report")).toBeInTheDocument();
   });
 
-  it("hands the guard the account it rendered the report for", async () => {
+  it.each([
+    ["its Logto id when the backend id is present", { id: "uuid", logtoId: "owner" }, "owner"],
+    ["its id when enrichment failed and there is no Logto id", { id: "owner" }, "owner"],
+  ])("hands the guard the account by %s", async (_label, user, expected) => {
+    mocks.currentUser.mockResolvedValue(user);
     const element = (await ProfileStatsGate({
       searchParams: query(),
       children: () => <p>report</p>,
     })) as ReactElement<{ owner: string }>;
-    expect(element.props.owner).toBe("owner");
+    expect(element.props.owner).toBe(expected);
   });
 
   it("passes a known preview scenario to the reader and ignores an unknown one", async () => {
@@ -135,7 +150,8 @@ describe("ProfileStatsGate", () => {
   });
 
   it("adds the page title to the sign-in and error states on request", async () => {
-    mocks.token.mockResolvedValue(null);
+    mocks.idToken.mockResolvedValue(null);
+    mocks.refreshToken.mockResolvedValue(null);
     await renderGate({ withHeading: true });
     expect(screen.getByRole("heading", { level: 1, name: "Estadístiques" })).toBeInTheDocument();
   });
@@ -145,7 +161,7 @@ describe("loading fallbacks", () => {
   // The reader never answers, so the gate stays suspended and the page's own
   // Suspense fallback is what a visitor sees first.
   beforeEach(() => {
-    mocks.token.mockReturnValue(new Promise(() => {}));
+    mocks.idToken.mockReturnValue(new Promise(() => {}));
   });
 
   const fulfilled = <T,>(value: T): Promise<T> =>

@@ -205,6 +205,24 @@ describe("ProfileStatsSessionGuard", () => {
     expect(hidden()).not.toHaveClass("invisible");
   });
 
+  it("shows the report once the first check confirms its owner, with auth still hydrating", async () => {
+    const refetchUser = store(null, { id: "uuid", logtoId: "A" });
+    auth = { ...auth, isLoading: true };
+    const { rerender } = render(guarded());
+    expect(hidden()).toHaveClass("invisible");
+    await settle(refetchUser, 1, rerender, guarded);
+    expect(hidden()).not.toHaveClass("invisible");
+    expect(gate()).not.toBeInTheDocument();
+  });
+
+  it("shows the sign-in gate when auth was still hydrating and ends signed out", async () => {
+    const refetchUser = store(null, null);
+    auth = { ...auth, isLoading: true };
+    const { rerender } = render(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
+    expect(gate()).toBeInTheDocument();
+  });
+
   it("shows the sign-in gate when the session ended while the report was cached", async () => {
     const refetchUser = store({ id: "A" }, null);
     const { rerender } = render(guarded());

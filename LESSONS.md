@@ -1396,6 +1396,13 @@ becomes visible, mount and every re-show, keeps the report `invisible` until
 the answer is in, and shows it only if `/api/auth/me` returns that same
 account. Invisible, not a skeleton, so nothing shifts.
 
+The server side follows `resolveSession` (GET /api/auth/me): signed out means
+no id_token and no refresh token. With either cookie, a user that can't be
+verified right now (an expired id_token the refresh token would restore, a
+Logto outage) gets the retry state, not the sign-in gate, and a retry works
+once `/api/auth/me` has renewed the cookies. Gating on `getCurrentUser()` alone
+showed the sign-in gate to signed-in owners.
+
 Do not take the owner from the auth store. A first version read it at re-show
 time, and review found the hole: another stats page's check moves the store to
 the new account, so the next return compared B with B and showed A's hidden
