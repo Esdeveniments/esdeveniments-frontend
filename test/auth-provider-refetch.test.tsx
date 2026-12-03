@@ -3,9 +3,9 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import { useContext } from "react";
 import { AuthContext, AuthProvider } from "@lib/auth/AuthProvider";
 import { useAuth } from "@components/hooks/useAuth";
-import type { AuthUser } from "types/auth";
+import type { AuthCheckResult } from "types/auth";
 
-function Consumer({ onRefetched }: { onRefetched?: (user: AuthUser | null) => void }) {
+function Consumer({ onRefetched }: { onRefetched?: (result: AuthCheckResult) => void }) {
   const { user, refetchUser } = useAuth();
   return (
     <div>
@@ -20,7 +20,7 @@ function Consumer({ onRefetched }: { onRefetched?: (user: AuthUser | null) => vo
 const accountResponse = (username: string, id = username) =>
   Response.json({ user: { id, email: "a@b.com", name: "A", username } });
 
-const renderConsumer = (onRefetched?: (user: AuthUser | null) => void) =>
+const renderConsumer = (onRefetched?: (result: AuthCheckResult) => void) =>
   render(
     <AuthProvider>
       <Consumer onRefetched={onRefetched} />
@@ -51,7 +51,7 @@ describe("AuthProvider.refetchUser", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("does not hang forever on a stalled refetch — resolves once the abort timeout fires", async () => {
+  it("does not hang forever on a stalled refetch: it is unverified once the abort timeout fires, and the user stays", async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(accountResponse("first"))
       .mockImplementationOnce((_url, init) => {
@@ -62,7 +62,8 @@ describe("AuthProvider.refetchUser", () => {
         });
       });
 
-    renderConsumer();
+    const results: AuthCheckResult[] = [];
+    renderConsumer((result) => results.push(result));
 
     // Hydration settles with real timers first, so its own fetch/json/state
     // microtask chain doesn't get tangled up with fake-timer advancement.
@@ -78,7 +79,8 @@ describe("AuthProvider.refetchUser", () => {
       expect(screen.getByTestId("username")).toHaveTextContent("first");
 
       await act(() => vi.advanceTimersByTimeAsync(10_000));
-      expect(screen.getByTestId("username")).toHaveTextContent("none");
+      expect(results).toEqual(["unverified"]);
+      expect(screen.getByTestId("username")).toHaveTextContent("first");
     } finally {
       vi.useRealTimers();
     }
@@ -186,6 +188,37 @@ describe("AuthProvider.refetchUser", () => {
     renderConsumer();
 
     await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("username")).toHaveTextContent("none");
+  });
+  it("keeps the signed-in user and reports unverified when Logto stays unavailable", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(accountResponse("first"))
+      .mockResolvedValue(new Response(null, { status: 503 }));
+    const results: AuthCheckResult[] = [];
+    renderConsumer((result) => results.push(result));
+    await waitFor(() =>
+      expect(screen.getByTestId("username")).toHaveTextContent("first"),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "refetch" }));
+
+    await waitFor(() => expect(results).toEqual(["unverified"]), { timeout: 4000 });
+    expect(screen.getByTestId("username")).toHaveTextContent("first");
+  });
+
+  it("clears the user and reports null when the session is confirmed gone", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(accountResponse("first"))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    const results: AuthCheckResult[] = [];
+    renderConsumer((result) => results.push(result));
+    await waitFor(() =>
+      expect(screen.getByTestId("username")).toHaveTextContent("first"),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "refetch" }));
+
+    await waitFor(() => expect(results).toEqual([null]));
     expect(screen.getByTestId("username")).toHaveTextContent("none");
   });
 });

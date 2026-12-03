@@ -1697,6 +1697,16 @@ export interface ProfileStatsPagerProps {
   totalPages: number;
 }
 
+export interface ProfileStatsErrorProps {
+  /** Replaces the default retry (renew the session, then refresh the page). */
+  onRetry?: () => void;
+}
+
+export interface ProfileStatsBackLinkProps {
+  href: string;
+  label: string;
+}
+
 export interface ProfileStatsMetricsProps {
   views: import("types/api/profile-stats").ProfileStatsMetric;
   websiteClicks: import("types/api/profile-stats").ProfileStatsMetric;

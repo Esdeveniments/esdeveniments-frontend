@@ -309,7 +309,10 @@ resync, the `/publica` profile-completion gate would re-check a stale
 `false` even after a successful save. Client mutations that change
 session-derived fields (profile PATCH, avatar upload/remove) must call
 `refetchUser()`. It shares the mount-time retry and timeout and returns the
-resolved user or `null`. `router.refresh()` alone leaves `useAuth()` stale.
+user, `null` when signed out, or `"unverified"` when the check could not finish
+(Logto 503, network failure, timeout). `"unverified"` keeps the stored user, so
+a blip does not sign the whole app out. `router.refresh()` alone leaves
+`useAuth()` stale.
 
 ## The profile events endpoint takes `period=active|past`, not `status=upcoming|past`
 
@@ -1420,7 +1423,7 @@ whether from the first load or from a refetch, must not put the previous
 account back after a newer one landed. `AuthProvider` keeps one request slot.
 A new request aborts the previous one, only the newest response writes the
 store, and a superseded caller waits for that newest response.
-`test/auth-provider-refetch.test.tsx` covers both request orders. Code that
+`test/auth-provider-refetch.test.tsx` covers both request orders and the unverified result. The report guard shows Retry, not the sign-in prompt, for an unverified check. Code that
 fires several refetches relies on this, not on its own ordering.
 
 ## Gate an unfinished route in its layout, with a build-time flag

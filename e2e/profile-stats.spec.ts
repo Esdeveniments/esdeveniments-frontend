@@ -3,10 +3,11 @@ import { loginViaUI } from "./helpers/login";
 
 /**
  * Estadístiques report (local preview only). The route is a 404 in every
- * deployed build, so these specs skip when it is: run them against
- * `NEXT_PUBLIC_PROFILE_STATS_PREVIEW=1 yarn build && yarn start`, with
- * E2E_STAGING_EMAIL/PASSWORD and the _2 pair set. Drop the 404 skip when the
- * report ships.
+ * deployed build, so these specs skip when it is. Against a local build, export
+ * `NEXT_PUBLIC_PROFILE_STATS_PREVIEW=1` for the build, the server and this run,
+ * with E2E_STAGING_EMAIL/PASSWORD and the _2 pair set: with the flag exported,
+ * a 404 fails instead of skipping, so a broken flag-on build cannot pass by
+ * skipping every case. Drop the 404 skip when the report ships.
  */
 const BASE = "/perfil/me/estadistiques";
 const email = process.env.E2E_STAGING_EMAIL;

@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { useAuth } from "@components/hooks/useAuth";
 import { getAuthAccountId } from "@lib/auth/account-id";
 import ProfileStatsAuthGate from "./ProfileStatsAuthGate";
+import ProfileStatsError from "./ProfileStatsError";
 
 export default function ProfileStatsSessionGuard({
   owner,
@@ -17,18 +18,22 @@ export default function ProfileStatsSessionGuard({
 }) {
   const { user, refetchUser } = useAuth();
   const [checkedAccount, setCheckedAccount] = useState<string | null>();
+  const [unverified, setUnverified] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useLayoutEffect(() => {
     let pending: ReturnType<typeof refetchUser> | undefined;
     const check = () => {
       if (pending) return;
       setCheckedAccount(undefined);
+      setUnverified(false);
       const request = refetchUser();
       pending = request;
-      void request.then((checkedUser) => {
+      void request.then((checked) => {
         if (pending !== request) return;
         pending = undefined;
-        setCheckedAccount(checkedUser ? getAuthAccountId(checkedUser) : null);
+        if (checked === "unverified") setUnverified(true);
+        else setCheckedAccount(checked ? getAuthAccountId(checked) : null);
       });
     };
     const hide = () => {
@@ -55,7 +60,9 @@ export default function ProfileStatsSessionGuard({
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [owner, refetchUser]);
+  }, [owner, refetchUser, attempt]);
+
+  if (unverified) return <ProfileStatsError onRetry={() => setAttempt((n) => n + 1)} />;
 
   const activeAccount = user ? getAuthAccountId(user) : null;
   if (checkedAccount !== undefined && (checkedAccount !== owner || activeAccount !== owner)) {

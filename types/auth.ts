@@ -119,11 +119,15 @@ export interface AuthContextValue {
   /** Redirect the browser to clear the session and end the Logto session. */
   logout(): void;
   /**
-   * Refreshes the session and returns the newest checked user or null.
+   * Refreshes the session and returns the newest answer: the user, null when
+   * signed out, or "unverified" when the check could not finish (a Logto outage
+   * or a network failure). "unverified" leaves the stored user as it was.
    * Call after a profile or avatar mutation to update session-derived fields.
    */
-  refetchUser(): Promise<AuthUser | null>;
+  refetchUser(): Promise<AuthCheckResult>;
 }
+
+export type AuthCheckResult = AuthUser | null | "unverified";
 
 export interface AuthSessionState {
   user: AuthUser | null;

@@ -5,6 +5,7 @@ import type {
   ProfileStatsEvent,
   ProfileStatsEventResponse,
   ProfileStatsMetric,
+  ProfileStatsTotalMetric,
   ProfileStatsOverviewResponse,
 } from "types/api/profile-stats";
 import type {
@@ -167,7 +168,7 @@ export function buildProfileStatsDataset(
 const sumActivity = (
   events: ProfileStatsEvent[],
   key: "views" | "websiteClicks",
-): ProfileStatsMetric => {
+): ProfileStatsTotalMetric => {
   const metrics = events.map((event) => event[key]);
   const counted = metrics.filter((metric) => "count" in metric);
   if (counted.length) {

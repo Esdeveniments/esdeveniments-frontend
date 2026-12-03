@@ -8,7 +8,7 @@ type TestAuth = {
   isAuthenticated: boolean;
   isLoading: boolean;
   user?: TestAccount | null;
-  refetchUser?: () => Promise<TestAccount | null>;
+  refetchUser?: () => Promise<TestAccount | null | "unverified">;
 };
 let auth: TestAuth = { isAuthenticated: true, isLoading: false };
 const refresh = vi.fn();
@@ -307,11 +307,8 @@ describe("ProfileStatsDetail", () => {
   });
 
   it("gives the dates of partial data with a verified interval", () => {
-    render(<ProfileStatsDetail {...detailProps({
-      ...fira,
-      websiteClicks: { status: "partial", count: 1 },
-    })} />);
-    expect(screen.getByText(/Dades del 26 al 29 de novembre/)).toBeInTheDocument();
+    render(<ProfileStatsDetail {...detailProps(fira)} />);
+    expect(screen.getAllByText(/Dades del 26 al 29 de novembre/)).toHaveLength(2);
     expect(screen.getAllByText("Dades parcials")).toHaveLength(2);
   });
 
@@ -346,10 +343,14 @@ describe("ProfileStatsSessionGuard", () => {
   const gate = () => screen.queryByTestId("profile-stats-auth-gate");
 
   // Each /api/auth/me answer moves the shared store, as the real refetch does.
-  const store = (initial: TestAccount | null, ...answers: (TestAccount | null)[]) => {
+  const store = (
+    initial: TestAccount | null,
+    ...answers: (TestAccount | null | "unverified")[]
+  ) => {
     const queue = [...answers];
     const refetchUser = vi.fn(async () => {
       const next = (queue.length > 1 ? queue.shift() : queue[0]) ?? null;
+      if (next === "unverified") return next;
       auth = { ...auth, user: next, isAuthenticated: !!next };
       return next;
     });
@@ -371,6 +372,19 @@ describe("ProfileStatsSessionGuard", () => {
     const { rerender } = render(guarded());
     expect(hidden()).toHaveClass("invisible");
     await settle(refetchUser, 1, rerender, guarded);
+    expect(hidden()).not.toHaveClass("invisible");
+  });
+
+  it("offers Retry, not the sign-in prompt, when the check cannot finish, and shows the report after a good retry", async () => {
+    const refetchUser = store({ id: "A" }, "unverified", { id: "A" });
+    const { rerender } = render(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
+    expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
+    expect(screen.queryByText("private")).not.toBeInTheDocument();
+    expect(gate()).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Torna-ho a provar" }));
+    await settle(refetchUser, 2, rerender, guarded);
     expect(hidden()).not.toHaveClass("invisible");
   });
 

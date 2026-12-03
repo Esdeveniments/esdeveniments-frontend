@@ -1,13 +1,11 @@
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { Link } from "@i18n/routing";
+import type { ProfileStatsBackLinkProps } from "types/props";
 
 export default function ProfileStatsBackLink({
   href,
   label,
-}: {
-  href: string;
-  label: string;
-}) {
+}: ProfileStatsBackLinkProps) {
   return (
     <Link
       href={href}

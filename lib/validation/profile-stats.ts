@@ -22,15 +22,27 @@ const DateRangeSchema = z
   .object({ from: DaySchema, to: DaySchema })
   .refine(({ from, to }) => from <= to, "dates are inverted");
 
+const CompleteSchema = z.object({ status: z.literal("complete"), count: CountSchema });
+const PendingSchema = z.object({
+  status: z.literal("pending"),
+  expectedOn: DaySchema.optional(),
+});
+const UnavailableSchema = z.object({ status: z.literal("unavailable") });
+const PartialTotalSchema = z.object({ status: z.literal("partial"), count: CountSchema });
+
 const MetricSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("complete"), count: CountSchema }),
-  z.object({
-    status: z.literal("partial"),
-    count: CountSchema,
-    coverage: DateRangeSchema.optional(),
-  }),
-  z.object({ status: z.literal("pending"), expectedOn: DaySchema.optional() }),
-  z.object({ status: z.literal("unavailable") }),
+  CompleteSchema,
+  PartialTotalSchema.extend({ coverage: DateRangeSchema.optional() }),
+  PendingSchema,
+  UnavailableSchema,
+]);
+
+// Unknown keys are stripped, so a coverage range on a total never reaches the UI.
+const TotalMetricSchema = z.discriminatedUnion("status", [
+  CompleteSchema,
+  PartialTotalSchema,
+  PendingSchema,
+  UnavailableSchema,
 ]);
 
 const EventSchema = z.object({
@@ -55,8 +67,8 @@ const WindowInfoSchema = z.object({
 
 const OverviewSchema = WindowInfoSchema.extend({
   totals: z.object({
-    views: MetricSchema,
-    websiteClicks: MetricSchema,
+    views: TotalMetricSchema,
+    websiteClicks: TotalMetricSchema,
     favorites: CountSchema,
   }),
   counts: z.object({ all: CountSchema, upcoming: CountSchema, past: CountSchema }),

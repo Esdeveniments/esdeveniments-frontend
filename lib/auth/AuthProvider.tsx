@@ -12,6 +12,7 @@ import {
 import type {
   AuthContextInternal,
   AuthSessionState,
+  AuthCheckResult,
   AuthUser,
 } from "types/auth";
 import { useLocale } from "next-intl";
@@ -22,7 +23,7 @@ export const AuthContext = createContext<AuthContextInternal | undefined>(
   undefined,
 );
 
-async function loadUser(signal: AbortSignal): Promise<AuthUser | null> {
+async function loadUser(signal: AbortSignal): Promise<AuthCheckResult> {
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let resolveRetry: ((retry: boolean) => void) | undefined;
   const waitBeforeRetry = () =>
@@ -53,7 +54,9 @@ async function loadUser(signal: AbortSignal): Promise<AuthUser | null> {
       } catch {
         // One retry on a transient failure, including a 503 from Logto.
       }
-      if (attempt > 0 || signal.aborted || !(await waitBeforeRetry())) return null;
+      if (attempt > 0 || signal.aborted || !(await waitBeforeRetry())) {
+        return "unverified";
+      }
     }
   } finally {
     signal.removeEventListener("abort", cleanupRetry);
@@ -71,19 +74,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
   const latestRequestRef = useRef<{
     controller: AbortController;
-    result: Promise<AuthUser | null>;
+    result: Promise<AuthCheckResult>;
   } | null>(null);
-  const refetchUser = useCallback(async (): Promise<AuthUser | null> => {
+  const refetchUser = useCallback(async (): Promise<AuthCheckResult> => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
     const request = {
       controller,
       result: loadUser(controller.signal)
-        .then((user) => {
+        .then((checked) => {
           if (latestRequestRef.current?.controller === controller) {
-            session.set({ user, hydrated: true });
+            session.set({
+              user: checked === "unverified" ? session.get().user : checked,
+              hydrated: true,
+            });
           }
-          return user;
+          return checked;
         })
         .finally(() => clearTimeout(timeout)),
     };
@@ -94,10 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // A caller whose check was superseded must wait for the newer answer.
     let active = request;
     while (true) {
-      const user = await active.result;
+      const checked = await active.result;
       const latest = latestRequestRef.current;
-      if (!latest) return null;
-      if (active === latest) return user;
+      if (!latest) return "unverified";
+      if (active === latest) return checked;
       active = latest;
     }
   }, [session]);

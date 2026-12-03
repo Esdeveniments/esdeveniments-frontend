@@ -274,6 +274,21 @@ describe("profile stats validation", () => {
     expect(() => parseProfileStatsEvent(detail)).toThrow(/outside the window/);
   });
 
+  it("drops a coverage range sent on a total, which never claims one", () => {
+    const overview = valid();
+    Object.assign(overview.totals, {
+      views: {
+        status: "partial",
+        count: 3,
+        coverage: { from: overview.window.from, to: overview.window.to },
+      },
+    });
+    expect(parseProfileStatsOverview(overview).totals.views).toEqual({
+      status: "partial",
+      count: 3,
+    });
+  });
+
   it("accepts an instant with an offset", () => {
     const response = valid();
     response.lastRefreshedAt = "2026-12-03T06:00:00+01:00";

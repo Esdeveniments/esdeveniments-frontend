@@ -83,8 +83,8 @@ Rules:
   - `complete` when at least one event contributes and every event is `complete`.
   - `partial` when at least one event contributes a count and any event's
     status is `partial`, `pending`, or `unavailable`. Sum the usable counts.
-    A recorded zero is a usable count. Omit `coverage` on the total. Show
-    **Dades parcials** alongside the sum. Event rows can provide their own dates.
+    A recorded zero is a usable count. Omit `coverage` on the total: a partial
+    total carries no date range. Event rows can provide their own dates.
   - `pending` when no event contributes a count and at least one is `pending`.
     Use the earliest known `expectedOn` when available.
   - `unavailable` otherwise.

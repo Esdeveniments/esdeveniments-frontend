@@ -20,6 +20,11 @@ export type ProfileStatsMetric =
   | { status: "pending"; expectedOn?: string }
   | { status: "unavailable" };
 
+/** A total never claims coverage dates: only an event row may. */
+export type ProfileStatsTotalMetric =
+  | Exclude<ProfileStatsMetric, { status: "partial" }>
+  | { status: "partial"; count: number };
+
 export interface ProfileStatsEvent {
   /** Stable event ID: the same through slug, language and date changes. */
   id: string;
@@ -50,8 +55,8 @@ export interface ProfileStatsWindowInfo {
 export interface ProfileStatsOverviewResponse extends ProfileStatsWindowInfo {
   /** Over every eligible event, not only the page below. */
   totals: {
-    views: ProfileStatsMetric;
-    websiteClicks: ProfileStatsMetric;
+    views: ProfileStatsTotalMetric;
+    websiteClicks: ProfileStatsTotalMetric;
     favorites: number;
   };
   /** Over every eligible event, whatever the filter. */
