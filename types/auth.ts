@@ -119,13 +119,10 @@ export interface AuthContextValue {
   /** Redirect the browser to clear the session and end the Logto session. */
   logout(): void;
   /**
-   * Re-fetches `/api/auth/me` and replaces `user` with the result. Call this
-   * after a successful profile/avatar mutation — the client session is
-   * hydrated once on mount and nothing else keeps it in sync, so without an
-   * explicit refetch, `profileCompleted`/`username`/`avatarUrl` stay stale
-   * until a full page reload.
+   * Refreshes the session and returns the newest checked user or null.
+   * Call after a profile or avatar mutation to update session-derived fields.
    */
-  refetchUser(): Promise<void>;
+  refetchUser(): Promise<AuthUser | null>;
 }
 
 export interface AuthSessionState {
