@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { ProfileDetailResponseDTO } from "types/api/profile";
@@ -12,6 +12,10 @@ vi.mock("@utils/i18n-seo", () => ({
 // Mock the client component ProfileOwnerActions (it uses useAuth/useTranslations).
 vi.mock("@components/ui/profile/ProfileOwnerActions", () => ({
   default: () => null,
+}));
+
+vi.mock("@components/ui/profile/ProfileStatsEntry", () => ({
+  default: () => <div data-testid="stats-entry-stub" />,
 }));
 
 import ProfileHeader from "components/ui/profile/ProfileHeader";
@@ -30,6 +34,23 @@ async function renderHeader(profile: ProfileDetailResponseDTO) {
   const Result = await ProfileHeader({ profile });
   return render(Result);
 }
+
+describe("ProfileHeader stats entry", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is left out of the header without the local preview flag", async () => {
+    await renderHeader(baseProfile);
+    expect(screen.queryByTestId("stats-entry-stub")).not.toBeInTheDocument();
+  });
+
+  it("is rendered with the local preview flag", async () => {
+    vi.stubEnv("NEXT_PUBLIC_PROFILE_STATS_PREVIEW", "1");
+    await renderHeader(baseProfile);
+    expect(screen.getByTestId("stats-entry-stub")).toBeInTheDocument();
+  });
+});
 
 describe("ProfileHeader", () => {
   it("renders the profile name and username", async () => {
