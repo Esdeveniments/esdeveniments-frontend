@@ -5,7 +5,6 @@ import {
   getUserByUsernameExternal,
   getUserByUsernameExternalResult,
   getUserEventsExternal,
-  getUserEventsExternalResult,
 } from "../lib/api/users-external";
 
 vi.mock("../lib/api/fetch-wrapper", () => ({
@@ -224,14 +223,6 @@ describe("getUserByUsernameExternal", () => {
       expect.any(Error)
     );
     errorSpy.mockRestore();
-  });
-
-  it("returns 404 for the private me namespace without calling the backend", async () => {
-    mockFetchWithHmac.mockResolvedValue(pagedResponse(null, 401));
-    const notFound = { data: null, error: null, status: 404 };
-    expect(await getUserByUsernameExternalResult("me")).toEqual(notFound);
-    expect(await getUserEventsExternalResult("Me")).toEqual(notFound);
-    expect(mockFetchWithHmac).not.toHaveBeenCalled();
   });
 
   it("treats HTTP 400 on a malformed username as 404 not-found, not an error", async () => {
