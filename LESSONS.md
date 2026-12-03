@@ -1379,3 +1379,30 @@ must stay at or below `BACKEND_EVENTS_MAX_PAGE_SIZE` (`100`). When raising or
 lowering `SITEMAP_EVENTS_PER_CHUNK`, `EVENT_CHUNKS_MAX` in
 `lib/seo/sitemap-chunks.ts` derives from `Math.ceil(10_000 / SITEMAP_EVENTS_PER_CHUNK)`
 so the 10,000-event sitemap cap stays constant.
+
+## A private page the router cache restores can show the wrong account's data
+
+`staleTimes.dynamic` keeps a visited page for 5 minutes, and `AuthProvider`
+hydrates the session once. After a logout or an account switch in another tab,
+Back restored the owner's report from the router cache with no request, and
+`useAuth()` still said "signed in as the old user". The token check on the
+server never ran. `ProfileStatsSessionGuard` handles it: when it mounts on a
+page whose auth is already hydrated, it calls `refetchUser()`, treats the user
+the store held at mount as the report's owner, and shows the report only if the
+same account comes back. Until then the report is `invisible`, not swapped for a
+skeleton, so nothing shifts when the check ends. On a first load the hydration
+fetch is the check. Any future owner-only page that renders personal data needs
+the same guard. `test/profile-stats-views.test.tsx` covers a first load, a
+restore, an ended session and a different account.
+
+## Gate an unfinished route in its layout, with a build-time flag
+
+`/perfil/me/estadistiques` has no backend, so `app/[locale]/perfil/me/estadistiques/layout.tsx`
+calls `notFound()` unless `NEXT_PUBLIC_PROFILE_STATS_PREVIEW=1` was set at build
+time. The layout runs synchronously, before any `Suspense` or `await`, so the
+prerendered response is a real 404 (`curl -w '%{http_code}'` on a flag-off
+`yarn build` + `yarn start`), unlike a page-level `notFound()` inside a boundary
+(see "A page can't set its own 404"). One gate covers every page below it,
+including ones added later. Verify the status on a build without the flag: a
+flag-on build proves nothing about production. A local `yarn build` with
+`SENTRY_AUTH_TOKEN` set also uploads source maps, so blank it.
