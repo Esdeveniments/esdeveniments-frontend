@@ -1385,15 +1385,26 @@ so the 10,000-event sitemap cap stays constant.
 `staleTimes.dynamic` keeps a visited page for 5 minutes, and `AuthProvider`
 hydrates the session once. After a logout or an account switch in another tab,
 Back restored the owner's report from the router cache with no request, and
-`useAuth()` still said "signed in as the old user". The token check on the
-server never ran. `ProfileStatsSessionGuard` handles it: when it mounts on a
-page whose auth is already hydrated, it calls `refetchUser()`, treats the user
-the store held at mount as the report's owner, and shows the report only if the
-same account comes back. Until then the report is `invisible`, not swapped for a
-skeleton, so nothing shifts when the check ends. On a first load the hydration
-fetch is the check. Any future owner-only page that renders personal data needs
-the same guard. `test/profile-stats-views.test.tsx` covers a first load, a
-restore, an ended session and a different account.
+`useAuth()` still said "signed in as the old user". Next also keeps the
+previous page mounted and hidden, so Back shows the same instance again and a
+mount-only check never runs. The server token check never runs either.
+
+`ProfileStatsSessionGuard` handles it. The server passes the account it
+rendered the report for (`logtoId ?? id`, which is stable whether or not the
+backend enrichment succeeded). The guard calls `refetchUser()` each time it
+becomes visible, mount and every re-show, keeps the report `invisible` until
+the answer is in, and shows it only if `/api/auth/me` returns that same
+account. Invisible, not a skeleton, so nothing shifts.
+
+Do not take the owner from the auth store. A first version read it at re-show
+time, and review found the hole: another stats page's check moves the store to
+the new account, so the next return compared B with B and showed A's hidden
+report to B. A fresh render for B meeting a stale store holding A also showed
+the gate to a correctly signed-in B. Any future owner-only page that renders
+personal data needs the same guard and the same server-passed owner.
+`test/profile-stats-views.test.tsx` covers a restore, an ended session, a
+different account, two successive returns after a switch, and a fresh render
+against a stale store.
 
 ## Gate an unfinished route in its layout, with a build-time flag
 

@@ -1,4 +1,4 @@
-import { Activity } from "react";
+import { Activity, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
@@ -7,7 +7,7 @@ let search = "";
 type TestAuth = {
   isAuthenticated: boolean;
   isLoading: boolean;
-  user?: { id?: string; username?: string } | null;
+  user?: { id?: string; logtoId?: string; username?: string } | null;
   refetchUser?: () => Promise<void>;
 };
 let auth: TestAuth = { isAuthenticated: true, isLoading: false };
@@ -161,93 +161,108 @@ describe("ProfileStatsDetail", () => {
 describe("ProfileStatsSessionGuard", () => {
   // A new element each time: the mocked useAuth isn't React state, so the same
   // element object would skip the re-render.
-  const guarded = () => (
-    <ProfileStatsSessionGuard>
+  const guarded = (owner = "A") => (
+    <ProfileStatsSessionGuard owner={owner}>
       <p>private</p>
     </ProfileStatsSessionGuard>
   );
   const hidden = () => screen.getByText("private").parentElement;
+  const gate = () => screen.queryByTestId("profile-stats-auth-gate");
 
-  // The next /api/auth/me answer: what the store holds once the check ends.
-  const answer = (next: TestAuth["user"], loading = false) => {
+  type Account = TestAuth["user"];
+  // Each /api/auth/me answer moves the shared store, as the real refetch does.
+  const store = (initial: Account, ...answers: Account[]) => {
+    const queue = [...answers];
     const refetchUser = vi.fn(async () => {
-      auth = { ...auth, isLoading: false, user: next, isAuthenticated: !!next };
+      const next = queue.length > 1 ? queue.shift() : queue[0];
+      auth = { ...auth, user: next, isAuthenticated: !!next };
     });
-    auth = {
-      isAuthenticated: !loading && !!next,
-      isLoading: loading,
-      user: loading ? null : { id: "owner" },
-      refetchUser,
-    };
+    auth = { isAuthenticated: !!initial, isLoading: false, user: initial, refetchUser };
     return refetchUser;
   };
+  const settle = async (
+    refetchUser: ReturnType<typeof vi.fn>,
+    times: number,
+    rerender: (ui: ReactElement) => void,
+    ui: () => ReactElement,
+  ) => {
+    await waitFor(() => expect(refetchUser).toHaveReturnedTimes(times));
+    rerender(ui());
+  };
 
-  it("keeps the report invisible until the check ends, then shows it for the same account", async () => {
-    const refetchUser = answer({ id: "owner" });
+  it("keeps the report invisible until the check ends, then shows it for its owner", async () => {
+    const refetchUser = store({ id: "A" }, { id: "A" });
     const { rerender } = render(guarded());
     expect(hidden()).toHaveClass("invisible");
-    await waitFor(() => expect(refetchUser).toHaveReturned());
-    rerender(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
     expect(hidden()).not.toHaveClass("invisible");
   });
 
-  it("accepts the signed-in account when auth was still hydrating", async () => {
-    const refetchUser = answer({ id: "owner" }, true);
+  it("matches the account by its Logto id when the backend id is present", async () => {
+    const refetchUser = store({ id: "uuid", logtoId: "A" }, { id: "uuid", logtoId: "A" });
     const { rerender } = render(guarded());
-    await waitFor(() => expect(refetchUser).toHaveReturned());
-    rerender(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
     expect(hidden()).not.toHaveClass("invisible");
   });
 
   it("shows the sign-in gate when the session ended while the report was cached", async () => {
-    const refetchUser = answer(null);
+    const refetchUser = store({ id: "A" }, null);
     const { rerender } = render(guarded());
-    await waitFor(() => expect(refetchUser).toHaveReturned());
-    rerender(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
     expect(screen.queryByText("private")).not.toBeInTheDocument();
-    expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
+    expect(gate()).toBeInTheDocument();
   });
 
-  it("never shows one account's cached report to another account", async () => {
-    const refetchUser = answer({ id: "someone-else" });
+  it("never shows one account's report to another account", async () => {
+    const refetchUser = store({ id: "A" }, { id: "B" });
     const { rerender } = render(guarded());
-    await waitFor(() => expect(refetchUser).toHaveReturned());
-    rerender(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
     expect(screen.queryByText("private")).not.toBeInTheDocument();
-    expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
+    expect(gate()).toBeInTheDocument();
   });
 
-  it("shows the gate when hydration ends signed out", async () => {
-    const refetchUser = answer(null, true);
-    const { rerender } = render(guarded());
-    await waitFor(() => expect(refetchUser).toHaveReturned());
-    rerender(guarded());
-    expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
+  it("keeps hiding it on every later return, after another page moved the store to B", async () => {
+    const refetchUser = store({ id: "A" }, { id: "B" });
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>{guarded("A")}</Activity>
+    );
+    const { rerender } = render(page("visible"));
+    await settle(refetchUser, 1, rerender, () => page("visible"));
+    expect(gate()).toBeInTheDocument();
+
+    rerender(page("hidden"));
+    expect(auth.user).toEqual({ id: "B" });
+    rerender(page("visible"));
+    await settle(refetchUser, 2, rerender, () => page("visible"));
+    expect(screen.queryByText("private")).not.toBeInTheDocument();
+    expect(gate()).toBeInTheDocument();
+  });
+
+  it("shows a report freshly rendered for B while the client store still holds A", async () => {
+    const refetchUser = store({ id: "A" }, { id: "B" });
+    const { rerender } = render(guarded("B"));
+    await settle(refetchUser, 1, rerender, () => guarded("B"));
+    expect(hidden()).not.toHaveClass("invisible");
+    expect(gate()).not.toBeInTheDocument();
   });
 
   it("checks again when Back shows the same hidden instance", async () => {
-    const refetchUser = answer({ id: "owner" });
+    const refetchUser = store({ id: "A" }, { id: "A" }, null);
     const page = (mode: "visible" | "hidden") => (
       <Activity mode={mode}>{guarded()}</Activity>
     );
     const { rerender } = render(page("visible"));
-    await waitFor(() => expect(refetchUser).toHaveReturned());
-    rerender(page("visible"));
+    await settle(refetchUser, 1, rerender, () => page("visible"));
     expect(hidden()).not.toHaveClass("invisible");
 
     rerender(page("hidden"));
-    // The session ends while the page is hidden; Back shows the instance again.
-    refetchUser.mockImplementation(async () => {
-      auth = { ...auth, user: null, isAuthenticated: false };
-    });
     rerender(page("visible"));
     expect(refetchUser).toHaveBeenCalledTimes(2);
     expect(hidden()).toHaveClass("invisible");
 
-    await waitFor(() => expect(refetchUser).toHaveReturnedTimes(2));
-    rerender(page("visible"));
+    await settle(refetchUser, 2, rerender, () => page("visible"));
     expect(screen.queryByText("private")).not.toBeInTheDocument();
-    expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
+    expect(gate()).toBeInTheDocument();
   });
 });
 

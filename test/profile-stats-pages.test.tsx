@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
   token: vi.fn(),
+  currentUser: vi.fn(),
   fetchStats: vi.fn(),
   captureException: vi.fn(),
 }));
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@utils/auth-cookies", () => ({
   getAccessTokenFromCookies: mocks.token,
 }));
+vi.mock("@lib/auth/session", () => ({ getCurrentUser: mocks.currentUser }));
 vi.mock("@lib/api/profile-stats", () => ({ fetchProfileStats: mocks.fetchStats }));
 vi.mock("@sentry/nextjs", () => ({ captureException: mocks.captureException }));
 vi.mock("next/navigation", () => ({
@@ -49,6 +51,7 @@ const query = (value?: string) => Promise.resolve(value ? { escenari: value } : 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.token.mockResolvedValue("token");
+  mocks.currentUser.mockResolvedValue({ id: "uuid", logtoId: "owner" });
   mocks.fetchStats.mockResolvedValue(report);
 });
 
@@ -96,6 +99,13 @@ describe("ProfileStatsGate", () => {
     expect(mocks.fetchStats).not.toHaveBeenCalled();
   });
 
+  it("shows the sign-in gate when the session has no verified user", async () => {
+    mocks.currentUser.mockResolvedValue(null);
+    await renderGate({});
+    expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
+    expect(mocks.fetchStats).not.toHaveBeenCalled();
+  });
+
   it("reports a failed read and shows the retry state", async () => {
     const failure = new Error("backend down");
     mocks.fetchStats.mockRejectedValue(failure);
@@ -107,6 +117,14 @@ describe("ProfileStatsGate", () => {
   it("renders the report for a signed-in owner", async () => {
     await renderGate({});
     expect(screen.getByText("report")).toBeInTheDocument();
+  });
+
+  it("hands the guard the account it rendered the report for", async () => {
+    const element = (await ProfileStatsGate({
+      searchParams: query(),
+      children: () => <p>report</p>,
+    })) as ReactElement<{ owner: string }>;
+    expect(element.props.owner).toBe("owner");
   });
 
   it("passes a known preview scenario to the reader and ignores an unknown one", async () => {
