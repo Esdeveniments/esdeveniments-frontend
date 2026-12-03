@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
+import EventImage from "../app/[locale]/e/[eventId]/components/EventImage";
+import ShareMenu from "@components/ui/common/share/ShareMenu";
 
 vi.mock("@lib/context/AdContext", () => ({ ADS_SCRIPT_SETTLED_EVENT: "ads-script-settled" }));
 
@@ -86,6 +88,74 @@ describe("GoogleScriptsHeavy click analytics", () => {
         category_slug: "musica",
         place_slug: "girona",
       }),
+    ]);
+  });
+
+  it("types the hero image open as image_open with the event's id and slug", async () => {
+    const events = await setup();
+    const { container } = render(
+      <EventImage
+        image="https://fitxers.example.cat/agenda/concert.jpg"
+        title="Concert"
+        eventId="99"
+        eventSlug="concert-girona"
+      />,
+    );
+
+    fireEvent.click(container.querySelector("a") as HTMLAnchorElement);
+
+    expect(events()).toContainEqual([
+      "event",
+      "outbound_click",
+      expect.objectContaining({
+        link_type: "image_open",
+        context: "event_image",
+        event_id: "99",
+        event_slug: "concert-girona",
+      }),
+    ]);
+  });
+
+  it("does not count a share menu link as an outbound website click", async () => {
+    const events = await setup();
+    const { container } = render(
+      <ShareMenu
+        id="share-menu"
+        target={{ title: "Concert", text: "Concert", url: "https://www.esdeveniments.cat/e/concert" }}
+        onClose={vi.fn()}
+        onShared={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('a[href^="https://wa.me/"]') as HTMLAnchorElement);
+
+    expect(events()).toContainEqual([
+      "event",
+      "outbound_click",
+      expect.objectContaining({ link_type: "share" }),
+    ]);
+  });
+
+  it.each([
+    ["https://www.google.com/calendar/render?action=TEMPLATE", "calendar"],
+    ["https://outlook.live.com/owa/?path=%2Fcalendar%2Faction%2Fcompose", "calendar"],
+    ["https://outlook.office.com/calendar/action/compose", "calendar"],
+    ["https://outlook.office.com/calendar/0/deeplink/compose", "calendar"],
+    ["https://www.google.com/maps/search/?q=girona", "maps"],
+    ["https://calendar.google.com/calendar/embed?src=agenda%40example.cat", "external_website"],
+    ["https://outlook.live.com/mail/", "external_website"],
+    ["https://outlook.live.com/owa/?path=%2Fmail%2Finbox", "external_website"],
+    ["https://outlook.office.com/calendar/published/abc/calendar.html", "external_website"],
+  ])("classifies %s as %s", async (href, linkType) => {
+    const events = await setup();
+    const { getByText } = render(<a href={href}>Link</a>);
+
+    fireEvent.click(getByText("Link"));
+
+    expect(events()).toContainEqual([
+      "event",
+      "outbound_click",
+      expect.objectContaining({ link_type: linkType }),
     ]);
   });
 });

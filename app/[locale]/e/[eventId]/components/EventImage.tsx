@@ -15,7 +15,7 @@ import EventHeroImageClient from "./EventHeroImageClient";
  * handling to a tiny client component (EventHeroImageClient).
  * This keeps the <picture> element in pure SSR HTML for faster LCP.
  */
-const EventImage: FC<EventImageProps> = ({ image, title }) => {
+const EventImage: FC<EventImageProps> = ({ image, title, eventId, eventSlug }) => {
   const safeTitle = escapeXml(title || "");
 
   const imageQuality = getOptimalImageQuality({
@@ -48,6 +48,10 @@ const EventImage: FC<EventImageProps> = ({ image, title }) => {
         rel="noopener noreferrer"
         className="block w-full h-full cursor-pointer hover:opacity-95 transition-opacity relative"
         aria-label={`Veure imatge completa de ${safeTitle}`}
+        data-analytics-link-type="image_open"
+        data-analytics-context="event_image"
+        data-analytics-event-id={eventId}
+        data-analytics-event-slug={eventSlug}
       >
         <EventHeroImageClient
           sources={sources}

@@ -33,8 +33,10 @@ const SOCIAL_DOMAINS = [
   "linkedin.com",
 ];
 const MESSAGING_DOMAINS = ["wa.me", "t.me"];
+const OUTLOOK_DOMAINS = ["outlook.live.com", "outlook.office.com"];
+const OUTLOOK_COMPOSE_PATHS = ["/calendar/action/compose", "/calendar/0/deeplink/compose"];
 
-function classifyOutboundLinkType(hostname: string, pathname: string): string {
+function classifyOutboundLinkType(hostname: string, pathname: string, owaPath: string | null): string {
   const h = hostname.toLowerCase();
 
   // Maps
@@ -46,6 +48,17 @@ function classifyOutboundLinkType(hostname: string, pathname: string): string {
       pathname.startsWith("/maps"))
   ) {
     return "maps";
+  }
+
+  // The add-to-calendar menu already sends `add_to_calendar` for these.
+  if (
+    ((h === "google.com" || h === "www.google.com") &&
+      pathname === "/calendar/render") ||
+    (OUTLOOK_DOMAINS.includes(h) &&
+      (OUTLOOK_COMPOSE_PATHS.includes(pathname) ||
+        (pathname.startsWith("/owa/") && OUTLOOK_COMPOSE_PATHS.includes(owaPath ?? ""))))
+  ) {
+    return "calendar";
   }
 
   // Social profiles
@@ -195,7 +208,7 @@ export default function GoogleScriptsHeavy({
       // Classify link_type from domain when not explicitly set via data attribute
       const resolvedLinkType =
         outboundDataset.analyticsLinkType ||
-        classifyOutboundLinkType(url.hostname, url.pathname);
+        classifyOutboundLinkType(url.hostname, url.pathname, url.searchParams.get("path"));
 
       win.gtag("event", "outbound_click", {
         link_domain: url.hostname,
