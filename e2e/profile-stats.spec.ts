@@ -42,10 +42,10 @@ test.describe("signed in", () => {
     await page.goto(BASE);
     await expect(page.getByRole("region", { name: "Tots els teus actes" })).toBeVisible();
 
-    await page.getByRole("button", { name: /^Propers/ }).click();
+    await page.getByRole("button", { name: /Propers/ }).click();
     await expect(page).toHaveURL(/filtre=propers/);
     await page.reload();
-    await expect(page.getByRole("button", { name: /^Propers/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /Propers/ })).toHaveAttribute("aria-pressed", "true");
 
     await page.getByRole("link", { name: /Cinema a la fresca/ }).click();
     await expect(page).toHaveURL(/estadistiques\/[0-9a-f-]+\?filtre=propers/);
@@ -59,7 +59,22 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/estadistiques\/[0-9a-f-]+\?filtre=propers/);
     await page.goBack();
     await expect(page).toHaveURL(/estadistiques\?filtre=propers$/);
-    await expect(page.getByRole("button", { name: /^Propers/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /Propers/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("the retry state asks /api/auth/me and stays usable", async ({ page }) => {
+    await loginViaUI(page, email!, password!);
+    await page.goto(`${BASE}?escenari=error`);
+    const retry = page.getByRole("button", { name: "Torna-ho a provar" });
+    await expect(retry).toBeVisible();
+    const sessionChecks: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/auth/me")) sessionChecks.push(request.url());
+    });
+    await retry.click();
+    await expect.poll(() => sessionChecks.length).toBeGreaterThan(0);
+    await expect(retry).toBeEnabled();
+    await expect(page.getByTestId("profile-stats-error")).toBeVisible();
   });
 
   test("an event that is not in the report is not found", async ({ page }) => {

@@ -19,15 +19,17 @@ function MetricValue({
   const t = useTranslations("Components.ProfileStats");
   const locale = useLocale() as AppLocale;
   const valueClass = compact ? "heading-4" : "heading-2";
+  // A status is not a figure: it stays at heading-4 size next to a number.
+  const statusClass = "heading-4";
 
   if (metric.status === "unavailable") {
-    return <dd className={valueClass}>{t("unavailable")}</dd>;
+    return <dd className={statusClass}>{t("unavailable")}</dd>;
   }
 
   if (metric.status === "pending") {
     return (
       <dd>
-        <span className={valueClass}>{t("pending")}</span>
+        <span className={statusClass}>{t("pending")}</span>
         {metric.expectedOn && !compact && (
           <span className={NOTE_CLASS}>
             {t("pendingExpected", {
@@ -89,7 +91,7 @@ export default function ProfileStatsMetrics({
     <dl
       className={
         compact
-          ? "grid grid-cols-3 gap-x-element-gap-sm gap-y-1"
+          ? "grid grid-cols-3 gap-x-element-gap gap-y-1"
           : "grid grid-cols-1 sm:grid-cols-3 gap-element-gap-sm"
       }
     >

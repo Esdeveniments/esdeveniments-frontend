@@ -27,7 +27,7 @@ export default function ProfileStatsDetail({
         <Link
           href={buildStatsOverviewHref(view)}
           prefetch={false}
-          className="inline-flex items-center min-h-11 body-small underline underline-offset-4 focus-ring"
+          className="inline-flex items-center self-start min-h-11 body-small underline underline-offset-4 focus-ring"
         >
           ← {t("back")}
         </Link>

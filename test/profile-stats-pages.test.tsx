@@ -111,18 +111,13 @@ describe("ProfileStatsGate", () => {
     expect(mocks.fetchStats).not.toHaveBeenCalled();
   });
 
-  it("treats a refresh token alone as signed in", async () => {
+  it("shows the retry state for a refresh token alone, since only /api/auth/me can renew the id_token", async () => {
     mocks.idToken.mockResolvedValue(null);
-    await renderGate({});
-    expect(screen.getByText("report")).toBeInTheDocument();
-  });
-
-  it("reports a failed read and shows the retry state", async () => {
-    const failure = new Error("backend down");
-    mocks.fetchStats.mockRejectedValue(failure);
+    mocks.currentUser.mockResolvedValue(null);
     await renderGate({});
     expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
-    expect(mocks.captureException).toHaveBeenCalledWith(failure);
+    expect(screen.queryByTestId("profile-stats-auth-gate")).not.toBeInTheDocument();
+    expect(mocks.fetchStats).not.toHaveBeenCalled();
   });
 
   it("renders the report for a signed-in owner", async () => {

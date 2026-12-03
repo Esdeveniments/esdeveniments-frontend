@@ -3,10 +3,12 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useAuth } from "@components/hooks/useAuth";
 
 export default function ProfileStatsError() {
   const t = useTranslations("Components.ProfileStats");
   const router = useRouter();
+  const { refetchUser } = useAuth();
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -21,7 +23,14 @@ export default function ProfileStatsError() {
         type="button"
         className="btn-outline"
         disabled={isPending}
-        onClick={() => startTransition(() => router.refresh())}
+        // Only /api/auth/me renews or clears the session cookies, so ask it
+        // first: router.refresh() alone can't fix an expired id_token.
+        onClick={() =>
+          startTransition(async () => {
+            await refetchUser();
+            router.refresh();
+          })
+        }
       >
         {t("retry")}
       </button>

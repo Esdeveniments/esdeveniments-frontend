@@ -62,6 +62,14 @@ describe("ProfileStatsOverview", () => {
     expect(screen.getByText(/Actualitzat el 3 de desembre\./)).toBeInTheDocument();
   });
 
+  it("shows each filter with its count, in the site's tab style", () => {
+    render(<ProfileStatsOverview report={report} />);
+    for (const name of ["5 Tots", "3 Propers", "2 Passats"]) {
+      expect(screen.getByRole("button", { name })).toHaveClass("border-b-2");
+    }
+    expect(screen.getByRole("button", { name: "5 Tots" })).toHaveClass("border-primary");
+  });
+
   it("keeps the totals when the list filter changes", () => {
     search = "filtre=passats";
     render(<ProfileStatsOverview report={report} />);
@@ -88,7 +96,7 @@ describe("ProfileStatsOverview", () => {
   it("writes a clicked filter to the URL without navigating", () => {
     const replaceState = vi.spyOn(window.history, "replaceState");
     render(<ProfileStatsOverview report={report} />);
-    fireEvent.click(screen.getByRole("button", { name: "Passats 2" }));
+    fireEvent.click(screen.getByRole("button", { name: /Passats/ }));
     expect(replaceState).toHaveBeenCalledWith(
       null,
       "",
@@ -132,7 +140,7 @@ describe("ProfileStatsOverview", () => {
     const onlyUpcoming = { ...report, events: [jazz, cinema, nadal] };
     render(<ProfileStatsOverview report={onlyUpcoming} />);
     expect(screen.getByText("Cap acte en aquest filtre")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tots 3" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tots/ })).toBeInTheDocument();
   });
 });
 
@@ -285,10 +293,20 @@ describe("ProfileStatsSessionGuard", () => {
 });
 
 describe("ProfileStatsError", () => {
-  it("offers a retry that refreshes the route", () => {
+  it("renews the session through /api/auth/me, then refreshes the route", async () => {
+    const order: string[] = [];
+    auth = {
+      isAuthenticated: true,
+      isLoading: false,
+      refetchUser: vi.fn(async () => {
+        order.push("refetchUser");
+      }),
+    };
+    refresh.mockImplementation(() => order.push("refresh"));
     render(<ProfileStatsError />);
     fireEvent.click(screen.getByRole("button", { name: "Torna-ho a provar" }));
-    expect(refresh).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(order).toEqual(["refetchUser", "refresh"]);
   });
 });
 

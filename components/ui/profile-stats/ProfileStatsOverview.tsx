@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@i18n/routing";
+import { tabItemClass } from "@components/ui/common/tabs";
 import {
   buildStatsEventHref,
   buildStatsQuery,
@@ -95,7 +96,7 @@ export default function ProfileStatsOverview({
         <div
           role="group"
           aria-label={t("filterLabel")}
-          className="flex gap-element-gap border-b border-border"
+          className="flex w-full border-b border-border"
         >
           {FILTERS.map((filter) => (
             <button
@@ -103,13 +104,10 @@ export default function ProfileStatsOverview({
               type="button"
               aria-pressed={view.filter === filter}
               onClick={() => selectFilter(filter)}
-              className={`min-h-11 px-1 border-b-2 -mb-px body-normal focus-ring ${
-                view.filter === filter
-                  ? "border-primary text-foreground-strong"
-                  : "border-transparent text-muted-foreground hover:text-foreground-strong"
-              }`}
+              className={tabItemClass(view.filter === filter)}
             >
-              {filterLabels[filter]} {counts[filter]}
+              <span className="heading-3">{counts[filter]}</span>{" "}
+              <span className="heading-3">{filterLabels[filter]}</span>
             </button>
           ))}
         </div>
