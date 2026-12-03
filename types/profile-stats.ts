@@ -1,4 +1,8 @@
-import type { ProfileStatsPhase } from "types/api/profile-stats";
+import type {
+  ProfileStatsEvent,
+  ProfileStatsPhase,
+  ProfileStatsWindowInfo,
+} from "types/api/profile-stats";
 
 export type ProfileStatsPeriod = "7d";
 export type ProfileStatsFilter = "all" | ProfileStatsPhase;
@@ -26,3 +30,8 @@ export type ProfileStatsScenario = ProfileStatsReportScenario | "error" | "slow"
 export type ProfileStatsSearchParams = Promise<
   Record<string, string | string[] | undefined>
 >;
+
+/** The owner's whole account, as the local fixtures hold it. */
+export interface ProfileStatsFixtureDataset extends ProfileStatsWindowInfo {
+  events: ProfileStatsEvent[];
+}

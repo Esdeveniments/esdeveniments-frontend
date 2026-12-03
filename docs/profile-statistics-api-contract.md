@@ -69,8 +69,17 @@ Response:
 
 Rules:
 
-- `totals` and `counts` cover every eligible event of the owner, for the whole
-  window, whatever `filter` and `page` say.
+- `totals` and `counts` cover every eligible event of the owner, whatever
+  `filter` and `page` say. `totals.views` and `totals.websiteClicks` cover the
+  whole window; `totals.favorites` is the current number and is not tied to it.
+- `totals.views` and `totals.websiteClicks` use the same four metric shapes as an
+  event row. Proposed rule, over the events that have a count in the window:
+  `complete` only when every eligible event is `complete`; `partial` when at
+  least one event has a count but another is `partial`, `pending` or
+  `unavailable` (`count` is the sum of the usable counts, `from` and `to` are
+  the window); `pending` when no event has a count and at least one is
+  `pending` (`expectedOn` is the earliest); `unavailable` otherwise. See open
+  question 9.
 - `counts.all` equal to 0 means the account has no eligible events. The UI shows
   its "no events yet" state from that number, not from an empty page.
 - Order, for a stable result across pages:
@@ -194,3 +203,6 @@ builds on it.
    every page request.
 8. Behavior for the largest real organizer account. We do not know how many
    events that is. It sets the page size and whether numbered pages are enough.
+9. Is the rule above for the `status` of `totals.views` and `totals.websiteClicks`
+   what you want, or should the backend decide it differently? The frontend only
+   renders what it gets.

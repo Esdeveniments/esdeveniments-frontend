@@ -111,10 +111,21 @@ describe("profile stats fixtures", () => {
       .events.content;
     const phases = ids.map((e) => e.phase);
     expect(phases).toEqual([...phases].sort().reverse());
-    const upcoming = ids.filter((e) => e.phase === "upcoming").map((e) => e.startDate);
-    expect(upcoming).toEqual([...upcoming].sort());
-    const past = ids.filter((e) => e.phase === "past").map((e) => e.startDate);
-    expect(past).toEqual([...past].sort().reverse());
+    const upcoming = ids.filter((e) => e.phase === "upcoming");
+    const past = ids.filter((e) => e.phase === "past");
+    const ties = (list: typeof ids) =>
+      list.filter((e, i) => i > 0 && e.startDate === list[i - 1].startDate);
+    expect(ties(upcoming).length).toBeGreaterThan(0);
+    for (const [list, direction] of [[upcoming, 1], [past, -1]] as const) {
+      list.forEach((event, i) => {
+        if (i === 0) return;
+        const before = list[i - 1];
+        const order =
+          direction * before.startDate.localeCompare(event.startDate) ||
+          before.id.localeCompare(event.id);
+        expect(order).toBeLessThan(0);
+      });
+    }
   });
 
   it("pages without repeats or gaps, and counts cover the whole account", () => {
@@ -134,6 +145,21 @@ describe("profile stats fixtures", () => {
       }
     }
     expect(seen.size).toBe(dataset.events.length);
+  });
+
+  it("keeps a pending total, with the earliest expected day, when no event has counts yet", () => {
+    const base = buildProfileStatsDataset(today);
+    const pendingOnly = {
+      ...base,
+      events: base.events.slice(0, 2).map((event, i) => ({
+        ...event,
+        views: { status: "pending" as const, expectedOn: i ? "2026-12-05" : "2026-12-04" },
+        websiteClicks: { status: "pending" as const },
+      })),
+    };
+    const { totals } = buildOverviewResponse(pendingOnly, { filter: "all", page: 0, size: 20 });
+    expect(totals.views).toEqual({ status: "pending", expectedOn: "2026-12-04" });
+    expect(totals.websiteClicks.status).toBe("pending");
   });
 
   it("filters the list but not the totals or counts", () => {
@@ -202,6 +228,31 @@ describe("profile stats validation", () => {
     const wrongPhase = valid();
     (wrongPhase.events.content[0] as { phase: unknown }).phase = "canceled";
     expect(() => parseProfileStatsOverview(wrongPhase)).toThrow();
+  });
+
+  it("rejects a refresh time that is not a full instant, and inverted ranges", () => {
+    const dateOnly = valid();
+    dateOnly.lastRefreshedAt = "2026-12-03";
+    expect(() => parseProfileStatsOverview(dateOnly)).toThrow();
+
+    const inverted = valid();
+    inverted.window = { from: "2026-11-30", to: "2026-11-24" };
+    expect(() => parseProfileStatsOverview(inverted)).toThrow();
+
+    const partial = valid();
+    partial.events.content[0].views = {
+      status: "partial",
+      count: 1,
+      from: "2026-11-30",
+      to: "2026-11-24",
+    };
+    expect(() => parseProfileStatsOverview(partial)).toThrow();
+  });
+
+  it("accepts an instant with an offset", () => {
+    const response = valid();
+    response.lastRefreshedAt = "2026-12-03T06:00:00+01:00";
+    expect(() => parseProfileStatsOverview(response)).not.toThrow();
   });
 
   it("ignores extra fields and accepts null slug, image and city", () => {

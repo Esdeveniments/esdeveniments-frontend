@@ -3,12 +3,12 @@ import { addDaysYmd } from "@utils/date-helpers";
 import type {
   ProfileStatsEvent,
   ProfileStatsEventResponse,
-  ProfileStatsFixtureDataset,
   ProfileStatsMetric,
   ProfileStatsOverviewResponse,
 } from "types/api/profile-stats";
 import type {
   ProfileStatsFilter,
+  ProfileStatsFixtureDataset,
   ProfileStatsReportScenario,
   ProfileStatsScenario,
 } from "types/profile-stats";
@@ -180,7 +180,16 @@ const sumActivity = (
     }
     if (metric.status !== "complete") allComplete = false;
   }
-  if (!seen) return { status: "unavailable" };
+  if (!seen) {
+    const pending = events
+      .map((event) => event[key])
+      .filter((metric) => metric.status === "pending");
+    if (pending.length === 0) return { status: "unavailable" };
+    const expectedOn = pending
+      .flatMap((metric) => (metric.expectedOn ? [metric.expectedOn] : []))
+      .sort()[0];
+    return { status: "pending", expectedOn };
+  }
   return allComplete
     ? { status: "complete", count }
     : { status: "partial", count, from: window.from, to: window.to };

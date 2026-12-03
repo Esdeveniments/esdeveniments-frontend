@@ -55,6 +55,7 @@ describe("stats URLs", () => {
   });
 
   it("ignores ?escenari= unless the local preview flag is on", () => {
+    vi.stubEnv("NEXT_PUBLIC_PROFILE_STATS_PREVIEW", "");
     expect(
       parseStatsView(new URLSearchParams("escenari=many")).scenario,
     ).toBeUndefined();

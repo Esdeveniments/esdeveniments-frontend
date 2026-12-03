@@ -17,7 +17,8 @@ const DaySchema = z
 
 const CountSchema = z.number().int().nonnegative();
 
-const MetricSchema = z.discriminatedUnion("status", [
+const MetricSchema = z
+  .discriminatedUnion("status", [
   z.object({ status: z.literal("complete"), count: CountSchema }),
   z.object({
     status: z.literal("partial"),
@@ -27,7 +28,11 @@ const MetricSchema = z.discriminatedUnion("status", [
   }),
   z.object({ status: z.literal("pending"), expectedOn: DaySchema.optional() }),
   z.object({ status: z.literal("unavailable") }),
-]);
+  ])
+  .refine(
+    (metric) => metric.status !== "partial" || metric.from <= metric.to,
+    "partial dates are inverted",
+  );
 
 const EventSchema = z.object({
   id: z.string().min(1),
@@ -45,8 +50,10 @@ const EventSchema = z.object({
 });
 
 const WindowInfoSchema = z.object({
-  window: z.object({ from: DaySchema, to: DaySchema }),
-  lastRefreshedAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "not an instant"),
+  window: z
+    .object({ from: DaySchema, to: DaySchema })
+    .refine((window) => window.from <= window.to, "window is inverted"),
+  lastRefreshedAt: z.string().datetime({ offset: true }),
 });
 
 const OverviewSchema = WindowInfoSchema.extend({

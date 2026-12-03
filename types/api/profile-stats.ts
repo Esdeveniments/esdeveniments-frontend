@@ -59,8 +59,3 @@ export interface ProfileStatsOverviewResponse extends ProfileStatsWindowInfo {
 export interface ProfileStatsEventResponse extends ProfileStatsWindowInfo {
   event: ProfileStatsEvent;
 }
-
-/** The owner's whole account, as the local fixtures hold it. */
-export interface ProfileStatsFixtureDataset extends ProfileStatsWindowInfo {
-  events: ProfileStatsEvent[];
-}

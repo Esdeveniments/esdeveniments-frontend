@@ -11,7 +11,8 @@ export const PROFILE_STATS_PATH = "/perfil/me/estadistiques";
 const DEFAULT_PERIOD: ProfileStatsPeriod = "7d";
 const DEFAULT_FILTER: ProfileStatsFilter = "all";
 const DEFAULT_PAGE = 1;
-// Digits only, no leading zero, six at most: a page the backend can take.
+// Digits only, no leading zero, six at most: the page stays a plain integer.
+// A longer or malformed value falls back to page 1.
 const PAGE_PATTERN = /^[1-9]\d{0,5}$/;
 
 const FILTER_QUERY_VALUE: Record<ProfileStatsFilter, string> = {
