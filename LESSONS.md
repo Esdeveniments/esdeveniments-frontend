@@ -1394,7 +1394,9 @@ rendered the report for (`logtoId ?? id`, which is stable whether or not the
 backend enrichment succeeded). The guard calls `refetchUser()` each time it
 becomes visible, mount and every re-show, keeps the report `invisible` until
 the answer is in, and shows it only if `/api/auth/me` returns that same
-account. Invisible, not a skeleton, so nothing shifts.
+account. Invisible, not a skeleton, so nothing shifts. The check also runs when a tab
+returns to the foreground (`visibilitychange`): another account can sign in from
+a second tab with no route change in this one.
 
 The server side keys off the cookies, as `resolveSession` (GET /api/auth/me)
 does. No id_token and no refresh token is signed out: the sign-in gate. With

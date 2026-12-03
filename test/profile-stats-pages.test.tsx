@@ -120,6 +120,14 @@ describe("ProfileStatsGate", () => {
     expect(mocks.fetchStats).not.toHaveBeenCalled();
   });
 
+  it("reports a failed read and shows the retry state", async () => {
+    const failure = new Error("backend down");
+    mocks.fetchStats.mockRejectedValue(failure);
+    await renderGate({});
+    expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
+    expect(mocks.captureException).toHaveBeenCalledWith(failure);
+  });
+
   it("renders the report for a signed-in owner", async () => {
     await renderGate({});
     expect(screen.getByText("report")).toBeInTheDocument();

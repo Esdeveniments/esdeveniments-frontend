@@ -96,6 +96,23 @@ test.describe("signed in", () => {
     expect(await visibleCount(page, "Tots els teus actes")).toBe(0);
   });
 
+  test("a tab returning to the foreground after another account signed in hides the report", async ({ page, context }) => {
+    test.skip(!email2 || !password2, "needs E2E_STAGING_EMAIL_2/PASSWORD_2");
+    test.setTimeout(180_000);
+    await loginViaUI(page, email!, password!);
+    await page.goto(BASE);
+    await expect(page.getByRole("region", { name: "Tots els teus actes" })).toBeVisible();
+
+    await context.clearCookies();
+    const other = await context.newPage();
+    await loginViaUI(other, email2!, password2!);
+    await other.close();
+
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    expect(await visibleCount(page, "Tots els teus actes")).toBe(0);
+  });
+
   test("every return after another account signs in keeps hiding the first account's report", async ({ page, context }) => {
     test.skip(!email2 || !password2, "needs E2E_STAGING_EMAIL_2/PASSWORD_2");
     test.setTimeout(180_000);

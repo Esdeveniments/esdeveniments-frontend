@@ -1,6 +1,6 @@
 import { Activity, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 let search = "";
@@ -36,6 +36,7 @@ const detailProps = (event: typeof jazz) => ({
 });
 
 beforeEach(() => {
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
   search = "";
   auth = { isAuthenticated: true, isLoading: false };
   vi.clearAllMocks();
@@ -270,6 +271,37 @@ describe("ProfileStatsSessionGuard", () => {
     await settle(refetchUser, 1, rerender, () => guarded("B"));
     expect(hidden()).not.toHaveClass("invisible");
     expect(gate()).not.toBeInTheDocument();
+  });
+
+  it("checks again when its tab returns to the foreground, and hides the report meanwhile", async () => {
+    const refetchUser = store({ id: "A" }, { id: "A" }, { id: "B" });
+    const { rerender } = render(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
+    expect(hidden()).not.toHaveClass("invisible");
+
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(refetchUser).toHaveBeenCalledTimes(2);
+    expect(hidden()).toHaveClass("invisible");
+
+    await settle(refetchUser, 2, rerender, guarded);
+    expect(screen.queryByText("private")).not.toBeInTheDocument();
+    expect(gate()).toBeInTheDocument();
+  });
+
+  it("does not check while the tab is going to the background", async () => {
+    const refetchUser = store({ id: "A" }, { id: "A" });
+    const { rerender } = render(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
+
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(refetchUser).toHaveBeenCalledTimes(1);
+    expect(hidden()).not.toHaveClass("invisible");
   });
 
   it("checks again when Back shows the same hidden instance", async () => {
