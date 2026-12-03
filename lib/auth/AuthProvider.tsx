@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -134,11 +135,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // one, a stalled /api/auth/me here would leave `await refetchUser()`
   // (e.g. EditProfileForm's onSubmit) pending forever, keeping its submit
   // button stuck in "saving" state.
+  // Only the newest call writes: an older /api/auth/me answer that lands late
+  // would otherwise put a previous account back in the store.
+  const latestRefetch = useRef(0);
   const refetchUser = useCallback(async (): Promise<void> => {
+    const run = ++latestRefetch.current;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
-      await load(setUser, controller.signal);
+      await load((user) => {
+        if (run === latestRefetch.current) setUser(user);
+      }, controller.signal);
     } finally {
       clearTimeout(timeout);
     }

@@ -111,6 +111,45 @@ describe("AuthProvider.refetchUser", () => {
     }
   });
 
+  it("keeps the newest answer when an older refetch resolves after it", async () => {
+    const answer = (username: string) =>
+      ({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            user: { id: username, email: "a@b.com", name: "A", username },
+          }),
+      }) as Response;
+    let releaseOlder!: (res: Response) => void;
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(answer("hydrated"))
+      .mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (releaseOlder = resolve)),
+      )
+      .mockResolvedValueOnce(answer("newer"));
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("username")).toHaveTextContent("hydrated"),
+    );
+
+    const refetch = screen.getByRole("button", { name: "refetch" });
+    fireEvent.click(refetch);
+    fireEvent.click(refetch);
+    await waitFor(() =>
+      expect(screen.getByTestId("username")).toHaveTextContent("newer"),
+    );
+
+    await act(async () => {
+      releaseOlder(answer("older"));
+    });
+    expect(screen.getByTestId("username")).toHaveTextContent("newer");
+  });
+
   // A changed root context value makes React client-render every streamed
   // boundary that hasn't hydrated yet (lib/context/external-store.ts).
   it("keeps the context value stable while the session loads", async () => {
