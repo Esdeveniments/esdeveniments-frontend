@@ -18,15 +18,11 @@ import type {
 } from "types/profile-stats";
 
 /**
- * Private reads for the signed-in owner, as the contract in
- * `docs/profile-statistics-api-contract.md` defines them. Until the backend
- * serves them, only a local preview build answers, from fixtures that act as
- * the backend. Replace the two bodies with external wrapper calls
- * (`fetchWithHmac` with the owner's Bearer token) and drop `scenario`, which
- * also lives in `view.scenario` and the `escenari` URL parameter
- * (`utils/profile-stats.ts`). Both
- * validate with Zod: anything the UI cannot render throws, and the page shows
- * its retry state.
+ * Private reads for the signed-in owner (`docs/profile-statistics-api-contract.md`).
+ * Until the backend serves them, only a local preview build answers, from
+ * fixtures. The connected API replaces the two bodies with `fetchWithHmac` calls
+ * that carry the owner's Bearer token, and drops `scenario`. Both validate with
+ * Zod: anything the UI cannot render throws and the page shows its retry state.
  */
 async function loadDataset(scenario: ProfileStatsScenario) {
   await connection();

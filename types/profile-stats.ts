@@ -7,7 +7,6 @@ import type {
 export type ProfileStatsPeriod = "7d";
 export type ProfileStatsFilter = "all" | ProfileStatsPhase;
 
-/** The period, list filter and page the private URL carries. */
 export interface ProfileStatsView {
   period: ProfileStatsPeriod;
   filter: ProfileStatsFilter;
@@ -23,15 +22,12 @@ export type ProfileStatsDayForm = "on" | "of" | "to";
 /** What a fixture report holds. "error" and "slow" only change how it is read. */
 export type ProfileStatsReportScenario = "default" | "empty" | "many";
 
-/** The local preview's `?escenari=` choices. */
 export type ProfileStatsScenario = ProfileStatsReportScenario | "error" | "slow";
 
-/** What a Next page receives as `searchParams`. */
 export type ProfileStatsSearchParams = Promise<
   Record<string, string | string[] | undefined>
 >;
 
-/** The owner's whole account, as the local fixtures hold it. */
 export interface ProfileStatsFixtureDataset extends ProfileStatsWindowInfo {
   events: ProfileStatsEvent[];
 }
