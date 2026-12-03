@@ -1,5 +1,5 @@
 import { getMonthNames } from "@utils/constants";
-import type { ProfileStatsDayForm as DayForm } from "types/api/profile-stats";
+import type { ProfileStatsDayForm as DayForm } from "types/profile-stats";
 import type { AppLocale } from "types/i18n";
 
 // getFormattedDate has no "el"/"del"/"al" forms, so the report words its own
@@ -47,7 +47,11 @@ export function formatStatsRange(
   to: string,
   locale: AppLocale,
 ): string {
-  if (from === to) return formatStatsDay(from, locale);
+  if (from === to) {
+    return locale === "en"
+      ? `on ${formatStatsDay(from, locale)}`
+      : formatStatsDay(from, locale, "of");
+  }
   const start = parseDay(from);
   const end = parseDay(to);
   const sameMonth = start.month === end.month && start.year === end.year;

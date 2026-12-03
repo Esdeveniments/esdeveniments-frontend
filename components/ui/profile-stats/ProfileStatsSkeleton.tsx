@@ -28,6 +28,7 @@ export default function ProfileStatsSkeleton({
       className="flex flex-col gap-section-y"
       aria-hidden="true"
       data-testid="profile-stats-skeleton"
+      data-variant={variant}
     >
       {variant === "detail" ? (
         <div className="flex flex-col gap-element-gap-sm">

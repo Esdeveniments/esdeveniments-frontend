@@ -636,7 +636,7 @@
       "favoritesNow": "Ara",
       "recordedZero": "0 registrats",
       "partial": "Dades parcials",
-      "partialDates": "Dades {range}",
+      "partialWithDates": "Dades parcials. Dades {range}",
       "pending": "Dades pendents",
       "pendingExpected": "Primer informe previst {date}",
       "unavailable": "Sense dades",

@@ -122,6 +122,15 @@ describe("Catalan dates", () => {
   });
 });
 
+describe("one-day ranges", () => {
+  it("keep the preposition the copy expects before the date", () => {
+    expect(formatStatsRange("2026-12-01", "2026-12-01", "ca")).toBe("de l’1 de desembre");
+    expect(formatStatsRange("2026-11-18", "2026-11-18", "ca")).toBe("del 18 de novembre");
+    expect(formatStatsRange("2026-12-01", "2026-12-01", "es")).toBe("del 1 de diciembre");
+    expect(formatStatsRange("2026-12-01", "2026-12-01", "en")).toBe("on 1 December");
+  });
+});
+
 describe("Spanish and English dates", () => {
   it("formats days and ranges", () => {
     expect(formatStatsDay("2026-12-01", "es")).toBe("el 1 de diciembre");

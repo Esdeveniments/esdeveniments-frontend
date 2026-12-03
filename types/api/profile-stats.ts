@@ -4,16 +4,7 @@
  * local fixtures do. Days are "YYYY-MM-DD" Madrid calendar days.
  */
 
-export type ProfileStatsPeriod = "7d";
-export type ProfileStatsFilter = "all" | "upcoming" | "past";
-
-/** The period and list filter the private URL carries. */
-export interface ProfileStatsView {
-  period: ProfileStatsPeriod;
-  filter: ProfileStatsFilter;
-}
-
-export type ProfileStatsPhase = Exclude<ProfileStatsFilter, "all">;
+export type ProfileStatsPhase = "upcoming" | "past";
 
 /** A count over the reporting window, or why there is none. */
 export type ProfileStatsMetric =
@@ -50,8 +41,3 @@ export interface ProfileStatsReport {
   };
   events: ProfileStatsEvent[];
 }
-
-export type ProfileStatsScenario = "default" | "empty" | "error" | "slow";
-
-/** "el 22" (on), "del 22" (of) or "al 22" (to), for the dates in the copy. */
-export type ProfileStatsDayForm = "on" | "of" | "to";

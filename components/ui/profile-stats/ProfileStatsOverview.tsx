@@ -16,7 +16,7 @@ import {
   ProfileStatsEventMeta,
 } from "./ProfileStatsEventNotes";
 import ProfileStatsMetrics from "./ProfileStatsMetrics";
-import type { ProfileStatsFilter } from "types/api/profile-stats";
+import type { ProfileStatsFilter } from "types/profile-stats";
 import type { ProfileStatsOverviewProps } from "types/props";
 
 const FILTERS: readonly ProfileStatsFilter[] = ["all", "upcoming", "past"];

@@ -4,8 +4,11 @@ import type {
   ProfileStatsEvent,
   ProfileStatsMetric,
   ProfileStatsReport,
-  ProfileStatsScenario,
 } from "types/api/profile-stats";
+import type {
+  ProfileStatsReportScenario,
+  ProfileStatsScenario,
+} from "types/profile-stats";
 
 const WINDOW_DAYS = 7;
 // The seven days end on the latest complete day, after the three days GA4
@@ -25,7 +28,7 @@ const complete = (count: number): ProfileStatsMetric => ({
  */
 export function buildProfileStatsFixture(
   today: string,
-  scenario: ProfileStatsScenario = "default",
+  scenario: ProfileStatsReportScenario = "default",
 ): ProfileStatsReport {
   const to = addDaysYmd(today, -COMPLETE_DAY_LAG);
   const from = addDaysYmd(to, 1 - WINDOW_DAYS);
@@ -121,5 +124,5 @@ export async function loadProfileStatsFixture(
 ): Promise<ProfileStatsReport> {
   if (scenario === "error") throw new Error("Profile statistics fixture: error scenario");
   if (scenario === "slow") await new Promise((resolve) => setTimeout(resolve, SLOW_MS));
-  return buildProfileStatsFixture(today, scenario);
+  return buildProfileStatsFixture(today, scenario === "empty" ? "empty" : "default");
 }

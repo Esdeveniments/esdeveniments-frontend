@@ -2,11 +2,11 @@ import "server-only";
 import { connection } from "next/server";
 import { isProfileStatsPreviewEnabled } from "@config/profile-stats";
 import { madridWallClockMs, wallClockDay } from "@utils/event-window";
+import type { ProfileStatsReport } from "types/api/profile-stats";
 import type {
   ProfileStatsPeriod,
-  ProfileStatsReport,
   ProfileStatsScenario,
-} from "types/api/profile-stats";
+} from "types/profile-stats";
 
 /**
  * Private report for the signed-in owner. Until the backend serves

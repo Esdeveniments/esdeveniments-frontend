@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 
@@ -6,6 +6,10 @@ import { fetchProfileStats } from "@lib/api/profile-stats";
 import { buildProfileStatsFixture } from "@lib/api/profile-stats-fixtures";
 import { isProfileStatsPreviewEnabled } from "@config/profile-stats";
 import { applyPageHeaders } from "@utils/proxy-page-headers";
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_PROFILE_STATS_PREVIEW", "");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();

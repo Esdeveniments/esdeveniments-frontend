@@ -46,7 +46,7 @@ PR E2E (`ci.yml` `e2e` job) runs against the preproduction API with the `staging
 
 A `NEXT_PUBLIC_*` value missing from step 4 is `undefined` in the client bundle even if Coolify has it.
 
-`NEXT_PUBLIC_PROFILE_STATS_PREVIEW` is the one local-only variable: it sits in `.env.example` and in none of the other four places, so staging and production build without it and keep `/perfil/me/estadistiques` a 404 (AGENTS.md › Rendering).
+`NEXT_PUBLIC_PROFILE_STATS_PREVIEW` is the one local-only variable: code reads it and `.env.example` lists it, but it is absent from Coolify, `deploy-coolify.yml`/the Dockerfile and GitHub secrets, so staging and production build without it and keep `/perfil/me/estadistiques` a 404 (AGENTS.md › Rendering).
 
 ## Local files
 

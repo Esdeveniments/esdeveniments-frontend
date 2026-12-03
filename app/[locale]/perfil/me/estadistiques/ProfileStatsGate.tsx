@@ -8,10 +8,8 @@ import { fetchProfileStats } from "@lib/api/profile-stats";
 import ProfileStatsAuthGate from "@components/ui/profile-stats/ProfileStatsAuthGate";
 import ProfileStatsError from "@components/ui/profile-stats/ProfileStatsError";
 import ProfileStatsSessionGuard from "@components/ui/profile-stats/ProfileStatsSessionGuard";
-import type {
-  ProfileStatsReport,
-  ProfileStatsScenario,
-} from "types/api/profile-stats";
+import type { ProfileStatsReport } from "types/api/profile-stats";
+import type { ProfileStatsScenario } from "types/profile-stats";
 import type { AppLocale } from "types/i18n";
 
 const SCENARIOS: readonly ProfileStatsScenario[] = ["empty", "error", "slow"];

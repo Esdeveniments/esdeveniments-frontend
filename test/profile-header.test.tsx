@@ -41,6 +41,7 @@ describe("ProfileHeader stats entry", () => {
   });
 
   it("is left out of the header without the local preview flag", async () => {
+    vi.stubEnv("NEXT_PUBLIC_PROFILE_STATS_PREVIEW", "");
     await renderHeader(baseProfile);
     expect(screen.queryByTestId("stats-entry-stub")).not.toBeInTheDocument();
   });

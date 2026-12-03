@@ -1,9 +1,9 @@
+import type { ProfileStatsEvent } from "types/api/profile-stats";
 import type {
-  ProfileStatsEvent,
   ProfileStatsFilter,
   ProfileStatsPeriod,
   ProfileStatsView,
-} from "types/api/profile-stats";
+} from "types/profile-stats";
 
 export const PROFILE_STATS_PATH = "/perfil/me/estadistiques";
 

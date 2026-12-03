@@ -44,6 +44,10 @@ function MetricValue({
     metric.status === "partial" &&
     !compact &&
     (metric.from !== reportWindow?.from || metric.to !== reportWindow?.to);
+  const partialRange =
+    showDates && metric.status === "partial"
+      ? formatStatsRange(metric.from, metric.to, locale)
+      : "";
   return (
     <dd>
       <span className={`${valueClass} tabular-nums`}>
@@ -53,11 +57,9 @@ function MetricValue({
       </span>
       {metric.status === "partial" && (
         <span className={NOTE_CLASS}>
-          {t("partial")}
-          {showDates &&
-            `. ${t("partialDates", {
-              range: formatStatsRange(metric.from, metric.to, locale),
-            })}`}
+          {showDates
+            ? t("partialWithDates", { range: partialRange })
+            : t("partial")}
         </span>
       )}
     </dd>

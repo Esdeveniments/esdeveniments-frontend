@@ -1,0 +1,106 @@
+import { test, expect, type Page } from "@playwright/test";
+import { loginViaUI } from "./helpers/login";
+
+/**
+ * Estadístiques report (local preview only). The route is a 404 in every
+ * deployed build, so these specs skip when it is: run them against
+ * `NEXT_PUBLIC_PROFILE_STATS_PREVIEW=1 yarn build && yarn start`, with
+ * E2E_STAGING_EMAIL/PASSWORD and the _2 pair set. Drop the 404 skip when the
+ * report ships.
+ */
+const BASE = "/perfil/me/estadistiques";
+const email = process.env.E2E_STAGING_EMAIL;
+const password = process.env.E2E_STAGING_PASSWORD;
+const email2 = process.env.E2E_STAGING_EMAIL_2;
+const password2 = process.env.E2E_STAGING_PASSWORD_2;
+
+test.beforeEach(async ({ request }) => {
+  const response = await request.get(BASE);
+  test.skip(response.status() === 404, "preview flag off: the report is a 404");
+});
+
+const visibleCount = (page: Page, text: string) =>
+  page
+    .getByText(text)
+    .evaluateAll(
+      (nodes) => nodes.filter((node) => node.getClientRects().length > 0).length,
+    );
+
+test("anonymous visitors get the sign-in gate, never the report", async ({ page }) => {
+  const response = await page.goto(BASE);
+  expect(response?.headers()["cache-control"]).toBe("private, no-store");
+  await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+test.describe("signed in", () => {
+  test.skip(!email || !password, "needs E2E_STAGING_EMAIL/PASSWORD");
+
+  test("filter, detail, back link, browser Back and reload keep the filter", async ({ page }) => {
+    test.setTimeout(120_000);
+    await loginViaUI(page, email!, password!);
+    await page.goto(BASE);
+    await expect(page.getByRole("region", { name: "Tots els teus actes" })).toBeVisible();
+
+    await page.getByRole("button", { name: /^Propers/ }).click();
+    await expect(page).toHaveURL(/filtre=propers/);
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Propers/ })).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("link", { name: /Cinema a la fresca/ }).click();
+    await expect(page).toHaveURL(/estadistiques\/[0-9a-f-]+\?filtre=propers/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cinema a la fresca");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cinema a la fresca");
+
+    await page.getByRole("link", { name: /Torna al resum/ }).click();
+    await expect(page).toHaveURL(/estadistiques\?filtre=propers$/);
+    await page.getByRole("link", { name: /Cinema a la fresca/ }).click();
+    await expect(page).toHaveURL(/estadistiques\/[0-9a-f-]+\?filtre=propers/);
+    await page.goBack();
+    await expect(page).toHaveURL(/estadistiques\?filtre=propers$/);
+    await expect(page.getByRole("button", { name: /^Propers/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("an event that is not in the report is not found", async ({ page }) => {
+    await loginViaUI(page, email!, password!);
+    await page.goto(`${BASE}/00000000-0000-0000-0000-000000000000`);
+    await expect(page.getByTestId("not-found-page")).toBeVisible();
+  });
+
+  test("Back after the session ended shows the sign-in gate, not the cached report", async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await loginViaUI(page, email!, password!);
+    await page.goto(BASE);
+    await page.getByRole("link", { name: /Cinema a la fresca/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cinema a la fresca");
+
+    await context.clearCookies();
+    await page.goBack();
+    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    expect(await visibleCount(page, "Tots els teus actes")).toBe(0);
+  });
+
+  test("every return after another account signs in keeps hiding the first account's report", async ({ page, context }) => {
+    test.skip(!email2 || !password2, "needs E2E_STAGING_EMAIL_2/PASSWORD_2");
+    test.setTimeout(180_000);
+    await loginViaUI(page, email!, password!);
+    await page.goto(BASE);
+    await page.getByRole("link", { name: /Cinema a la fresca/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cinema a la fresca");
+
+    await context.clearCookies();
+    const other = await context.newPage();
+    await loginViaUI(other, email2!, password2!);
+    await other.close();
+
+    await page.goBack();
+    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    await page.goForward();
+    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    expect(await visibleCount(page, "Cinema a la fresca")).toBe(0);
+    await page.goBack();
+    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    expect(await visibleCount(page, "Tots els teus actes")).toBe(0);
+  });
+});

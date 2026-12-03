@@ -636,7 +636,7 @@
       "favoritesNow": "Ahora",
       "recordedZero": "0 registrados",
       "partial": "Datos parciales",
-      "partialDates": "Datos {range}",
+      "partialWithDates": "Datos parciales. Datos {range}",
       "pending": "Datos pendientes",
       "pendingExpected": "Primer informe previsto {date}",
       "unavailable": "Sin datos",

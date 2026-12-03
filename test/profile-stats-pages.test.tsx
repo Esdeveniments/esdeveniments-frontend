@@ -151,25 +151,26 @@ describe("loading fallbacks", () => {
   const fulfilled = <T,>(value: T): Promise<T> =>
     Object.assign(Promise.resolve(value), { status: "fulfilled", value });
 
-  it("overview shows its title and a skeleton without a second title block", async () => {
+  it("overview shows its title and the overview skeleton, without a second title block", async () => {
     const html = renderToString(
       await ProfileStatsPage({
         params: fulfilled({ locale: "ca" }),
         searchParams: fulfilled({}),
       } as never),
     );
-    expect(html).toContain('data-testid="profile-stats-skeleton"');
+    expect(html).toContain('data-variant="overview"');
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
-  it("detail shows a skeleton with its own title block", () => {
+  it("detail shows the detail skeleton, which has its own title block", () => {
     const html = renderToString(
       ProfileStatsEventPage({
         params: fulfilled({ locale: "ca", eventId: "abc" }),
         searchParams: fulfilled({}),
       } as never),
     );
-    expect(html).toContain('data-testid="profile-stats-skeleton"');
+    expect(html).toContain('data-variant="detail"');
+    expect(html).not.toContain("<h1");
   });
 });
 
