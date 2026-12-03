@@ -26,14 +26,15 @@ export default function ProfileStatsSessionGuard({
     const check = () => {
       if (pending) return;
       setCheckedAccount(undefined);
-      setUnverified(false);
       const request = refetchUser();
       pending = request;
       void request.then((checked) => {
         if (pending !== request) return;
         pending = undefined;
-        if (checked === "unverified") setUnverified(true);
-        else setCheckedAccount(checked ? getAuthAccountId(checked) : null);
+        setUnverified(checked === "unverified");
+        if (checked !== "unverified") {
+          setCheckedAccount(checked ? getAuthAccountId(checked) : null);
+        }
       });
     };
     const hide = () => {

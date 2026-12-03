@@ -388,6 +388,26 @@ describe("ProfileStatsSessionGuard", () => {
     expect(hidden()).not.toHaveClass("invisible");
   });
 
+  it("keeps the Retry card on screen while the retry is checking", async () => {
+    let release!: (account: TestAccount) => void;
+    const refetchUser = vi
+      .fn()
+      .mockResolvedValueOnce("unverified")
+      .mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    auth = { isAuthenticated: true, isLoading: false, user: { id: "A" }, refetchUser };
+    const { rerender } = render(guarded());
+    await waitFor(() => expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Torna-ho a provar" }));
+    await waitFor(() => expect(refetchUser).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
+
+    await act(async () => release({ id: "A" }));
+    rerender(guarded());
+    expect(screen.queryByTestId("profile-stats-error")).not.toBeInTheDocument();
+    expect(hidden()).not.toHaveClass("invisible");
+  });
+
   it("matches the account by its Logto id when the backend id is present", async () => {
     const refetchUser = store({ id: "uuid", logtoId: "A" }, { id: "uuid", logtoId: "A" });
     const { rerender } = render(guarded());
