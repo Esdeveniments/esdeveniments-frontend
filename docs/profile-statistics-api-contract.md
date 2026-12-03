@@ -74,12 +74,17 @@ Rules:
   whole window; `totals.favorites` is the current number and is not tied to it.
 - `totals.views` and `totals.websiteClicks` use the same four metric shapes as an
   event row. Proposed rule, over the events that have a count in the window:
-  `complete` only when every eligible event is `complete`; `partial` when at
-  least one event has a count but another is `partial`, `pending` or
-  `unavailable` (`count` is the sum of the usable counts, `from` and `to` are
-  the window); `pending` when no event has a count and at least one is
-  `pending` (`expectedOn` is the earliest); `unavailable` otherwise. See open
-  question 9.
+  - `complete` only when every eligible event is `complete`.
+  - `partial` when at least one event has a count but another is `partial`,
+    `pending` or `unavailable`. `count` is the sum of the usable counts, and
+    events without usable data add nothing. `from` and `to` are the window.
+    This is not a coverage claim: the UI shows only "partial data" for it, and
+    the event rows say which events are partial.
+  - `pending` when no event has a count and at least one is `pending`
+    (`expectedOn` is the earliest).
+  - `unavailable` otherwise.
+
+  See open question 9.
 - `counts.all` equal to 0 means the account has no eligible events. The UI shows
   its "no events yet" state from that number, not from an empty page.
 - Order, for a stable result across pages:
