@@ -1418,6 +1418,13 @@ personal data needs the same guard and the same server-passed owner.
 different account, two successive returns after a switch, and a fresh render
 against a stale store.
 
+Overlapping `/api/auth/me` answers needed a fence too. Each `refetchUser()`
+wrote its answer to the shared store, so a slow older answer could put the
+previous account back after a newer one landed, while the guard had already
+decided. `AuthProvider.refetchUser` now lets only the newest call write
+(`test/auth-provider-refetch.test.tsx`). Any new code that fires several
+refetches relies on that, not on its own ordering.
+
 ## Gate an unfinished route in its layout, with a build-time flag
 
 `/perfil/me/estadistiques` has no backend, so `app/[locale]/perfil/me/estadistiques/layout.tsx`

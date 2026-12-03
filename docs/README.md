@@ -11,6 +11,10 @@ them (`git log --diff-filter=D --name-only -- docs/`).
 
 - [`logto-auth-setup.md`](./logto-auth-setup.md) — Logto instance/env setup,
   the `LOGTO_*` var table, CI guard. See also the `auth-patterns` skill.
+- [`profile-statistics-api-contract.md`](./profile-statistics-api-contract.md):
+  draft contract between the portal and the backend for the owner's private
+  statistics report. Covers endpoints, response shapes, pagination, errors and
+  open questions.
 
 ## Incidents
 
