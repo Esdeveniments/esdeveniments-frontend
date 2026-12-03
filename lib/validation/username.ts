@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const OWNER_PROFILE_USERNAME = "me";
+
 /**
  * Reserved usernames per backend handoff. Backend returns 409 for taken
  * usernames; this list is enforced client-side as defense in depth and
@@ -11,12 +13,16 @@ export const RESERVED_USERNAMES: readonly string[] = [
   "auth",
   "eventos",
   "usuarios",
-  "me",
+  OWNER_PROFILE_USERNAME,
   "login",
   "logout",
   // /perfil/edita is the edit page, so a user named "edita" has no profile URL.
   "edita",
 ] as const;
+
+export function isOwnerProfileUsername(username: string): boolean {
+  return username.toLowerCase() === OWNER_PROFILE_USERNAME;
+}
 
 // Username rules:
 // - 3 to 30 characters

@@ -16,6 +16,12 @@ const load = async () => {
 describe("isProfileMissingForProxy", () => {
   beforeEach(() => fetchWithHmac.mockReset());
 
+  it("rejects the private me namespace before checking a public username", async () => {
+    fetchWithHmac.mockResolvedValue(new Response(null, { status: 401 }));
+    expect(await (await load())("me")).toBe(true);
+    expect(fetchWithHmac).not.toHaveBeenCalled();
+  });
+
   it("is missing only when the backend answers 404", async () => {
     fetchWithHmac.mockResolvedValue(new Response(null, { status: 404 }));
     expect(await (await load())("nobody")).toBe(true);
