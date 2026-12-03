@@ -355,6 +355,14 @@ const ROUTE_SCOPES: Record<
       "app/[locale]/perfil/[username]/",
       "components/partials/ProfileEventsLoadMore.tsx",
       "components/ui/profile/ProfileOwnerActions.tsx",
+      "components/ui/profile/ProfileStatsEntry.tsx",
+    ],
+  },
+  profileStats: {
+    layouts: ["app/[locale]/perfil/me/estadistiques/layout.tsx"],
+    files: [
+      "app/[locale]/perfil/me/estadistiques/",
+      "components/ui/profile-stats/",
     ],
   },
   sponsorship: {

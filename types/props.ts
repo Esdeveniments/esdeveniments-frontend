@@ -1661,3 +1661,35 @@ export interface ThumbnailProps {
   label: string;
   muted?: boolean;
 }
+
+// Estadístiques (private owner report). Overview and detail are client
+// components: they read the period and filter from the URL.
+export interface ProfileStatsOverviewProps {
+  report: import("types/api/profile-stats").ProfileStatsReport;
+}
+
+// Only what the detail reads: every prop is serialized into the HTML.
+export interface ProfileStatsDetailProps {
+  window: import("types/api/profile-stats").ProfileStatsReport["window"];
+  lastRefreshedAt: string;
+  event: import("types/api/profile-stats").ProfileStatsEvent;
+}
+
+export interface ProfileStatsMetricsProps {
+  views: import("types/api/profile-stats").ProfileStatsMetric;
+  websiteClicks: import("types/api/profile-stats").ProfileStatsMetric;
+  favorites: number;
+  /** The reporting window: partial dates that equal it aren't repeated. */
+  reportWindow?: import("types/api/profile-stats").ProfileStatsReport["window"];
+  compact?: boolean;
+}
+
+export interface ProfileStatsMetricValueProps {
+  metric: import("types/api/profile-stats").ProfileStatsMetric;
+  compact: boolean;
+  reportWindow?: ProfileStatsMetricsProps["reportWindow"];
+}
+
+export interface ProfileStatsSkeletonProps {
+  variant: "overview" | "detail";
+}

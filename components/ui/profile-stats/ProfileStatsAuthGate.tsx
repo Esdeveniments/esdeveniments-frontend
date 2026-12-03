@@ -1,0 +1,30 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@i18n/routing";
+import { buildLoginHref } from "@utils/i18n-routing";
+import { PROFILE_STATS_PATH } from "@utils/profile-stats";
+import type { AppLocale } from "types/i18n";
+
+export default function ProfileStatsAuthGate() {
+  const t = useTranslations("Components.ProfileStats");
+  const locale = useLocale() as AppLocale;
+
+  return (
+    <div
+      className="card-bordered card-body stack text-center items-center"
+      data-testid="profile-stats-auth-gate"
+    >
+      <h2 className="heading-3">{t("authTitle")}</h2>
+      <p className="body-normal text-muted-foreground">{t("authDescription")}</p>
+      <Link
+        href={buildLoginHref(PROFILE_STATS_PATH, locale)}
+        rel="nofollow"
+        className="btn-primary"
+        data-analytics-action="profile_stats_gate_login"
+      >
+        {t("authLogin")}
+      </Link>
+    </div>
+  );
+}

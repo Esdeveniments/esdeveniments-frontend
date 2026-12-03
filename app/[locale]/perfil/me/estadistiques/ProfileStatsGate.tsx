@@ -1,0 +1,73 @@
+import type { ReactNode } from "react";
+import { captureException } from "@sentry/nextjs";
+import { getTranslations } from "next-intl/server";
+import { locale as rootLocale } from "next/root-params";
+import { getAccessTokenFromCookies } from "@utils/auth-cookies";
+import { fetchProfileStats } from "@lib/api/profile-stats";
+import ProfileStatsAuthGate from "@components/ui/profile-stats/ProfileStatsAuthGate";
+import ProfileStatsError from "@components/ui/profile-stats/ProfileStatsError";
+import ProfileStatsSessionGuard from "@components/ui/profile-stats/ProfileStatsSessionGuard";
+import type {
+  ProfileStatsReport,
+  ProfileStatsScenario,
+} from "types/api/profile-stats";
+import type { AppLocale } from "types/i18n";
+
+const SCENARIOS: readonly ProfileStatsScenario[] = ["empty", "error", "slow"];
+
+// Only the local preview reads ?escenari=: it picks a fixture. The real API
+// ignores it.
+async function readScenario(
+  searchParams: Promise<Record<string, string | string[] | undefined>>,
+): Promise<ProfileStatsScenario> {
+  const { escenari } = await searchParams;
+  return SCENARIOS.find((scenario) => scenario === escenari) ?? "default";
+}
+
+/**
+ * Session check, report read and the error state shared by both screens. The
+ * token check is the real boundary; the client guard covers a report restored
+ * from the router cache after the session ended. `withHeading` adds the page
+ * title above the sign-in and error states, for the route whose own title is
+ * the event's.
+ */
+export default async function ProfileStatsGate({
+  searchParams,
+  withHeading = false,
+  children,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  withHeading?: boolean;
+  children: (report: ProfileStatsReport) => ReactNode | Promise<ReactNode>;
+}) {
+  const unavailable = async (state: ReactNode) => {
+    if (!withHeading) return state;
+    const locale = (await rootLocale()) as AppLocale;
+    const t = await getTranslations({
+      locale,
+      namespace: "Components.ProfileStats",
+    });
+    return (
+      <>
+        <h1 className="heading-1">{t("title")}</h1>
+        {state}
+      </>
+    );
+  };
+
+  if (!(await getAccessTokenFromCookies())) {
+    return unavailable(<ProfileStatsAuthGate />);
+  }
+
+  let report: ProfileStatsReport;
+  try {
+    report = await fetchProfileStats("7d", await readScenario(searchParams));
+  } catch (error) {
+    captureException(error);
+    return unavailable(<ProfileStatsError />);
+  }
+
+  return (
+    <ProfileStatsSessionGuard>{await children(report)}</ProfileStatsSessionGuard>
+  );
+}
