@@ -1,60 +1,70 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useAuth } from "@components/hooks/useAuth";
+import { getAuthAccountId } from "@lib/auth/account-id";
 import ProfileStatsAuthGate from "./ProfileStatsAuthGate";
 
-// A report can outlive its session. Next keeps the previous page mounted and
-// hidden, so Back shows the same instance again with no request, after a
-// logout or an account switch in another tab. The guard checks /api/auth/me
-// each time it becomes visible (mount, every re-show and a tab returning to
-// the foreground), keeps the report
-// invisible until the answer is in, and shows it only if that answer is the
-// account the server rendered it for (`owner`). It never reads the owner from
-// the auth store: another page's check can move the store to a new account
-// first. Invisible, not a skeleton, so the page keeps its height.
 export default function ProfileStatsSessionGuard({
   owner,
+  redirectTo,
   children,
 }: {
   owner: string;
+  redirectTo?: string;
   children: ReactNode;
 }) {
   const { user, refetchUser } = useAuth();
-  const [checked, setChecked] = useState(false);
+  const [checkedAccount, setCheckedAccount] = useState<string | null>();
 
-  useEffect(() => {
-    let active = true;
-    let latest = 0;
+  useLayoutEffect(() => {
+    let pending: ReturnType<typeof refetchUser> | undefined;
     const check = () => {
-      const run = ++latest;
-      void refetchUser().then(() => {
-        if (active && run === latest) setChecked(true);
+      if (pending) return;
+      setCheckedAccount(undefined);
+      const request = refetchUser();
+      pending = request;
+      void request.then((checkedUser) => {
+        if (pending !== request) return;
+        pending = undefined;
+        setCheckedAccount(checkedUser ? getAuthAccountId(checkedUser) : null);
       });
     };
-    // A tab can come back to the foreground after another account signed in
-    // from a second tab: no route change, so nothing else would ask again.
-    const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
-      setChecked(false);
-      check();
+    const hide = () => {
+      pending = undefined;
+      // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- The browser can freeze a cached page as soon as pagehide returns.
+      flushSync(() => setCheckedAccount(undefined));
     };
-    check();
-    document.addEventListener("visibilitychange", onVisible);
-    // Runs when the page is hidden too, so a re-show starts unverified.
-    return () => {
-      active = false;
-      document.removeEventListener("visibilitychange", onVisible);
-      setChecked(false);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") check();
+      else hide();
     };
-  }, [refetchUser]);
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && document.visibilityState === "visible") check();
+    };
 
-  const sameAccount = !!user && (user.logtoId ?? user.id) === owner;
-  if (checked && !sameAccount) return <ProfileStatsAuthGate />;
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- Hide a restored report before the browser paints it.
+    if (document.visibilityState === "visible") check();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      pending = undefined;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [owner, refetchUser]);
+
+  const activeAccount = user ? getAuthAccountId(user) : null;
+  if (checkedAccount !== undefined && (checkedAccount !== owner || activeAccount !== owner)) {
+    return <ProfileStatsAuthGate redirectTo={redirectTo} />;
+  }
 
   return (
     <div
-      className={`flex flex-col gap-section-y ${checked ? "" : "invisible"}`}
+      className={`flex flex-col gap-section-y ${checkedAccount === undefined ? "invisible" : ""}`}
     >
       {children}
     </div>

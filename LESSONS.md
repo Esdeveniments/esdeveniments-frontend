@@ -306,12 +306,10 @@ assumed `router.push()` / `router.refresh()` after a successful `PATCH
 only re-runs Server Component data fetching, and `AuthProvider` sits above
 the navigating route segment so it never remounts. Without an explicit
 resync, the `/publica` profile-completion gate would re-check a stale
-`false` even after a successful save. Fix: `AuthProvider` now exposes
-`refetchUser(): Promise<void>` (extracted the mount-time fetch into a
-reusable `load()` so both paths share the retry/abort logic) — any client
-mutation that changes session-derived fields (profile PATCH, avatar
-upload/remove) must call it explicitly. `router.refresh()` alone is not
-enough for anything read from `useAuth()`.
+`false` even after a successful save. Client mutations that change
+session-derived fields (profile PATCH, avatar upload/remove) must call
+`refetchUser()`. It shares the mount-time retry and timeout and returns the
+resolved user or `null`. `router.refresh()` alone leaves `useAuth()` stale.
 
 ## The profile events endpoint takes `period=active|past`, not `status=upcoming|past`
 
@@ -1389,14 +1387,13 @@ Back restored the owner's report from the router cache with no request, and
 previous page mounted and hidden, so Back shows the same instance again and a
 mount-only check never runs. The server token check never runs either.
 
-`ProfileStatsSessionGuard` handles it. The server passes the account it
-rendered the report for (`logtoId ?? id`, which is stable whether or not the
-backend enrichment succeeded). The guard calls `refetchUser()` each time it
-becomes visible, mount and every re-show, keeps the report `invisible` until
-the answer is in, and shows it only if `/api/auth/me` returns that same
-account. Invisible, not a skeleton, so nothing shifts. The check also runs when a tab
-returns to the foreground (`visibilitychange`): another account can sign in from
-a second tab with no route change in this one.
+The server passes the report owner's identity from `getAuthAccountId`, which
+uses the Logto ID when present. `ProfileStatsSessionGuard` hides the report on
+`visibilitychange` to hidden and on `pagehide`, before the browser can snapshot
+it. On a route restore, foreground return, or persisted `pageshow`, it checks
+the session again before revealing the report. The response and the current
+auth store must both match the server-passed owner. `invisible` preserves the
+layout while the check runs.
 
 The server side keys off the cookies, as `resolveSession` (GET /api/auth/me)
 does. No id_token and no refresh token is signed out: the sign-in gate. With
@@ -1418,12 +1415,13 @@ personal data needs the same guard and the same server-passed owner.
 different account, two successive returns after a switch, and a fresh render
 against a stale store.
 
-Overlapping `/api/auth/me` answers needed a fence too. Each `refetchUser()`
-wrote its answer to the shared store, so a slow older answer could put the
-previous account back after a newer one landed, while the guard had already
-decided. `AuthProvider.refetchUser` now lets only the newest call write
-(`test/auth-provider-refetch.test.tsx`). Any new code that fires several
-refetches relies on that, not on its own ordering.
+Overlapping `/api/auth/me` answers need a fence too: a slow older answer,
+whether from the first load or from a refetch, must not put the previous
+account back after a newer one landed. `AuthProvider` keeps one request slot.
+A new request aborts the previous one, only the newest response writes the
+store, and a superseded caller waits for that newest response.
+`test/auth-provider-refetch.test.tsx` covers both request orders. Code that
+fires several refetches relies on this, not on its own ordering.
 
 ## Gate an unfinished route in its layout, with a build-time flag
 

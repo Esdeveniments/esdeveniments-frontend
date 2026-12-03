@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Link } from "@i18n/routing";
+import Pagination from "@components/ui/common/Pagination";
 import { buildStatsOverviewHref } from "@utils/profile-stats";
 import type { ProfileStatsPagerProps } from "types/props";
 
@@ -15,30 +15,20 @@ export default function ProfileStatsPager({
   if (totalPages <= 1 && !beyondLast) return null;
 
   const goTo = (page: number) => buildStatsOverviewHref({ ...view, page });
+  const previous = Math.max(1, Math.min(view.page - 1, totalPages));
 
   return (
-    <nav aria-label={t("pagerLabel")} className="flex-between gap-element-gap">
-      {view.page > 1 ? (
-        <Link href={goTo(Math.max(1, Math.min(view.page - 1, totalPages)))} prefetch={false} rel="prev" className="btn-outline">
-          {t("pagerPrev")}
-        </Link>
-      ) : (
-        <span />
-      )}
-      {beyondLast ? (
-        <span />
-      ) : (
-        <span className="body-small text-muted-foreground">
-          {t("pagerPage", { page: view.page, total: totalPages })}
-        </span>
-      )}
-      {view.page < totalPages ? (
-        <Link href={goTo(view.page + 1)} prefetch={false} rel="next" className="btn-outline">
-          {t("pagerNext")}
-        </Link>
-      ) : (
-        <span />
-      )}
-    </nav>
+    <Pagination
+      label={t("pagerLabel")}
+      position={
+        beyondLast ? undefined : t("pagerPage", { page: view.page, total: totalPages })
+      }
+      previous={
+        view.page > 1 ? { href: goTo(previous), label: t("pagerPrev") } : undefined
+      }
+      next={
+        view.page < totalPages ? { href: goTo(view.page + 1), label: t("pagerNext") } : undefined
+      }
+    />
   );
 }

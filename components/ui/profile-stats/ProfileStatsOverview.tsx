@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ArrowLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { Link } from "@i18n/routing";
 import NoEventsFoundContent from "@components/ui/common/noEventsFound/NoEventsFoundContent";
 import Thumbnail from "@components/ui/common/image/Thumbnail";
@@ -10,6 +10,7 @@ import {
   buildStatsEventHref,
   buildStatsOverviewHref,
 } from "@utils/profile-stats";
+import ProfileStatsBackLink from "./ProfileStatsBackLink";
 import ProfileStatsDates from "./ProfileStatsDates";
 import {
   ProfileStatsCoverageNote,
@@ -37,14 +38,10 @@ export default function ProfileStatsOverview({
   };
 
   const profileLink = username && (
-    <Link
+    <ProfileStatsBackLink
       href={`/perfil/${encodeURIComponent(username)}`}
-      prefetch={false}
-      className="inline-flex items-center gap-1 self-start min-h-11 body-small underline underline-offset-4 focus-ring"
-    >
-      <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
-      {t("backToProfile")}
-    </Link>
+      label={t("backToProfile")}
+    />
   );
 
   if (counts.all === 0) {
@@ -85,7 +82,6 @@ export default function ProfileStatsOverview({
           views={overview.totals.views}
           websiteClicks={overview.totals.websiteClicks}
           favorites={overview.totals.favorites}
-          reportWindow={overview.window}
         />
         <details className="body-small text-muted-foreground">
           <summary className="min-h-11 flex items-center cursor-pointer focus-ring">

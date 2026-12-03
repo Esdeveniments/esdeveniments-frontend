@@ -8,7 +8,8 @@ import {
   getRefreshTokenFromCookies,
 } from "@utils/auth-cookies";
 import { getCurrentUser } from "@lib/auth/session";
-import { parseStatsView } from "@utils/profile-stats";
+import { getAuthAccountId } from "@lib/auth/account-id";
+import { buildStatsOverviewHref, parseStatsView } from "@utils/profile-stats";
 import ProfileStatsAuthGate from "@components/ui/profile-stats/ProfileStatsAuthGate";
 import ProfileStatsError from "@components/ui/profile-stats/ProfileStatsError";
 import ProfileStatsSessionGuard from "@components/ui/profile-stats/ProfileStatsSessionGuard";
@@ -30,11 +31,13 @@ import type { AppLocale } from "types/i18n";
  */
 export default async function ProfileStatsGate<T>({
   searchParams,
+  getReturnHref = buildStatsOverviewHref,
   withHeading = false,
   read,
   children,
 }: {
   searchParams: ProfileStatsSearchParams;
+  getReturnHref?: (view: ProfileStatsView) => string | Promise<string>;
   withHeading?: boolean;
   read: (query: {
     view: ProfileStatsView;
@@ -64,20 +67,23 @@ export default async function ProfileStatsGate<T>({
   // id_token and no refresh token. With either, an unverifiable user (an
   // expired id_token the refresh token restores, a Logto outage) gets the
   // retry state, which succeeds once /api/auth/me has renewed the cookies.
-  const [idToken, refreshToken] = await Promise.all([
+  const [idToken, refreshToken, params] = await Promise.all([
     getIdTokenFromCookies(),
     getRefreshTokenFromCookies(),
+    searchParams,
   ]);
-  if (!idToken && !refreshToken) return unavailable(<ProfileStatsAuthGate />);
-  const user = await getCurrentUser();
-  if (!user) return unavailable(<ProfileStatsError />);
-
-  const params = await searchParams;
   const first = (key: string) => {
     const value = params[key];
     return (Array.isArray(value) ? value[0] : value) ?? null;
   };
   const view = parseStatsView({ get: first });
+  const redirectTo = await getReturnHref(view);
+  if (!idToken && !refreshToken) {
+    return unavailable(<ProfileStatsAuthGate redirectTo={redirectTo} />);
+  }
+  const user = await getCurrentUser();
+  if (!user) return unavailable(<ProfileStatsError />);
+
   // Only the local preview reads ?escenari=: it picks a fixture. The real API
   // ignores it.
   const query = { view, scenario: view.scenario ?? "default" } as const;
@@ -91,7 +97,7 @@ export default async function ProfileStatsGate<T>({
   if (data === null) notFound();
 
   return (
-    <ProfileStatsSessionGuard owner={user.logtoId ?? user.id}>
+    <ProfileStatsSessionGuard owner={getAuthAccountId(user)} redirectTo={redirectTo}>
       {await children(data, { view: query.view, username: user.username || null })}
     </ProfileStatsSessionGuard>
   );

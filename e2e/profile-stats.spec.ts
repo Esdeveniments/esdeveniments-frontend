@@ -14,10 +14,19 @@ const password = process.env.E2E_STAGING_PASSWORD;
 const email2 = process.env.E2E_STAGING_EMAIL_2;
 const password2 = process.env.E2E_STAGING_PASSWORD_2;
 
+test.use({ trace: "off" });
+
 test.beforeEach(async ({ request }) => {
   const response = await request.get(BASE);
-  test.skip(response.status() === 404, "preview flag off: the report is a 404");
+  test.skip(
+    response.status() === 404 && process.env.NEXT_PUBLIC_PROFILE_STATS_PREVIEW !== "1",
+    "preview flag off: the report is a 404",
+  );
+  expect(response.status()).toBe(200);
 });
+
+const visibleGate = (page: Page) =>
+  page.locator('[data-testid="profile-stats-auth-gate"]:visible');
 
 const visibleCount = (page: Page, text: string) =>
   page
@@ -124,7 +133,7 @@ test.describe("signed in", () => {
 
     await context.clearCookies();
     await page.goBack();
-    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    await expect(visibleGate(page)).toHaveCount(1);
     expect(await visibleCount(page, "Tots els teus actes")).toBe(0);
   });
 
@@ -141,7 +150,7 @@ test.describe("signed in", () => {
     await other.close();
 
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    await expect(visibleGate(page)).toHaveCount(1);
     expect(await visibleCount(page, "Tots els teus actes")).toBe(0);
   });
 
@@ -159,12 +168,12 @@ test.describe("signed in", () => {
     await other.close();
 
     await page.goBack();
-    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    await expect(visibleGate(page)).toHaveCount(1);
     await page.goForward();
-    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    await expect(visibleGate(page)).toHaveCount(1);
     expect(await visibleCount(page, "Cinema a la fresca")).toBe(0);
     await page.goBack();
-    await expect(page.getByTestId("profile-stats-auth-gate")).toBeVisible();
+    await expect(visibleGate(page)).toHaveCount(1);
     expect(await visibleCount(page, "Tots els teus actes")).toBe(0);
   });
 });

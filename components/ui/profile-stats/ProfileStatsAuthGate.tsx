@@ -7,7 +7,9 @@ import { buildLoginHref } from "@utils/i18n-routing";
 import { PROFILE_STATS_PATH } from "@utils/profile-stats";
 import type { AppLocale } from "types/i18n";
 
-export default function ProfileStatsAuthGate() {
+export default function ProfileStatsAuthGate({
+  redirectTo = PROFILE_STATS_PATH,
+}: { redirectTo?: string }) {
   const t = useTranslations("Components.ProfileStats");
   const locale = useLocale() as AppLocale;
 
@@ -22,7 +24,7 @@ export default function ProfileStatsAuthGate() {
       <h2 className="heading-3">{t("authTitle")}</h2>
       <p className="body-normal text-muted-foreground">{t("authDescription")}</p>
       <Link
-        href={buildLoginHref(PROFILE_STATS_PATH, locale)}
+        href={buildLoginHref(redirectTo, locale)}
         rel="nofollow"
         className="btn-primary"
         data-analytics-action="profile_stats_gate_login"

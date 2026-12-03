@@ -1,10 +1,10 @@
 # Profile statistics: API contract (draft for review)
 
-Status: draft, tracked in esdeveniments-backend#125. The frontend already reads
-this shape (version 2, `types/api/profile-stats.ts`) from local fixtures that act
-as the backend, and validates it with Zod (`lib/validation/profile-stats.ts`).
-Nothing here is built on the backend yet. Gerard owns the backend side. Change
-this file in a PR to agree changes.
+This draft is tracked in [backend issue #125](https://github.com/Esdeveniments/esdeveniments-backend/issues/125).
+Gerard Rovellat owns the backend API and import job. The frontend validates
+this response shape from local fixtures today (`types/api/profile-stats.ts`
+and `lib/validation/profile-stats.ts`). Agree changes in this document before
+connecting the private API.
 
 ## Principle
 
@@ -29,6 +29,12 @@ never repairs or guesses a value.
   (`X-Backend-Key`) plus `Authorization: Bearer <access_token>`.
 - Responses are `Cache-Control: private, no-store`.
 - No access token or an expired one returns 401.
+- Both paths sit under `/api/users/me/**`, which `SecurityConfig` already limits to
+  the `USER` and `ORGANIZATION` roles, so the role check needs no new rule.
+- Before enabling the report, bypass Cloudflare caching for `/perfil/me` and
+  its children in every locale. Purge earlier cached variants and verify
+  HTML and RSC responses in staging with two accounts. Keep the profile link
+  and report disabled in production until these checks pass.
 
 ## Endpoint 1: overview
 
@@ -39,26 +45,26 @@ never repairs or guesses a value.
 | `range` | `7d` | `7d` | The reporting window. Only `7d` in the first release; `28d` and `90d` come later. Not called `period`, which already means `active` or `past` on `/users/{username}/events`. |
 | `filter` | `all`, `upcoming`, `past` | `all` | Which events the page lists. Does not change `totals` or `counts`. |
 | `page` | integer, 0-based | `0` | Same convention as the other paged endpoints. |
-| `size` | integer | open question 1 | Maximum 100. Larger values return 400, as `GET /api/events` does. |
+| `size` | integer | `20` | The frontend requests 20, as the public profile list does. Proposed maximum 100. Larger values return 400, as `GET /api/events` does. |
 
 Response:
 
 ```json
 {
-  "window": { "from": "2026-11-24", "to": "2026-11-30" },
+  "window": { "from": "2026-11-23", "to": "2026-11-29" },
   "lastRefreshedAt": "2026-12-03T05:00:00.000Z",
   "totals": {
-    "views": { "status": "complete", "count": 83 },
-    "websiteClicks": { "status": "complete", "count": 11 },
-    "favorites": 13
+    "views": { "status": "unavailable" },
+    "websiteClicks": { "status": "unavailable" },
+    "favorites": 0
   },
-  "counts": { "all": 5, "upcoming": 3, "past": 2 },
+  "counts": { "all": 0, "upcoming": 0, "past": 0 },
   "events": {
     "content": [],
     "currentPage": 0,
     "pageSize": 20,
-    "totalElements": 5,
-    "totalPages": 1,
+    "totalElements": 0,
+    "totalPages": 0,
     "last": true
   }
 }
@@ -72,21 +78,20 @@ Rules:
 - `totals` and `counts` cover every eligible event of the owner, whatever
   `filter` and `page` say. `totals.views` and `totals.websiteClicks` cover the
   whole window; `totals.favorites` is the current number and is not tied to it.
-- `totals.views` and `totals.websiteClicks` use the same four metric shapes as an
-  event row. Proposed rule, over the events that have a count in the window:
-  - `complete` only when every eligible event is `complete`.
-  - `partial` when at least one event has a count but another is `partial`,
-    `pending` or `unavailable`. `count` is the sum of the usable counts, and
-    events without usable data add nothing. `from` and `to` are the window.
-    This is not a coverage claim: the UI shows only "partial data" for it, and
-    the event rows say which events are partial.
-  - `pending` when no event has a count and at least one is `pending`
-    (`expectedOn` is the earliest).
+- Evaluate the status of each activity total independently over all eligible
+  events. The local fixtures use this proposed rule.
+  - `complete` when at least one event contributes and every event is `complete`.
+  - `partial` when at least one event contributes a count and any event's
+    status is `partial`, `pending`, or `unavailable`. Sum the usable counts.
+    A recorded zero is a usable count. Omit `coverage` on the total. Show
+    **Dades parcials** alongside the sum. Event rows can provide their own dates.
+  - `pending` when no event contributes a count and at least one is `pending`.
+    Use the earliest known `expectedOn` when available.
   - `unavailable` otherwise.
 
-  See open question 9.
 - `counts.all` equal to 0 means the account has no eligible events. The UI shows
-  its "no events yet" state from that number, not from an empty page.
+  its "no events yet" state from that number. An empty page can also mean the
+  filter or page has no results.
 - Order, for a stable result across pages:
   - `upcoming`: by `startDate` ascending, then `id` ascending.
   - `past`: by `startDate` descending, then `id` ascending.
@@ -100,9 +105,22 @@ Rules:
 
 ```json
 {
-  "window": { "from": "2026-11-24", "to": "2026-11-30" },
+  "window": { "from": "2026-11-23", "to": "2026-11-29" },
   "lastRefreshedAt": "2026-12-03T05:00:00.000Z",
-  "event": {}
+  "event": {
+    "id": "6f1c1b52-0d2c-4f55-9d6a-1a1d6a0f0001",
+    "title": "Concert de Nadal",
+    "slug": "concert-de-nadal",
+    "imageUrl": null,
+    "startDate": "2026-12-15",
+    "endDate": null,
+    "city": "Terrassa",
+    "phase": "upcoming",
+    "views": { "status": "partial", "count": 4, "coverage": { "from": "2026-11-26", "to": "2026-11-29" } },
+    "websiteClicks": { "status": "partial", "count": 0 },
+    "favorites": 1,
+    "coverageStart": "2026-11-26"
+  }
 }
 ```
 
@@ -120,12 +138,12 @@ events exist.
 | --- | --- | --- |
 | `id` | string | Stable event ID. Never changes with the slug, language or dates. |
 | `title` | string | Event title as published. |
-| `slug` | string or null | Public page slug, for the link to `/e/<slug>`. Added after the spec, see open question 2. |
-| `imageUrl` | string or null | The event's main image. Added after the spec, see open question 2. |
+| `slug` | string or null | Public page slug for the link to `/e/<slug>`. Use the field already served in the public profile event list. |
+| `imageUrl` | string or null | The main image field already served in the public profile event list. |
 | `startDate` | `YYYY-MM-DD` | Madrid calendar day. |
 | `endDate` | `YYYY-MM-DD` or null | Null for single-day imported events. |
 | `city` | string or null | Display label of the town. |
-| `phase` | `upcoming` or `past` | Decided by the backend. See open question 4. |
+| `phase` | `upcoming` or `past` | Decided by the backend. See open question 2. |
 | `views` | metric | Recorded views in the window. |
 | `websiteClicks` | metric | Recorded website clicks in the window. |
 | `favorites` | integer | Current favorites. Not tied to the window. |
@@ -139,16 +157,16 @@ backend must pick the right one.
 | `status` | Fields | Return it when |
 | --- | --- | --- |
 | `complete` | `count` | Tracking was active for the whole window for this event, the source is complete, and the count may be 0. A 0 here means "recorded zero". |
-| `partial` | `count`, `from`, `to` | Only some days of the window are usable. `from` and `to` are the days the count actually covers. |
+| `partial` | `count`, optional `coverage: { from, to }` | Some activity is usable. Supply `coverage` for an event if its usable days form one continuous interval. Omit it for overview totals and when event coverage has gaps inside the interval. |
 | `pending` | `expectedOn` (optional) | The source is still processing, for example a new event or a day inside the late-data window. `expectedOn` is the day the first report is expected. |
 | `unavailable` | none | There is no coverage for these dates, history is missing, or coverage cannot be established. |
 
 ## Definitions
 
-- Window: seven days that end on the latest complete day shared by both activity
-  metrics. A day is complete after the late-data window (three calendar days for
-  the daily GA4 export) has passed and the import verified coverage for that day
-  and metric.
+- The window ends on the latest complete day shared by both activity metrics.
+  A day is complete after the three calendar days following it have ended and
+  the import verifies coverage for that day and metric. For example, on 3 December
+  the latest possible complete day is 29 November. Re-read that day before closing it.
 - `views`: measured `view_event_page` records with the event ID. A repeat open
   adds another view.
 - `websiteClicks`: `outbound_click` records with the event ID and a `link_type`
@@ -158,9 +176,10 @@ backend must pick the right one.
 - Dates are Europe/Madrid calendar days. `lastRefreshedAt` is an ISO 8601
   instant of the last successful refresh. If a refresh fails, keep serving the
   previous snapshot with its own timestamp.
-- Eligible events: the owner's events with verified ownership for at least one
-  day with coverage. Exclude service accounts used for imports. Deleted events
-  leave every number.
+- Eligibility is based on current verified ownership. Keep eligible new or
+  older events in the list and counts when metrics are pending or unavailable.
+  Clip the metrics to days with authorized coverage. Exclude service accounts
+  used for imports. Deleted events leave every number.
 
 ## Errors
 
@@ -184,30 +203,28 @@ backend must pick the right one.
 These are unknown today. Each needs an answer from Gerard before the frontend
 builds on it.
 
-1. Default page size. The maximum is 100. The frontend suggests 20, as the
-   profile events list uses.
-2. Can the stats endpoints return `slug` and `imageUrl` for each event? The
-   design spec did not list them. They came from the frontend redesign. If they
-   cannot, the frontend has to read them from another source, which is a second
-   request per row.
-3. Naming. `range` and `filter` are proposals. Use whatever the backend
+1. Naming. `range` and `filter` are proposals. Use whatever the backend
    already uses for similar parameters.
-4. Definition of `phase`. The frontend rule for "ended" is in
+2. Definition of `phase`. The frontend rule for "ended" is in
    `utils/event-window.ts`: Madrid time, multi-day events end on their last day,
    single-day events without an end time count as over 24 hours after they
    start. The backend should apply the same rule, or tell us where it differs.
    How a canceled event shows is not decided yet.
-5. Ownership changes. The spec says a new owner sees activity from the first full
-   reporting day of verified ownership and the previous owner loses access at
-   transfer. Confirm that this is by calendar day and how `coverageStart`
-   reflects it.
-6. One `lastRefreshedAt` for the whole response, or one per metric? The
-   frontend assumes one.
-7. Cost of `counts` and `totals` over a large account. If they are expensive,
-   say so now, because it decides whether the overview can recompute them on
-   every page request.
-8. Behavior for the largest real organizer account. We do not know how many
-   events that is. It sets the page size and whether numbered pages are enough.
-9. Is the rule above for the `status` of `totals.views` and `totals.websiteClicks`
-   what you want, or should the backend decide it differently? The frontend only
-   renders what it gets.
+3. Ownership changes. Confirm how the backend will verify the first full reporting
+   day for the current owner. The previous owner loses access at transfer.
+4. Confirm the proposed totals status rule and whether both activity metrics can
+   share one `lastRefreshedAt` in the first release.
+5. The event row fields. Checked on 2026-12-03: the public
+   `GET /users/{username}/events` already returns `slug` and `imageUrl`, so the
+   data exists. `imageUrl` is null for many imported events (3 of 3 in a sample),
+   which the UI shows as the event's initial letter. That list returns `city` as an
+   object (`id`, `name`, `slug`, ...), but this contract asks for the display label
+   as a string. Say which one the stats endpoints return. An object fails the
+   frontend's Zod check and shows the retry state.
+6. The largest account. Checked on 2026-12-03: `esdeveniments`, the account the
+   importer publishes under, has 1,766 upcoming and 705 past events (2,471). This
+   contract excludes import accounts, so it would get no report. Please query the
+   largest owner that is not an import account: it sets the page size, whether
+   numbered pages with previous and next links are enough, and how much work
+   `counts` and `totals` do on every request. If the import account must get a
+   report, that is about 124 pages at a size of 20.

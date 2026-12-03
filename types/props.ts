@@ -1078,6 +1078,19 @@ export interface NewsPaginationProps {
   totalPages: number;
 }
 
+interface PaginationDestination {
+  href: string;
+  label: string;
+}
+
+export interface PaginationProps {
+  label: string;
+  position?: string;
+  previous?: PaginationDestination;
+  next?: PaginationDestination;
+  showNavigationProgress?: boolean;
+}
+
 export interface NewsListProps {
   newsPromise: Promise<
     import("./api/event").PagedResponseDTO<NewsSummaryResponseDTO>
@@ -1688,15 +1701,12 @@ export interface ProfileStatsMetricsProps {
   views: import("types/api/profile-stats").ProfileStatsMetric;
   websiteClicks: import("types/api/profile-stats").ProfileStatsMetric;
   favorites: number;
-  /** The reporting window: partial dates that equal it aren't repeated. */
-  reportWindow?: import("types/api/profile-stats").ProfileStatsWindowInfo["window"];
   compact?: boolean;
 }
 
 export interface ProfileStatsMetricValueProps {
   metric: import("types/api/profile-stats").ProfileStatsMetric;
   compact: boolean;
-  reportWindow?: ProfileStatsMetricsProps["reportWindow"];
 }
 
 export interface ProfileStatsSkeletonProps {

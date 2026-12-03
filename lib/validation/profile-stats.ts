@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type {
+  ProfileStatsDateRange,
   ProfileStatsEventResponse,
+  ProfileStatsMetric,
   ProfileStatsOverviewResponse,
 } from "types/api/profile-stats";
 import { PagedResponseMetaSchema } from "./event";
@@ -16,23 +18,20 @@ const DaySchema = z
   .refine(isCalendarDay, "not a calendar day");
 
 const CountSchema = z.number().int().nonnegative();
+const DateRangeSchema = z
+  .object({ from: DaySchema, to: DaySchema })
+  .refine(({ from, to }) => from <= to, "dates are inverted");
 
-const MetricSchema = z
-  .discriminatedUnion("status", [
+const MetricSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("complete"), count: CountSchema }),
   z.object({
     status: z.literal("partial"),
     count: CountSchema,
-    from: DaySchema,
-    to: DaySchema,
+    coverage: DateRangeSchema.optional(),
   }),
   z.object({ status: z.literal("pending"), expectedOn: DaySchema.optional() }),
   z.object({ status: z.literal("unavailable") }),
-  ])
-  .refine(
-    (metric) => metric.status !== "partial" || metric.from <= metric.to,
-    "partial dates are inverted",
-  );
+]);
 
 const EventSchema = z.object({
   id: z.string().min(1),
@@ -50,9 +49,7 @@ const EventSchema = z.object({
 });
 
 const WindowInfoSchema = z.object({
-  window: z
-    .object({ from: DaySchema, to: DaySchema })
-    .refine((window) => window.from <= window.to, "window is inverted"),
+  window: DateRangeSchema,
   lastRefreshedAt: z.string().datetime({ offset: true }),
 });
 
@@ -68,11 +65,38 @@ const OverviewSchema = WindowInfoSchema.extend({
 
 const EventResponseSchema = WindowInfoSchema.extend({ event: EventSchema });
 
+const coverageInsideWindow = (
+  window: ProfileStatsDateRange,
+  metrics: ProfileStatsMetric[],
+): boolean =>
+  metrics.every(
+    (metric) =>
+      metric.status !== "partial" ||
+      !metric.coverage ||
+      (metric.coverage.from >= window.from && metric.coverage.to <= window.to),
+  );
+
+const COVERAGE_OUTSIDE_WINDOW = "coverage is outside the window";
+
 /** Throws on anything the UI cannot render: the page shows its retry state. */
 export const parseProfileStatsOverview = (
   input: unknown,
-): ProfileStatsOverviewResponse => OverviewSchema.parse(input);
+): ProfileStatsOverviewResponse =>
+  OverviewSchema.refine(
+    ({ window, totals, events }) =>
+      coverageInsideWindow(window, [
+        totals.views,
+        totals.websiteClicks,
+        ...events.content.flatMap((event) => [event.views, event.websiteClicks]),
+      ]),
+    COVERAGE_OUTSIDE_WINDOW,
+  ).parse(input);
 
 export const parseProfileStatsEvent = (
   input: unknown,
-): ProfileStatsEventResponse => EventResponseSchema.parse(input);
+): ProfileStatsEventResponse =>
+  EventResponseSchema.refine(
+    ({ window, event }) =>
+      coverageInsideWindow(window, [event.views, event.websiteClicks]),
+    COVERAGE_OUTSIDE_WINDOW,
+  ).parse(input);

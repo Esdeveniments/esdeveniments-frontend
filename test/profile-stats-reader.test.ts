@@ -80,7 +80,7 @@ describe("profile stats fixtures", () => {
 
   it("cover the window, every metric state and a later coverage start", () => {
     const dataset = buildProfileStatsDataset(today);
-    expect(dataset.window).toEqual({ from: "2026-11-24", to: "2026-11-30" });
+    expect(dataset.window).toEqual({ from: "2026-11-23", to: "2026-11-29" });
     const statuses = new Set(
       dataset.events.flatMap((e) => [e.views.status, e.websiteClicks.status]),
     );
@@ -160,6 +160,13 @@ describe("profile stats fixtures", () => {
     const { totals } = buildOverviewResponse(pendingOnly, { filter: "all", page: 0, size: 20 });
     expect(totals.views).toEqual({ status: "pending", expectedOn: "2026-12-04" });
     expect(totals.websiteClicks.status).toBe("pending");
+  });
+
+  it("keeps a partial total without a coverage claim for a single event", () => {
+    const dataset = buildProfileStatsDataset(today);
+    const partial = { ...dataset, events: [dataset.events[3]] };
+    const { totals } = buildOverviewResponse(partial, { filter: "all", page: 0, size: 20 });
+    expect(totals.views).toEqual({ status: "partial", count: 21 });
   });
 
   it("filters the list but not the totals or counts", () => {
@@ -243,10 +250,28 @@ describe("profile stats validation", () => {
     partial.events.content[0].views = {
       status: "partial",
       count: 1,
-      from: "2026-11-30",
-      to: "2026-11-24",
+      coverage: { from: "2026-11-30", to: "2026-11-24" },
     };
     expect(() => parseProfileStatsOverview(partial)).toThrow();
+  });
+
+  it("rejects partial coverage that reaches outside the window", () => {
+    const overview = valid();
+    overview.events.content[0].views = {
+      status: "partial",
+      count: 1,
+      coverage: { from: "2026-11-20", to: overview.window.to },
+    };
+    expect(() => parseProfileStatsOverview(overview)).toThrow(/outside the window/);
+
+    const dataset = buildProfileStatsDataset("2026-12-03");
+    const detail = buildEventResponse(dataset, dataset.events[0].id);
+    detail!.event.websiteClicks = {
+      status: "partial",
+      count: 1,
+      coverage: { from: detail!.window.from, to: "2026-12-03" },
+    };
+    expect(() => parseProfileStatsEvent(detail)).toThrow(/outside the window/);
   });
 
   it("accepts an instant with an offset", () => {

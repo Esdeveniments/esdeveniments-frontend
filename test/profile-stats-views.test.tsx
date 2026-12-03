@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
+type TestAccount = { id?: string; logtoId?: string; username?: string };
 type TestAuth = {
   isAuthenticated: boolean;
   isLoading: boolean;
-  user?: { id?: string; logtoId?: string; username?: string } | null;
-  refetchUser?: () => Promise<void>;
+  user?: TestAccount | null;
+  refetchUser?: () => Promise<TestAccount | null>;
 };
 let auth: TestAuth = { isAuthenticated: true, isLoading: false };
 const refresh = vi.fn();
@@ -81,9 +82,9 @@ describe("ProfileStatsOverview", () => {
     expect(within(summary).getByText("Favorits actuals")).toBeInTheDocument();
     expect(within(summary).getByText("Ara")).toBeInTheDocument();
     expect(within(summary).getByText("7 dies")).toBeInTheDocument();
-    expect(summary).not.toHaveTextContent("Dades del 24 al 30");
+    expect(summary).not.toHaveTextContent(/Dades del/);
     expect(summary).toHaveTextContent(
-      "Vistes i clics registrats del 24 al 30 de novembre. Actualitzat el 3 de desembre.",
+      "Vistes i clics registrats del 23 al 29 de novembre. Actualitzat el 3 de desembre.",
     );
   });
 
@@ -170,7 +171,7 @@ describe("ProfileStatsOverview", () => {
     expect(
       screen.getByRole("link", { name: new RegExp(fira.title) }),
     ).toHaveTextContent(
-      "Les estadístiques d'aquest acte estan disponibles a partir del 27 de novembre.",
+      "Les estadístiques d'aquest acte estan disponibles a partir del 26 de novembre.",
     );
   });
 
@@ -305,9 +306,13 @@ describe("ProfileStatsDetail", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(fira.title);
   });
 
-  it("gives the dates of partial data only when they differ from the window", () => {
-    render(<ProfileStatsDetail {...detailProps(fira)} />);
-    expect(screen.getAllByText(/Dades del 27 al 30 de novembre/)).toHaveLength(2);
+  it("gives the dates of partial data with a verified interval", () => {
+    render(<ProfileStatsDetail {...detailProps({
+      ...fira,
+      websiteClicks: { status: "partial", count: 1 },
+    })} />);
+    expect(screen.getByText(/Dades del 26 al 29 de novembre/)).toBeInTheDocument();
+    expect(screen.getAllByText("Dades parcials")).toHaveLength(2);
   });
 
   it("links to the public event page", () => {
@@ -340,13 +345,13 @@ describe("ProfileStatsSessionGuard", () => {
   const hidden = () => screen.getByText("private").parentElement;
   const gate = () => screen.queryByTestId("profile-stats-auth-gate");
 
-  type Account = TestAuth["user"];
   // Each /api/auth/me answer moves the shared store, as the real refetch does.
-  const store = (initial: Account, ...answers: Account[]) => {
+  const store = (initial: TestAccount | null, ...answers: (TestAccount | null)[]) => {
     const queue = [...answers];
     const refetchUser = vi.fn(async () => {
-      const next = queue.length > 1 ? queue.shift() : queue[0];
+      const next = (queue.length > 1 ? queue.shift() : queue[0]) ?? null;
       auth = { ...auth, user: next, isAuthenticated: !!next };
+      return next;
     });
     auth = { isAuthenticated: !!initial, isLoading: false, user: initial, refetchUser };
     return refetchUser;
@@ -463,7 +468,21 @@ describe("ProfileStatsSessionGuard", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     expect(refetchUser).toHaveBeenCalledTimes(1);
-    expect(hidden()).not.toHaveClass("invisible");
+    expect(hidden()).toHaveClass("invisible");
+  });
+
+  it("hides before the browser caches the page and checks the session on restore", async () => {
+    const refetchUser = store({ id: "A" }, { id: "A" }, { id: "B" });
+    const { rerender } = render(guarded());
+    await settle(refetchUser, 1, rerender, guarded);
+
+    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    expect(hidden()).toHaveClass("invisible");
+
+    act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    expect(hidden()).toHaveClass("invisible");
+    await settle(refetchUser, 2, rerender, guarded);
+    expect(gate()).toBeInTheDocument();
   });
 
   it("checks again when Back shows the same hidden instance", async () => {
@@ -494,6 +513,7 @@ describe("ProfileStatsError", () => {
       isLoading: false,
       refetchUser: vi.fn(async () => {
         order.push("refetchUser");
+        return null;
       }),
     };
     refresh.mockImplementation(() => order.push("refresh"));

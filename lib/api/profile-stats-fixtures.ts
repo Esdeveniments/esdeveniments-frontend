@@ -1,6 +1,7 @@
 import "server-only";
 import { addDaysYmd } from "@utils/date-helpers";
 import type {
+  ProfileStatsDateRange,
   ProfileStatsEvent,
   ProfileStatsEventResponse,
   ProfileStatsMetric,
@@ -15,9 +16,7 @@ import type {
 
 const IMAGE = "https://www.esdeveniments.cat/static/images/hero-castellers-m800.webp";
 const WINDOW_DAYS = 7;
-// The seven days end on the latest complete day, after the three days GA4
-// may still update a daily export.
-const COMPLETE_DAY_LAG = 3;
+const GA4_LATE_DATA_DAYS = 3;
 const SLOW_MS = 3000;
 
 const complete = (count: number): ProfileStatsMetric => ({
@@ -39,7 +38,7 @@ const MANY_TITLES = [
 const MANY_CITIES = ["Sabadell", "Terrassa", "Castellar del Vallès", null, "Cerdanyola del Vallès"];
 
 /** A larger account, to exercise pages, tab counts and the pager. */
-function buildManyEvents(today: string, window: { from: string; to: string }): ProfileStatsEvent[] {
+function buildManyEvents(today: string, window: ProfileStatsDateRange): ProfileStatsEvent[] {
   return Array.from({ length: 45 }, (_, i) => {
     const upcoming = i % 3 !== 2;
     const startDate = upcoming
@@ -49,7 +48,7 @@ function buildManyEvents(today: string, window: { from: string; to: string }): P
     const count = (i * 7) % 60;
     const views: ProfileStatsMetric =
       state === 6
-        ? { status: "partial", count, from: addDaysYmd(window.from, 2), to: window.to }
+        ? { status: "partial", count, coverage: { from: addDaysYmd(window.from, 2), to: window.to } }
         : state === 7 && upcoming
           ? { status: "pending", expectedOn: addDaysYmd(today, 1) }
           : state === 8 && !upcoming
@@ -82,10 +81,11 @@ export function buildProfileStatsDataset(
   today: string,
   scenario: ProfileStatsReportScenario = "default",
 ): ProfileStatsFixtureDataset {
-  const to = addDaysYmd(today, -COMPLETE_DAY_LAG);
+  const to = addDaysYmd(today, -(GA4_LATE_DATA_DAYS + 1));
   const from = addDaysYmd(to, 1 - WINDOW_DAYS);
   const day = (offset: number) => addDaysYmd(today, offset);
   const base = { window: { from, to }, lastRefreshedAt: `${today}T05:00:00.000Z` };
+  const partialCoverage = { from: addDaysYmd(from, 3), to };
 
   if (scenario === "empty") return { ...base, events: [] };
   if (scenario === "many") return { ...base, events: buildManyEvents(today, base.window) };
@@ -142,10 +142,10 @@ export function buildProfileStatsDataset(
         endDate: day(-11),
         city: "Castellar del Vallès",
         phase: "past",
-        views: { status: "partial", count: 21, from: addDaysYmd(from, 3), to },
-        websiteClicks: { status: "partial", count: 4, from: addDaysYmd(from, 3), to },
+        views: { status: "partial", count: 21, coverage: partialCoverage },
+        websiteClicks: { status: "partial", count: 4, coverage: partialCoverage },
         favorites: 4,
-        coverageStart: addDaysYmd(from, 3),
+        coverageStart: partialCoverage.from,
       },
       {
         id: "6f1c1b52-0d2c-4f55-9d6a-1a1d6a0f0005",
@@ -167,32 +167,22 @@ export function buildProfileStatsDataset(
 const sumActivity = (
   events: ProfileStatsEvent[],
   key: "views" | "websiteClicks",
-  window: { from: string; to: string },
 ): ProfileStatsMetric => {
-  let count = 0;
-  let seen = false;
-  let allComplete = true;
-  for (const event of events) {
-    const metric = event[key];
-    if (metric.status === "complete" || metric.status === "partial") {
-      count += metric.count;
-      seen = true;
-    }
-    if (metric.status !== "complete") allComplete = false;
+  const metrics = events.map((event) => event[key]);
+  const counted = metrics.filter((metric) => "count" in metric);
+  if (counted.length) {
+    const count = counted.reduce((total, metric) => total + metric.count, 0);
+    const status = metrics.every((metric) => metric.status === "complete")
+      ? "complete"
+      : "partial";
+    return { status, count };
   }
-  if (!seen) {
-    const pending = events
-      .map((event) => event[key])
-      .filter((metric) => metric.status === "pending");
-    if (pending.length === 0) return { status: "unavailable" };
-    const expectedOn = pending
-      .flatMap((metric) => (metric.expectedOn ? [metric.expectedOn] : []))
-      .sort()[0];
-    return { status: "pending", expectedOn };
-  }
-  return allComplete
-    ? { status: "complete", count }
-    : { status: "partial", count, from: window.from, to: window.to };
+  const pending = metrics.filter((metric) => metric.status === "pending");
+  if (!pending.length) return { status: "unavailable" };
+  const expectedOn = pending
+    .flatMap((metric) => (metric.expectedOn ? [metric.expectedOn] : []))
+    .sort()[0];
+  return { status: "pending", expectedOn };
 };
 
 const byStartThenId = (direction: 1 | -1) => (a: ProfileStatsEvent, b: ProfileStatsEvent) =>
@@ -215,8 +205,8 @@ export function buildOverviewResponse(
     window: dataset.window,
     lastRefreshedAt: dataset.lastRefreshedAt,
     totals: {
-      views: sumActivity(dataset.events, "views", dataset.window),
-      websiteClicks: sumActivity(dataset.events, "websiteClicks", dataset.window),
+      views: sumActivity(dataset.events, "views"),
+      websiteClicks: sumActivity(dataset.events, "websiteClicks"),
       favorites: dataset.events.reduce((sum, event) => sum + event.favorites, 0),
     },
     counts: { all: dataset.events.length, upcoming: upcoming.length, past: past.length },

@@ -14,7 +14,6 @@ const NOTE_CLASS = "block body-small text-muted-foreground";
 function MetricValue({
   metric,
   compact,
-  reportWindow,
 }: ProfileStatsMetricValueProps) {
   const t = useTranslations("Components.ProfileStats");
   const locale = useLocale() as AppLocale;
@@ -46,15 +45,6 @@ function MetricValue({
     );
   }
 
-  // Dates that match the reporting window add nothing to "Dades parcials".
-  const showDates =
-    metric.status === "partial" &&
-    !compact &&
-    (metric.from !== reportWindow?.from || metric.to !== reportWindow?.to);
-  const partialRange =
-    showDates && metric.status === "partial"
-      ? formatStatsRange(metric.from, metric.to, locale)
-      : "";
   return (
     <dd>
       <span className={`${valueClass} tabular-nums`}>
@@ -68,9 +58,11 @@ function MetricValue({
         ) : (
           <span className="mt-1 flex flex-col items-start gap-1">
             <span className="badge-default">{t("partial")}</span>
-            {showDates && (
+            {metric.coverage && (
               <span className={NOTE_CLASS}>
-                {t("partialDates", { range: partialRange })}
+                {t("partialDates", {
+                  range: formatStatsRange(metric.coverage.from, metric.coverage.to, locale),
+                })}
               </span>
             )}
           </span>
@@ -84,7 +76,6 @@ export default function ProfileStatsMetrics({
   views,
   websiteClicks,
   favorites,
-  reportWindow,
   compact = false,
 }: ProfileStatsMetricsProps) {
   const t = useTranslations("Components.ProfileStats");
@@ -109,11 +100,7 @@ export default function ProfileStatsMetrics({
       {activity.map(([label, key, metric]) => (
         <div key={key} className={itemClass}>
           <dt className="body-small text-foreground">{label}</dt>
-          <MetricValue
-            metric={metric}
-            compact={compact}
-            reportWindow={reportWindow}
-          />
+          <MetricValue metric={metric} compact={compact} />
         </div>
       ))}
       <div className={itemClass}>

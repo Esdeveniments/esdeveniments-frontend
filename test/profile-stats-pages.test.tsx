@@ -36,7 +36,7 @@ vi.mock("@components/hooks/useAuth", () => ({
     isAuthenticated: true,
     isLoading: false,
     user: { id: "owner" },
-    refetchUser: async () => {},
+    refetchUser: async () => ({ id: "owner" }),
   }),
 }));
 vi.mock("@components/partials/RouteClientMessages", () => ({
@@ -113,6 +113,16 @@ describe("ProfileStatsGate", () => {
     await renderGate({});
     expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
     expect(mocks.read).not.toHaveBeenCalled();
+  });
+
+  it("keeps the filtered page as the sign-in destination", async () => {
+    mocks.idToken.mockResolvedValue(null);
+    mocks.refreshToken.mockResolvedValue(null);
+    await renderGate({ params: { filtre: "passats", pagina: "2", escenari: "many" } });
+    const href = screen.getByTestId("profile-stats-auth-gate").querySelector("a")?.href;
+    expect(new URL(href ?? "").searchParams.get("redirect")).toBe(
+      "/perfil/me/estadistiques?filtre=passats&pagina=2",
+    );
   });
 
   it("shows the retry state, not the sign-in gate, when the cookies exist but the user can't be verified", async () => {
@@ -233,6 +243,7 @@ describe("loading fallbacks", () => {
 describe("pages read through the API layer", () => {
   const gateProps = (element: ReactElement) =>
     (element as ReactElement<{ children: ReactElement<{
+      getReturnHref: (view: { period: "7d"; filter: "upcoming"; page: number }) => Promise<string>;
       read: (query: unknown) => Promise<unknown>;
       children: (data: unknown, context: unknown) => ReactElement<Record<string, unknown>>;
     }> }>).props.children.props;
@@ -248,17 +259,20 @@ describe("pages read through the API layer", () => {
 
   it("reads the event by its stable ID, not from a list", async () => {
     mocks.fetchEvent.mockResolvedValue(buildEventResponse(dataset, dataset.events[0].id));
-    const { read, children } = gateProps(
+    const { read, children, getReturnHref } = gateProps(
       ProfileStatsEventPage({
         params: Promise.resolve({ locale: "ca", eventId: dataset.events[0].id }),
         searchParams: query(),
       } as never),
     );
-    const view = { period: "7d", filter: "upcoming", page: 2 };
+    const view = { period: "7d", filter: "upcoming", page: 2 } as const;
     const response = await read({ view, scenario: "default" });
     expect(mocks.fetchEvent).toHaveBeenCalledWith(dataset.events[0].id, "7d", "default");
     const element = children(response, { view, username: "x" });
     expect(Object.keys(element.props).sort()).toEqual(["event", "lastRefreshedAt", "view", "window"]);
     expect(element.props.view).toBe(view);
+    expect(await getReturnHref(view)).toBe(
+      `/perfil/me/estadistiques/${dataset.events[0].id}?filtre=propers&pagina=2`,
+    );
   });
 });

@@ -8,10 +8,15 @@ import type { PagedResponseDTO } from "types/api/event";
 
 export type ProfileStatsPhase = "upcoming" | "past";
 
+export interface ProfileStatsDateRange {
+  from: string;
+  to: string;
+}
+
 /** A count over the reporting window, or why there is none. */
 export type ProfileStatsMetric =
   | { status: "complete"; count: number }
-  | { status: "partial"; count: number; from: string; to: string }
+  | { status: "partial"; count: number; coverage?: ProfileStatsDateRange }
   | { status: "pending"; expectedOn?: string }
   | { status: "unavailable" };
 
@@ -36,7 +41,7 @@ export interface ProfileStatsEvent {
 
 /** Reporting dates and freshness, shared by both reads. */
 export interface ProfileStatsWindowInfo {
-  window: { from: string; to: string };
+  window: ProfileStatsDateRange;
   /** ISO instant of the last successful refresh. */
   lastRefreshedAt: string;
 }
