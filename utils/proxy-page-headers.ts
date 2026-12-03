@@ -17,6 +17,7 @@ const THREE_SEGMENT_LISTING_RE =
 
 const PROMOTE_PATH_RE = /\/promote(\/|$)/;
 const FAVORITES_PATH_RE = /^\/preferits(\/|$)/;
+const OWNER_REPORT_PATH_RE = /^\/perfil\/me(\/|$)/;
 
 // Agent discovery (RFC 8288 Link header).
 const AGENT_DISCOVERY_LINKS = [
@@ -32,8 +33,9 @@ const HOME_MARKDOWN_LINK = '</index.md>; rel="alternate"; type="text/markdown"';
 
 /**
  * Owner-only or per-user pages: favorites (/preferits and its subpages),
- * edit forms (a non-creator's 404 or a creator's form must never be shared
- * via the CDN) and promote pages (payment status, Stripe checkout URLs).
+ * the owner's private statistics (/perfil/me/...), edit forms (a
+ * non-creator's 404 or a creator's form must never be shared via the CDN) and
+ * promote pages (payment status, Stripe checkout URLs).
  * Matched on the decoded, lowercased, slash-collapsed path so
  * /e/x/promot%65 or /e/x//promote can't slip through.
  */
@@ -47,6 +49,7 @@ function isPersonalizedPath(path: string): boolean {
   decoded = decoded.toLowerCase().replace(/\/{2,}/g, "/");
   return (
     FAVORITES_PATH_RE.test(decoded) ||
+    OWNER_REPORT_PATH_RE.test(decoded) ||
     decoded.includes("/edita") ||
     PROMOTE_PATH_RE.test(decoded)
   );
