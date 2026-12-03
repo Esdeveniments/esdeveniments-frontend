@@ -19,7 +19,8 @@ function SummaryPanel() {
 }
 
 // The overview's h1 is real text above its boundary, so its skeleton starts
-// at the summary panel. The detail has no title until the report arrives.
+// with the bar where the link to the profile goes. The detail has no title
+// until the report arrives.
 export default function ProfileStatsSkeleton({
   variant,
 }: ProfileStatsSkeletonProps) {
@@ -30,6 +31,7 @@ export default function ProfileStatsSkeleton({
       data-testid="profile-stats-skeleton"
       data-variant={variant}
     >
+      {variant === "overview" && <div className={`h-11 w-36 rounded ${BLOCK}`} />}
       {variant === "detail" ? (
         <div className="flex flex-col gap-element-gap-sm">
           <div className={`h-11 w-32 rounded ${BLOCK}`} />

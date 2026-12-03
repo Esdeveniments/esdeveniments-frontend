@@ -19,17 +19,22 @@ function MetricValue({
   const t = useTranslations("Components.ProfileStats");
   const locale = useLocale() as AppLocale;
   const valueClass = compact ? "heading-4" : "heading-2";
-  // A status is not a figure: it stays at heading-4 size next to a number.
-  const statusClass = "heading-4";
+  // A status is not a figure: a pill in the tiles, light text in a row.
+  const status = (label: string) =>
+    compact ? (
+      <span className="heading-4">{label}</span>
+    ) : (
+      <span className="badge-default">{label}</span>
+    );
 
   if (metric.status === "unavailable") {
-    return <dd className={statusClass}>{t("unavailable")}</dd>;
+    return <dd>{status(t("unavailable"))}</dd>;
   }
 
   if (metric.status === "pending") {
     return (
       <dd>
-        <span className={statusClass}>{t("pending")}</span>
+        {status(t("pending"))}
         {metric.expectedOn && !compact && (
           <span className={NOTE_CLASS}>
             {t("pendingExpected", {
@@ -57,13 +62,19 @@ function MetricValue({
           ? t("recordedZero")
           : metric.count.toLocaleString(locale)}
       </span>
-      {metric.status === "partial" && (
-        <span className={NOTE_CLASS}>
-          {showDates
-            ? t("partialWithDates", { range: partialRange })
-            : t("partial")}
-        </span>
-      )}
+      {metric.status === "partial" &&
+        (compact ? (
+          <span className={NOTE_CLASS}>{t("partial")}</span>
+        ) : (
+          <span className="mt-1 flex flex-col items-start gap-1">
+            <span className="badge-default">{t("partial")}</span>
+            {showDates && (
+              <span className={NOTE_CLASS}>
+                {t("partialDates", { range: partialRange })}
+              </span>
+            )}
+          </span>
+        ))}
     </dd>
   );
 }
@@ -85,7 +96,7 @@ export default function ProfileStatsMetrics({
   // Subgrid: the three values share one row even when a label wraps.
   const itemClass = compact
     ? "row-span-2 grid grid-rows-subgrid min-w-0"
-    : "flex flex-col gap-1 min-w-0 rounded-card bg-background p-card-padding-sm";
+    : "card-bordered flex flex-col gap-1 min-w-0 p-card-padding-sm";
 
   return (
     <dl

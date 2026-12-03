@@ -1662,17 +1662,26 @@ export interface ThumbnailProps {
   muted?: boolean;
 }
 
-// Estadístiques (private owner report). Overview and detail are client
-// components: they read the period and filter from the URL.
+// Estadístiques (private owner report). The server reads one page of the
+// overview or one event; the view (period, filter, page) comes from the URL.
 export interface ProfileStatsOverviewProps {
-  report: import("types/api/profile-stats").ProfileStatsReport;
+  overview: import("types/api/profile-stats").ProfileStatsOverviewResponse;
+  view: import("types/profile-stats").ProfileStatsView;
+  /** Null when the session carries none: the link back to the profile is left out. */
+  username: string | null;
 }
 
 // Only what the detail reads: every prop is serialized into the HTML.
 export interface ProfileStatsDetailProps {
-  window: import("types/api/profile-stats").ProfileStatsReport["window"];
+  window: import("types/api/profile-stats").ProfileStatsWindowInfo["window"];
   lastRefreshedAt: string;
   event: import("types/api/profile-stats").ProfileStatsEvent;
+  view: import("types/profile-stats").ProfileStatsView;
+}
+
+export interface ProfileStatsPagerProps {
+  view: import("types/profile-stats").ProfileStatsView;
+  totalPages: number;
 }
 
 export interface ProfileStatsMetricsProps {
@@ -1680,7 +1689,7 @@ export interface ProfileStatsMetricsProps {
   websiteClicks: import("types/api/profile-stats").ProfileStatsMetric;
   favorites: number;
   /** The reporting window: partial dates that equal it aren't repeated. */
-  reportWindow?: import("types/api/profile-stats").ProfileStatsReport["window"];
+  reportWindow?: import("types/api/profile-stats").ProfileStatsWindowInfo["window"];
   compact?: boolean;
 }
 

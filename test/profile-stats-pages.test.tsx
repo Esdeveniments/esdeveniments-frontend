@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => ({
   idToken: vi.fn(),
   refreshToken: vi.fn(),
   currentUser: vi.fn(),
-  fetchStats: vi.fn(),
+  read: vi.fn(),
+  fetchOverview: vi.fn(),
+  fetchEvent: vi.fn(),
   captureException: vi.fn(),
 }));
 
@@ -17,7 +19,10 @@ vi.mock("@utils/auth-cookies", () => ({
   getRefreshTokenFromCookies: mocks.refreshToken,
 }));
 vi.mock("@lib/auth/session", () => ({ getCurrentUser: mocks.currentUser }));
-vi.mock("@lib/api/profile-stats", () => ({ fetchProfileStats: mocks.fetchStats }));
+vi.mock("@lib/api/profile-stats", () => ({
+  fetchProfileStatsOverview: mocks.fetchOverview,
+  fetchProfileStatsEvent: mocks.fetchEvent,
+}));
 vi.mock("@sentry/nextjs", () => ({ captureException: mocks.captureException }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -44,18 +49,24 @@ import ProfileStatsLayout, {
 import ProfileStatsGate from "app/[locale]/perfil/me/estadistiques/ProfileStatsGate";
 import ProfileStatsPage from "app/[locale]/perfil/me/estadistiques/page";
 import ProfileStatsEventPage from "app/[locale]/perfil/me/estadistiques/[eventId]/page";
-import { buildProfileStatsFixture } from "@lib/api/profile-stats-fixtures";
-import type { ProfileStatsReport } from "types/api/profile-stats";
+import {
+  buildEventResponse,
+  buildOverviewResponse,
+  buildProfileStatsDataset,
+} from "@lib/api/profile-stats-fixtures";
 
-const report = buildProfileStatsFixture("2026-12-03");
-const query = (value?: string) => Promise.resolve(value ? { escenari: value } : {});
+const dataset = buildProfileStatsDataset("2026-12-03");
+const overview = buildOverviewResponse(dataset, { filter: "all", page: 0, size: 20 });
+const query = (params: Record<string, string | string[]> = {}) =>
+  Promise.resolve(params);
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.idToken.mockResolvedValue("id-token");
   mocks.refreshToken.mockResolvedValue("refresh-token");
   mocks.currentUser.mockResolvedValue({ id: "uuid", logtoId: "owner" });
-  mocks.fetchStats.mockResolvedValue(report);
+  mocks.read.mockResolvedValue(overview);
+  mocks.fetchOverview.mockResolvedValue(overview);
 });
 
 afterEach(() => {
@@ -84,12 +95,13 @@ describe("stats layout", () => {
 
 describe("ProfileStatsGate", () => {
   const renderGate = async (props: {
-    scenario?: string;
+    params?: Record<string, string | string[]>;
     withHeading?: boolean;
   }) => {
     const element = await ProfileStatsGate({
-      searchParams: query(props.scenario),
+      searchParams: query(props.params),
       withHeading: props.withHeading,
+      read: mocks.read,
       children: () => <p>report</p>,
     });
     return render(element as never);
@@ -100,7 +112,7 @@ describe("ProfileStatsGate", () => {
     mocks.refreshToken.mockResolvedValue(null);
     await renderGate({});
     expect(screen.getByTestId("profile-stats-auth-gate")).toBeInTheDocument();
-    expect(mocks.fetchStats).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
   });
 
   it("shows the retry state, not the sign-in gate, when the cookies exist but the user can't be verified", async () => {
@@ -108,7 +120,7 @@ describe("ProfileStatsGate", () => {
     await renderGate({});
     expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
     expect(screen.queryByTestId("profile-stats-auth-gate")).not.toBeInTheDocument();
-    expect(mocks.fetchStats).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
   });
 
   it("shows the retry state for a refresh token alone, since only /api/auth/me can renew the id_token", async () => {
@@ -117,20 +129,37 @@ describe("ProfileStatsGate", () => {
     await renderGate({});
     expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
     expect(screen.queryByTestId("profile-stats-auth-gate")).not.toBeInTheDocument();
-    expect(mocks.fetchStats).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
   });
 
   it("reports a failed read and shows the retry state", async () => {
     const failure = new Error("backend down");
-    mocks.fetchStats.mockRejectedValue(failure);
+    mocks.read.mockRejectedValue(failure);
     await renderGate({});
     expect(screen.getByTestId("profile-stats-error")).toBeInTheDocument();
     expect(mocks.captureException).toHaveBeenCalledWith(failure);
   });
 
-  it("renders the report for a signed-in owner", async () => {
-    await renderGate({});
+  it("is a 404 when the read finds nothing", async () => {
+    mocks.read.mockResolvedValue(null);
+    await expect(renderGate({})).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  });
+
+  it("renders the data for a signed-in owner, with the view and the username", async () => {
+    mocks.currentUser.mockResolvedValue({ id: "uuid", logtoId: "owner", username: "sala-apolo" });
+    const children = vi.fn(() => <p>report</p>);
+    render(
+      (await ProfileStatsGate({
+        searchParams: query({ filtre: "passats", pagina: "2" }),
+        read: mocks.read,
+        children,
+      })) as never,
+    );
     expect(screen.getByText("report")).toBeInTheDocument();
+    expect(children).toHaveBeenCalledWith(overview, {
+      view: { period: "7d", filter: "past", page: 2 },
+      username: "sala-apolo",
+    });
   });
 
   it.each([
@@ -140,16 +169,24 @@ describe("ProfileStatsGate", () => {
     mocks.currentUser.mockResolvedValue(user);
     const element = (await ProfileStatsGate({
       searchParams: query(),
+      read: mocks.read,
       children: () => <p>report</p>,
     })) as ReactElement<{ owner: string }>;
     expect(element.props.owner).toBe(expected);
   });
 
-  it("passes a known preview scenario to the reader and ignores an unknown one", async () => {
-    await renderGate({ scenario: "empty" });
-    expect(mocks.fetchStats).toHaveBeenLastCalledWith("7d", "empty");
-    await renderGate({ scenario: "nope" });
-    expect(mocks.fetchStats).toHaveBeenLastCalledWith("7d", "default");
+  it("passes the view and a known preview scenario to the read, and ignores an unknown one", async () => {
+    vi.stubEnv("NEXT_PUBLIC_PROFILE_STATS_PREVIEW", "1");
+    await renderGate({ params: { escenari: "many", filtre: "propers" } });
+    expect(mocks.read).toHaveBeenLastCalledWith({
+      view: { period: "7d", filter: "upcoming", page: 1, scenario: "many" },
+      scenario: "many",
+    });
+    await renderGate({ params: { escenari: "nope", pagina: ["3", "4"] } });
+    expect(mocks.read).toHaveBeenLastCalledWith({
+      view: { period: "7d", filter: "all", page: 3 },
+      scenario: "default",
+    });
   });
 
   it("adds the page title to the sign-in and error states on request", async () => {
@@ -193,29 +230,35 @@ describe("loading fallbacks", () => {
   });
 });
 
-describe("detail page", () => {
-  // The page is <Suspense><ProfileStatsGate>{resolve}</ProfileStatsGate></Suspense>:
-  // pull the resolver out of the element tree to run it against the report.
-  const resolver = (eventId: string) => {
-    const page = ProfileStatsEventPage({
-      params: Promise.resolve({ locale: "ca", eventId }),
-      searchParams: query(),
-    } as never) as ReactElement<{ children: ReactElement<{ children: unknown }> }>;
-    return page.props.children.props.children as (
-      stats: ProfileStatsReport,
-    ) => Promise<ReactElement<{ event: { id: string }; window: unknown }>>;
-  };
+describe("pages read through the API layer", () => {
+  const gateProps = (element: ReactElement) =>
+    (element as ReactElement<{ children: ReactElement<{
+      read: (query: unknown) => Promise<unknown>;
+      children: (data: unknown, context: unknown) => ReactElement<Record<string, unknown>>;
+    }> }>).props.children.props;
 
-  it("resolves the event by its stable ID and passes only what the detail reads", async () => {
-    const [event] = report.events;
-    const element = await resolver(event.id)(report);
-    expect(element.props.event).toBe(event);
-    expect(Object.keys(element.props).sort()).toEqual(["event", "lastRefreshedAt", "window"]);
+  it("reads the overview page of the view the URL asks for", async () => {
+    const { read } = gateProps(
+      (await ProfileStatsPage({ searchParams: query() } as never)).props.children[1],
+    );
+    const view = { period: "7d", filter: "past", page: 2 };
+    await read({ view, scenario: "many" });
+    expect(mocks.fetchOverview).toHaveBeenCalledWith(view, "many");
   });
 
-  it("is not found for an event that is not in the report", async () => {
-    await expect(resolver("removed-event")(report)).rejects.toThrow(
-      "NEXT_HTTP_ERROR_FALLBACK;404",
+  it("reads the event by its stable ID, not from a list", async () => {
+    mocks.fetchEvent.mockResolvedValue(buildEventResponse(dataset, dataset.events[0].id));
+    const { read, children } = gateProps(
+      ProfileStatsEventPage({
+        params: Promise.resolve({ locale: "ca", eventId: dataset.events[0].id }),
+        searchParams: query(),
+      } as never),
     );
+    const view = { period: "7d", filter: "upcoming", page: 2 };
+    const response = await read({ view, scenario: "default" });
+    expect(mocks.fetchEvent).toHaveBeenCalledWith(dataset.events[0].id, "7d", "default");
+    const element = children(response, { view, username: "x" });
+    expect(Object.keys(element.props).sort()).toEqual(["event", "lastRefreshedAt", "view", "window"]);
+    expect(element.props.view).toBe(view);
   });
 });

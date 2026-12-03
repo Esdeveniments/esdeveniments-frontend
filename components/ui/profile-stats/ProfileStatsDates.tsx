@@ -3,13 +3,13 @@
 import { useLocale, useTranslations } from "next-intl";
 import { madridWallClockMs, wallClockDay } from "@utils/event-window";
 import { formatStatsDay, formatStatsRange } from "@utils/profile-stats-dates";
-import type { ProfileStatsReport } from "types/api/profile-stats";
+import type { ProfileStatsWindowInfo } from "types/api/profile-stats";
 import type { AppLocale } from "types/i18n";
 
 export default function ProfileStatsDates({
   window,
   lastRefreshedAt,
-}: Pick<ProfileStatsReport, "window" | "lastRefreshedAt">) {
+}: Pick<ProfileStatsWindowInfo, "window" | "lastRefreshedAt">) {
   const t = useTranslations("Components.ProfileStats");
   const locale = useLocale() as AppLocale;
   const updatedDay = wallClockDay(madridWallClockMs(new Date(lastRefreshedAt)));

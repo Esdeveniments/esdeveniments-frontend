@@ -42,10 +42,10 @@ test.describe("signed in", () => {
     await page.goto(BASE);
     await expect(page.getByRole("region", { name: "Tots els teus actes" })).toBeVisible();
 
-    await page.getByRole("button", { name: /Propers/ }).click();
+    await page.getByRole("link", { name: /Propers/ }).click();
     await expect(page).toHaveURL(/filtre=propers/);
     await page.reload();
-    await expect(page.getByRole("button", { name: /Propers/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("link", { name: /Propers/ })).toHaveAttribute("aria-current", "page");
 
     await page.getByRole("link", { name: /Cinema a la fresca/ }).click();
     await expect(page).toHaveURL(/estadistiques\/[0-9a-f-]+\?filtre=propers/);
@@ -59,7 +59,39 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/estadistiques\/[0-9a-f-]+\?filtre=propers/);
     await page.goBack();
     await expect(page).toHaveURL(/estadistiques\?filtre=propers$/);
-    await expect(page.getByRole("button", { name: /Propers/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("link", { name: /Propers/ })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("pages keep the filter and the page across detail, back link and reload", async ({ page }) => {
+    test.setTimeout(120_000);
+    await loginViaUI(page, email!, password!);
+    await page.goto(`${BASE}?escenari=many`);
+    const pager = page.getByRole("navigation", { name: "Paginació dels actes" });
+    await expect(pager.getByText("Pàgina 1 de 3")).toBeVisible();
+
+    await pager.getByRole("link", { name: "Següent" }).click();
+    await expect(page).toHaveURL(/pagina=2/);
+    await expect(pager.getByText("Pàgina 2 de 3")).toBeVisible();
+    await page.reload();
+    await expect(pager.getByText("Pàgina 2 de 3")).toBeVisible();
+
+    await page.getByTestId("profile-stats-skeleton").waitFor({ state: "detached" });
+    await page.locator('a[href*="/estadistiques/"]').first().click();
+    await expect(page).toHaveURL(/estadistiques\/[0-9a-f-]+\?.*pagina=2/);
+    await page.getByRole("link", { name: /Torna al resum/ }).click();
+    await expect(page).toHaveURL(/pagina=2/);
+    await expect(pager.getByText("Pàgina 2 de 3")).toBeVisible();
+
+    await page.getByRole("link", { name: /Passats/ }).click();
+    await expect(page).toHaveURL(/filtre=passats/);
+    await expect(page).not.toHaveURL(/pagina=/);
+  });
+
+  test("the overview links back to the owner's profile", async ({ page }) => {
+    await loginViaUI(page, email!, password!);
+    await page.goto(BASE);
+    await page.getByRole("link", { name: /Torna al perfil/ }).click();
+    await expect(page).toHaveURL(/\/perfil\/(?!me\b)[^/]+$/);
   });
 
   test("the retry state asks /api/auth/me and stays usable", async ({ page }) => {

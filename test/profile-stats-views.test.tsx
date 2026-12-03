@@ -1,9 +1,8 @@
 import { Activity, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-let search = "";
 type TestAuth = {
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -14,7 +13,6 @@ let auth: TestAuth = { isAuthenticated: true, isLoading: false };
 const refresh = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(search),
   useRouter: () => ({ refresh }),
 }));
 vi.mock("@components/hooks/useAuth", () => ({ useAuth: () => auth }));
@@ -24,27 +22,59 @@ import ProfileStatsDetail from "@components/ui/profile-stats/ProfileStatsDetail"
 import ProfileStatsSessionGuard from "@components/ui/profile-stats/ProfileStatsSessionGuard";
 import ProfileStatsError from "@components/ui/profile-stats/ProfileStatsError";
 import ProfileStatsEntry from "@components/ui/profile/ProfileStatsEntry";
-import { buildProfileStatsFixture } from "@lib/api/profile-stats-fixtures";
+import {
+  buildOverviewResponse,
+  buildProfileStatsDataset,
+} from "@lib/api/profile-stats-fixtures";
+import type { ProfileStatsView } from "types/profile-stats";
 
-const report = buildProfileStatsFixture("2026-12-03");
-const [jazz, cinema, nadal, fira, expo] = report.events;
+const dataset = buildProfileStatsDataset("2026-12-03");
+const [jazz, cinema, nadal, fira, expo] = dataset.events;
+const defaultView: ProfileStatsView = { period: "7d", filter: "all", page: 1 };
+
+// What the page hands the overview: the backend's answer for this view.
+const overviewOf = (
+  data: typeof dataset,
+  view: ProfileStatsView = defaultView,
+  size = 20,
+) =>
+  buildOverviewResponse(data, {
+    filter: view.filter,
+    page: view.page - 1,
+    size,
+  });
+const renderOverview = (
+  view: ProfileStatsView = defaultView,
+  {
+    data = dataset,
+    size = 20,
+    username = "sala-apolo",
+  }: { data?: typeof dataset; size?: number; username?: string | null } = {},
+) =>
+  render(
+    <ProfileStatsOverview
+      overview={overviewOf(data, view, size)}
+      view={view}
+      username={username}
+    />,
+  );
 
 const detailProps = (event: typeof jazz) => ({
-  window: report.window,
-  lastRefreshedAt: report.lastRefreshedAt,
+  window: dataset.window,
+  lastRefreshedAt: dataset.lastRefreshedAt,
   event,
+  view: defaultView,
 });
 
 beforeEach(() => {
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
-  search = "";
   auth = { isAuthenticated: true, isLoading: false };
   vi.clearAllMocks();
 });
 
 describe("ProfileStatsOverview", () => {
   it("shows the three metrics, the reporting dates and the last update", () => {
-    render(<ProfileStatsOverview report={report} />);
+    renderOverview();
     const summary = screen.getByRole("region", { name: "Tots els teus actes" });
     expect(within(summary).getByText("Vistes registrades")).toBeInTheDocument();
     expect(within(summary).getByText("Clics registrats al web")).toBeInTheDocument();
@@ -58,34 +88,64 @@ describe("ProfileStatsOverview", () => {
   });
 
   it("reads the update day in Madrid time, not UTC", () => {
-    const lateEvening = { ...report, lastRefreshedAt: "2026-12-02T23:30:00.000Z" };
-    render(<ProfileStatsOverview report={lateEvening} />);
+    renderOverview(defaultView, {
+      data: { ...dataset, lastRefreshedAt: "2026-12-02T23:30:00.000Z" },
+    });
     expect(screen.getByText(/Actualitzat el 3 de desembre\./)).toBeInTheDocument();
   });
 
-  it("shows each filter with its count, in the site's tab style", () => {
-    render(<ProfileStatsOverview report={report} />);
-    for (const name of ["5 Tots", "3 Propers", "2 Passats"]) {
-      expect(screen.getByRole("button", { name })).toHaveClass("border-b-2");
-    }
-    expect(screen.getByRole("button", { name: "5 Tots" })).toHaveClass("border-primary");
+  it("links back to the owner's profile", () => {
+    renderOverview();
+    expect(screen.getByRole("link", { name: /Torna al perfil/ })).toHaveAttribute(
+      "href",
+      "/perfil/sala-apolo",
+    );
   });
 
-  it("keeps the totals when the list filter changes", () => {
-    search = "filtre=passats";
-    render(<ProfileStatsOverview report={report} />);
+  it("leaves the profile link out when the session has no username", () => {
+    renderOverview(defaultView, { username: null });
+    expect(screen.queryByRole("link", { name: /Torna al perfil/ })).not.toBeInTheDocument();
+  });
+
+  it("shows each filter as a link with its count, in the site's tab style", () => {
+    renderOverview();
+    for (const [name, href] of [
+      ["5 Tots", "/perfil/me/estadistiques"],
+      ["3 Propers", "/perfil/me/estadistiques?filtre=propers"],
+      ["2 Passats", "/perfil/me/estadistiques?filtre=passats"],
+    ]) {
+      const tab = screen.getByRole("link", { name });
+      expect(tab).toHaveClass("border-b-2");
+      expect(tab).toHaveAttribute("href", href);
+    }
+    expect(screen.getByRole("link", { name: "5 Tots" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "3 Propers" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("sends a filter change back to the first page", () => {
+    renderOverview({ ...defaultView, page: 2 }, { data: buildProfileStatsDataset("2026-12-03", "many") });
+    expect(screen.getByRole("link", { name: /Passats/ })).toHaveAttribute(
+      "href",
+      "/perfil/me/estadistiques?filtre=passats",
+    );
+  });
+
+  it("keeps the totals and the counts when the list filter changes", () => {
+    renderOverview({ ...defaultView, filter: "past" });
     const summary = screen.getByRole("region", { name: "Tots els teus actes" });
     expect(within(summary).getByText("83")).toBeInTheDocument();
-    const rows = screen.getAllByRole("link");
+    expect(screen.getByRole("link", { name: "5 Tots" })).toBeInTheDocument();
+    const rows = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("href")?.includes("/estadistiques/"));
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining(fira.title),
       expect.stringContaining(expo.title),
     ]);
   });
 
-  it("links each row to its event ID and carries the filter", () => {
-    search = "filtre=propers";
-    render(<ProfileStatsOverview report={report} />);
+  it("links each row to its event ID and carries the filter and the page", () => {
+    renderOverview({ ...defaultView, filter: "upcoming" });
     expect(
       screen.getByRole("link", { name: new RegExp(cinema.title) }),
     ).toHaveAttribute(
@@ -94,19 +154,8 @@ describe("ProfileStatsOverview", () => {
     );
   });
 
-  it("writes a clicked filter to the URL without navigating", () => {
-    const replaceState = vi.spyOn(window.history, "replaceState");
-    render(<ProfileStatsOverview report={report} />);
-    fireEvent.click(screen.getByRole("button", { name: /Passats/ }));
-    expect(replaceState).toHaveBeenCalledWith(
-      null,
-      "",
-      expect.stringContaining("?filtre=passats"),
-    );
-  });
-
   it("tells recorded zero, partial, pending and missing data apart", () => {
-    render(<ProfileStatsOverview report={report} />);
+    renderOverview();
     const row = (event: typeof jazz) =>
       screen.getByRole("link", { name: new RegExp(event.title) });
     expect(row(cinema)).toHaveTextContent("0 registrats");
@@ -117,7 +166,7 @@ describe("ProfileStatsOverview", () => {
   });
 
   it("shows the later coverage start of an event", () => {
-    render(<ProfileStatsOverview report={report} />);
+    renderOverview();
     expect(
       screen.getByRole("link", { name: new RegExp(fira.title) }),
     ).toHaveTextContent(
@@ -125,33 +174,133 @@ describe("ProfileStatsOverview", () => {
     );
   });
 
-  it("asks to publish when there are no events", () => {
-    render(
-      <ProfileStatsOverview report={buildProfileStatsFixture("2026-12-03", "empty")} />,
-    );
+  it("shows the shared illustrated empty state when the account has no events", () => {
+    renderOverview(defaultView, { data: buildProfileStatsDataset("2026-12-03", "empty") });
+    expect(screen.getByTestId("no-events-found")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Torna al perfil/ })).toBeInTheDocument();
     expect(screen.getByText("Encara no has publicat cap acte")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Publica un acte" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Afegeix un esdeveniment" })).toHaveAttribute(
       "href",
       "/publica",
     );
   });
 
+  it("gives each row a thumbnail: the initial letter when the event has no image", () => {
+    renderOverview();
+    const cinemaRow = screen.getByRole("link", { name: new RegExp(cinema.title) });
+    expect(within(cinemaRow).getByText("C")).toBeInTheDocument();
+    const jazzRow = screen.getByRole("link", { name: new RegExp(jazz.title.slice(0, 20)) });
+    expect(within(jazzRow).queryByText("N")).not.toBeInTheDocument();
+  });
+
+  it("uses a status pill in the tiles and light text in a row", () => {
+    render(<ProfileStatsDetail {...detailProps(nadal)} />);
+    expect(screen.getAllByText("Dades pendents")[0]).toHaveClass("badge-default");
+    cleanup();
+    renderOverview();
+    const row = screen.getByRole("link", { name: new RegExp(nadal.title) });
+    expect(within(row).getAllByText("Dades pendents")[0]).not.toHaveClass("badge-default");
+  });
+
   it("keeps the filters when a filter has no events", () => {
-    search = "filtre=passats";
-    const onlyUpcoming = { ...report, events: [jazz, cinema, nadal] };
-    render(<ProfileStatsOverview report={onlyUpcoming} />);
+    const onlyUpcoming = { ...dataset, events: [jazz, cinema, nadal] };
+    renderOverview({ ...defaultView, filter: "past" }, { data: onlyUpcoming });
     expect(screen.getByText("Cap acte en aquest filtre")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Tots/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "3 Tots" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Paginació dels actes" })).not.toBeInTheDocument();
+  });
+});
+
+describe("ProfileStatsOverview pages", () => {
+  const many = buildProfileStatsDataset("2026-12-03", "many");
+  const pager = () => screen.queryByRole("navigation", { name: "Paginació dels actes" });
+
+  it("shows no pager when everything fits on one page", () => {
+    renderOverview();
+    expect(pager()).not.toBeInTheDocument();
+  });
+
+  it("lists one page of rows and a pager that only goes forward on the first page", () => {
+    renderOverview(defaultView, { data: many });
+    expect(
+      screen.getAllByRole("link").filter((l) => l.getAttribute("href")?.includes("/estadistiques/")),
+    ).toHaveLength(20);
+    expect(within(pager()!).getByText("Pàgina 1 de 3")).toBeInTheDocument();
+    expect(within(pager()!).queryByRole("link", { name: "Anterior" })).not.toBeInTheDocument();
+    expect(within(pager()!).getByRole("link", { name: "Següent" })).toHaveAttribute(
+      "href",
+      "/perfil/me/estadistiques?pagina=2",
+    );
+  });
+
+  it("goes both ways in the middle and keeps the filter", () => {
+    renderOverview({ ...defaultView, filter: "upcoming", page: 2 }, { data: many, size: 10 });
+    const nav = pager()!;
+    expect(within(nav).getByRole("link", { name: "Anterior" })).toHaveAttribute(
+      "href",
+      "/perfil/me/estadistiques?filtre=propers",
+    );
+    expect(within(nav).getByRole("link", { name: "Següent" })).toHaveAttribute(
+      "href",
+      "/perfil/me/estadistiques?filtre=propers&pagina=3",
+    );
+  });
+
+  it("only goes back on the last page", () => {
+    renderOverview({ ...defaultView, page: 3 }, { data: many });
+    expect(within(pager()!).queryByRole("link", { name: "Següent" })).not.toBeInTheDocument();
+    expect(within(pager()!).getByRole("link", { name: "Anterior" })).toBeInTheDocument();
+  });
+
+  it("carries the page into a row link, so Back and reload return to it", () => {
+    renderOverview({ ...defaultView, page: 2 }, { data: many });
+    const [row] = screen
+      .getAllByRole("link")
+      .filter((l) => l.getAttribute("href")?.includes("/estadistiques/"));
+    expect(row.getAttribute("href")).toMatch(/\?pagina=2$/);
+  });
+
+  it("explains a page past the last one and sends back to the last real page", () => {
+    renderOverview({ ...defaultView, page: 9 }, { data: many });
+    expect(screen.getByText("Aquesta pàgina no té actes")).toBeInTheDocument();
+    expect(within(pager()!).getByRole("link", { name: "Anterior" })).toHaveAttribute(
+      "href",
+      "/perfil/me/estadistiques?pagina=3",
+    );
+  });
+});
+
+describe("ProfileStatsOverview past the last page", () => {
+  const pager = () => screen.getByRole("navigation", { name: "Paginació dels actes" });
+
+  it("still offers a way back when the filter has a single page", () => {
+    renderOverview({ ...defaultView, filter: "past", page: 2 });
+    expect(within(pager()).getByRole("link", { name: "Anterior" })).toHaveAttribute(
+      "href",
+      "/perfil/me/estadistiques?filtre=passats",
+    );
+    expect(within(pager()).queryByText(/Pàgina/)).not.toBeInTheDocument();
+  });
+
+  it("never links to page 0 when the filter has no events at all", () => {
+    const onlyUpcoming = { ...dataset, events: [jazz, cinema, nadal] };
+    renderOverview({ ...defaultView, filter: "past", page: 3 }, { data: onlyUpcoming });
+    const href = within(pager()).getByRole("link", { name: "Anterior" }).getAttribute("href");
+    expect(href).toBe("/perfil/me/estadistiques?filtre=passats");
   });
 });
 
 describe("ProfileStatsDetail", () => {
-  it("goes back to the overview with the same filter", () => {
-    search = "filtre=passats";
-    render(<ProfileStatsDetail {...detailProps(fira)} />);
+  it("goes back to the overview with the same filter and page", () => {
+    render(
+      <ProfileStatsDetail
+        {...detailProps(fira)}
+        view={{ period: "7d", filter: "past", page: 2 }}
+      />,
+    );
     expect(screen.getByRole("link", { name: /Torna al resum/ })).toHaveAttribute(
       "href",
-      "/perfil/me/estadistiques?filtre=passats",
+      "/perfil/me/estadistiques?filtre=passats&pagina=2",
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(fira.title);
   });
@@ -159,6 +308,19 @@ describe("ProfileStatsDetail", () => {
   it("gives the dates of partial data only when they differ from the window", () => {
     render(<ProfileStatsDetail {...detailProps(fira)} />);
     expect(screen.getAllByText(/Dades del 27 al 30 de novembre/)).toHaveLength(2);
+  });
+
+  it("links to the public event page", () => {
+    render(<ProfileStatsDetail {...detailProps(cinema)} />);
+    expect(screen.getByRole("link", { name: "Veure l'acte" })).toHaveAttribute(
+      "href",
+      `/e/${cinema.slug}`,
+    );
+  });
+
+  it("leaves the public page link out when the event has no slug", () => {
+    render(<ProfileStatsDetail {...detailProps({ ...cinema, slug: null })} />);
+    expect(screen.queryByRole("link", { name: "Veure l'acte" })).not.toBeInTheDocument();
   });
 
   it("explains missing data of an old event", () => {

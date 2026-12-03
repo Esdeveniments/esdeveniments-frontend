@@ -1,7 +1,8 @@
-import type { ProfileStatsEvent } from "types/api/profile-stats";
+import { isProfileStatsPreviewEnabled } from "@config/profile-stats";
 import type {
   ProfileStatsFilter,
   ProfileStatsPeriod,
+  ProfileStatsScenario,
   ProfileStatsView,
 } from "types/profile-stats";
 
@@ -9,6 +10,9 @@ export const PROFILE_STATS_PATH = "/perfil/me/estadistiques";
 
 const DEFAULT_PERIOD: ProfileStatsPeriod = "7d";
 const DEFAULT_FILTER: ProfileStatsFilter = "all";
+const DEFAULT_PAGE = 1;
+// Digits only, no leading zero, six at most: a page the backend can take.
+const PAGE_PATTERN = /^[1-9]\d{0,5}$/;
 
 const FILTER_QUERY_VALUE: Record<ProfileStatsFilter, string> = {
   all: "tots",
@@ -23,6 +27,13 @@ const FILTER_BY_QUERY_VALUE = new Map(
   ]),
 );
 
+export const PROFILE_STATS_SCENARIOS: readonly ProfileStatsScenario[] = [
+  "empty",
+  "many",
+  "error",
+  "slow",
+];
+
 // Only the 7-day window exists in the first release; 28 and 90 days join
 // this list when the import verifies their coverage.
 const PERIODS: readonly ProfileStatsPeriod[] = [DEFAULT_PERIOD];
@@ -32,17 +43,29 @@ export function parseStatsView(
 ): ProfileStatsView {
   const period = params.get("periode") as ProfileStatsPeriod | null;
   const filter = FILTER_BY_QUERY_VALUE.get(params.get("filtre") ?? "");
+  const rawPage = params.get("pagina");
   return {
     period: period && PERIODS.includes(period) ? period : DEFAULT_PERIOD,
     filter: filter ?? DEFAULT_FILTER,
+    page: rawPage && PAGE_PATTERN.test(rawPage) ? Number(rawPage) : DEFAULT_PAGE,
+    scenario: isProfileStatsPreviewEnabled()
+      ? PROFILE_STATS_SCENARIOS.find((s) => s === params.get("escenari"))
+      : undefined,
   };
 }
 
-/** "?filtre=propers", or "" when everything is at its default. */
-export function buildStatsQuery({ period, filter }: ProfileStatsView): string {
+/** "?filtre=propers&pagina=2", or "" when everything is at its default. */
+export function buildStatsQuery({
+  period,
+  filter,
+  page,
+  scenario,
+}: ProfileStatsView): string {
   const params = new URLSearchParams();
   if (period !== DEFAULT_PERIOD) params.set("periode", period);
   if (filter !== DEFAULT_FILTER) params.set("filtre", FILTER_QUERY_VALUE[filter]);
+  if (page !== DEFAULT_PAGE) params.set("pagina", String(page));
+  if (scenario) params.set("escenari", scenario);
   const query = params.toString();
   return query ? `?${query}` : "";
 }
@@ -55,39 +78,3 @@ export const buildStatsEventHref = (
   view: ProfileStatsView,
 ): string =>
   `${PROFILE_STATS_PATH}/${encodeURIComponent(eventId)}${buildStatsQuery(view)}`;
-
-const byId = (a: ProfileStatsEvent, b: ProfileStatsEvent): number =>
-  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-
-const upcomingFirst = (a: ProfileStatsEvent, b: ProfileStatsEvent): number =>
-  a.startDate.localeCompare(b.startDate) || byId(a, b);
-
-const mostRecentFirst = (a: ProfileStatsEvent, b: ProfileStatsEvent): number =>
-  b.startDate.localeCompare(a.startDate) || byId(a, b);
-
-/** Upcoming events by date, then past events from the most recent. */
-export function filterStatsEvents(
-  events: readonly ProfileStatsEvent[],
-  filter: ProfileStatsFilter,
-): ProfileStatsEvent[] {
-  const upcoming = events
-    .filter((event) => event.phase === "upcoming")
-    .sort(upcomingFirst);
-  const past = events
-    .filter((event) => event.phase === "past")
-    .sort(mostRecentFirst);
-  if (filter === "upcoming") return upcoming;
-  if (filter === "past") return past;
-  return [...upcoming, ...past];
-}
-
-export function countStatsEvents(
-  events: readonly ProfileStatsEvent[],
-): Record<ProfileStatsFilter, number> {
-  const upcoming = events.filter((event) => event.phase === "upcoming").length;
-  return {
-    all: events.length,
-    upcoming,
-    past: events.length - upcoming,
-  };
-}

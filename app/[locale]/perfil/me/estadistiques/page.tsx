@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
+import { fetchProfileStatsOverview } from "@lib/api/profile-stats";
 import ProfileStatsOverview from "@components/ui/profile-stats/ProfileStatsOverview";
 import ProfileStatsSkeleton from "@components/ui/profile-stats/ProfileStatsSkeleton";
 import type { AppLocale } from "types/i18n";
@@ -19,8 +20,17 @@ export default async function ProfileStatsPage({
     <>
       <h1 className="heading-1">{t("title")}</h1>
       <Suspense fallback={<ProfileStatsSkeleton variant="overview" />}>
-        <ProfileStatsGate searchParams={searchParams}>
-          {(report) => <ProfileStatsOverview report={report} />}
+        <ProfileStatsGate
+          searchParams={searchParams}
+          read={({ view, scenario }) => fetchProfileStatsOverview(view, scenario)}
+        >
+          {(overview, { view, username }) => (
+            <ProfileStatsOverview
+              overview={overview}
+              view={view}
+              username={username}
+            />
+          )}
         </ProfileStatsGate>
       </Suspense>
     </>

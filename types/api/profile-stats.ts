@@ -1,3 +1,5 @@
+import type { PagedResponseDTO } from "types/api/event";
+
 /**
  * What the Estadístiques UI reads. The private API
  * (`GET /api/users/me/events/stats`) supplies this shape later; today only
@@ -17,6 +19,9 @@ export interface ProfileStatsEvent {
   /** Stable event ID: the same through slug, language and date changes. */
   id: string;
   title: string;
+  /** Public page slug: the detail links to `/e/<slug>`; null hides the link. */
+  slug: string | null;
+  imageUrl: string | null;
   startDate: string;
   endDate: string | null;
   city: string | null;
@@ -29,15 +34,33 @@ export interface ProfileStatsEvent {
   coverageStart?: string;
 }
 
-export interface ProfileStatsReport {
+/** Reporting dates and freshness, shared by both reads. */
+export interface ProfileStatsWindowInfo {
   window: { from: string; to: string };
   /** ISO instant of the last successful refresh. */
   lastRefreshedAt: string;
-  /** Over every eligible event, not only the ones in `events`. */
+}
+
+/** GET /api/users/me/events/stats: version 2 of the contract. */
+export interface ProfileStatsOverviewResponse extends ProfileStatsWindowInfo {
+  /** Over every eligible event, not only the page below. */
   totals: {
     views: ProfileStatsMetric;
     websiteClicks: ProfileStatsMetric;
     favorites: number;
   };
+  /** Over every eligible event, whatever the filter. */
+  counts: { all: number; upcoming: number; past: number };
+  /** One page of the filter, sorted by the backend. */
+  events: PagedResponseDTO<ProfileStatsEvent>;
+}
+
+/** GET /api/users/me/events/{eventId}/stats. */
+export interface ProfileStatsEventResponse extends ProfileStatsWindowInfo {
+  event: ProfileStatsEvent;
+}
+
+/** The owner's whole account, as the local fixtures hold it. */
+export interface ProfileStatsFixtureDataset extends ProfileStatsWindowInfo {
   events: ProfileStatsEvent[];
 }

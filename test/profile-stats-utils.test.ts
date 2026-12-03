@@ -1,9 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import {
   buildStatsEventHref,
   buildStatsOverviewHref,
-  countStatsEvents,
-  filterStatsEvents,
   parseStatsView,
 } from "@utils/profile-stats";
 import {
@@ -11,80 +9,78 @@ import {
   formatStatsEventDates,
   formatStatsRange,
 } from "@utils/profile-stats-dates";
-import type { ProfileStatsEvent } from "types/api/profile-stats";
-
-const event = (
-  id: string,
-  startDate: string,
-  phase: ProfileStatsEvent["phase"],
-): ProfileStatsEvent => ({
-  id,
-  title: id,
-  startDate,
-  endDate: null,
-  city: null,
-  phase,
-  views: { status: "complete", count: 0 },
-  websiteClicks: { status: "complete", count: 0 },
-  favorites: 0,
-});
 
 describe("parseStatsView", () => {
   it("falls back to the defaults for missing or unknown values", () => {
-    const expected = { period: "7d", filter: "all" };
+    const expected = { period: "7d", filter: "all", page: 1 };
     expect(parseStatsView(new URLSearchParams())).toEqual(expected);
     expect(
-      parseStatsView(new URLSearchParams("filtre=xyz&periode=90d")),
+      parseStatsView(new URLSearchParams("filtre=xyz&periode=90d&pagina=abc")),
     ).toEqual(expected);
   });
 
-  it("reads the list filter", () => {
-    expect(parseStatsView(new URLSearchParams("filtre=passats")).filter).toBe(
-      "past",
-    );
+  it("reads the list filter and the 1-based page", () => {
+    expect(
+      parseStatsView(new URLSearchParams("filtre=passats&pagina=3")),
+    ).toMatchObject({ filter: "past", page: 3 });
   });
+
+  it.each(["0", "-2", "1.5", "NaN", "1e3", "007", "9007199254740993", ""])(
+    "ignores the page %j",
+    (page) => {
+      expect(parseStatsView(new URLSearchParams({ pagina: page })).page).toBe(1);
+    },
+  );
 });
 
 describe("stats URLs", () => {
-  it("omits defaults and keeps the filter for the overview and the detail", () => {
-    const upcoming = { period: "7d", filter: "upcoming" } as const;
-    expect(buildStatsOverviewHref({ period: "7d", filter: "all" })).toBe(
-      "/perfil/me/estadistiques",
-    );
-    expect(buildStatsOverviewHref(upcoming)).toBe(
-      "/perfil/me/estadistiques?filtre=propers",
-    );
-    expect(buildStatsEventHref("abc", upcoming)).toBe(
-      "/perfil/me/estadistiques/abc?filtre=propers",
-    );
-  });
-});
+  const view = { period: "7d", filter: "all", page: 1 } as const;
 
-describe("filterStatsEvents", () => {
-  const events = [
-    event("b", "2026-12-10", "upcoming"),
-    event("a", "2026-12-10", "upcoming"),
-    event("c", "2026-12-05", "upcoming"),
-    event("old", "2026-10-01", "past"),
-    event("recent", "2026-11-20", "past"),
-  ];
-
-  it("sorts upcoming by date with the ID as tie-breaker, past from the most recent", () => {
-    expect(filterStatsEvents(events, "all").map((e) => e.id)).toEqual([
-      "c",
-      "a",
-      "b",
-      "recent",
-      "old",
-    ]);
+  it("omits defaults", () => {
+    expect(buildStatsOverviewHref(view)).toBe("/perfil/me/estadistiques");
   });
 
-  it("filters by phase without changing the counts of the whole list", () => {
-    expect(filterStatsEvents(events, "past").map((e) => e.id)).toEqual([
-      "recent",
-      "old",
-    ]);
-    expect(countStatsEvents(events)).toEqual({ all: 5, upcoming: 3, past: 2 });
+  it("keeps the filter and the page for the overview and the detail", () => {
+    const state = { ...view, filter: "upcoming", page: 2 } as const;
+    expect(buildStatsOverviewHref(state)).toBe(
+      "/perfil/me/estadistiques?filtre=propers&pagina=2",
+    );
+    expect(buildStatsEventHref("abc", state)).toBe(
+      "/perfil/me/estadistiques/abc?filtre=propers&pagina=2",
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("ignores ?escenari= unless the local preview flag is on", () => {
+    expect(
+      parseStatsView(new URLSearchParams("escenari=many")).scenario,
+    ).toBeUndefined();
+  });
+
+  it("carries the preview scenario so paging and filters keep the fixture", () => {
+    vi.stubEnv("NEXT_PUBLIC_PROFILE_STATS_PREVIEW", "1");
+    const state = { ...view, page: 2, scenario: "many" } as const;
+    expect(buildStatsOverviewHref(state)).toBe(
+      "/perfil/me/estadistiques?pagina=2&escenari=many",
+    );
+    expect(buildStatsEventHref("abc", state)).toBe(
+      "/perfil/me/estadistiques/abc?pagina=2&escenari=many",
+    );
+    expect(parseStatsView(new URLSearchParams("escenari=many")).scenario).toBe(
+      "many",
+    );
+    expect(
+      parseStatsView(new URLSearchParams("escenari=nope")).scenario,
+    ).toBeUndefined();
+  });
+
+  it("round-trips through the parser", () => {
+    const state = { period: "7d", filter: "past", page: 4 } as const;
+    const query = buildStatsOverviewHref(state).split("?")[1];
+    expect(parseStatsView(new URLSearchParams(query))).toEqual(state);
   });
 });
 
