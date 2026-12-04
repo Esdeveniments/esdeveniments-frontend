@@ -93,19 +93,24 @@ export async function GET() {
     item: (typeof items)[number];
     detail: Awaited<ReturnType<typeof fetchNewsBySlug>>;
   }[] = [];
-  try {
-    for (let i = 0; i < items.length; i += DETAIL_CONCURRENCY) {
-      const chunk = items.slice(i, i + DETAIL_CONCURRENCY);
-      resolved.push(
-        ...(await Promise.all(
-          chunk.map(async (item) => ({
-            item,
-            detail: await fetchNewsBySlug(item.slug, { throwOnError: true }),
-          })),
-        )),
-      );
-    }
-  } catch {
+  let failedReads = 0;
+  for (let i = 0; i < items.length; i += DETAIL_CONCURRENCY) {
+    const chunk = items.slice(i, i + DETAIL_CONCURRENCY);
+    resolved.push(
+      ...(await Promise.all(
+        chunk.map(async (item) => ({
+          item,
+          detail: await fetchNewsBySlug(item.slug, {
+            throwOnError: true,
+          }).catch(() => {
+            failedReads++;
+            return null;
+          }),
+        })),
+      )),
+    );
+  }
+  if (items.length > 0 && failedReads === items.length) {
     return serviceUnavailableResponse({
       retryAfterSeconds: NEWS_RETRY_AFTER_SECONDS,
       contentType: XML_CONTENT_TYPE,
@@ -133,7 +138,7 @@ export async function GET() {
   }
 
   const xml = buildNewsSitemap(candidates);
-  return feedResponse(res.kind, xml, {
+  return feedResponse(failedReads > 0 ? "stale" : res.kind, xml, {
     contentType: XML_CONTENT_TYPE,
     cacheControl: "public, s-maxage=300, stale-while-revalidate=86400",
   });

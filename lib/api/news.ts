@@ -88,7 +88,10 @@ function loadNewsList(key: string, params: FetchNewsParams) {
       });
       return withNewsCacheKeys(data);
     } catch (error) {
-      if (error instanceof IncompleteNewsPageError) {
+      if (
+        error instanceof IncompleteNewsPageError &&
+        error.data.content.length > 0
+      ) {
         await newsListPartial.cache(key, async () =>
           withNewsCacheKeys(error.data),
         );

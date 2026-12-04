@@ -107,6 +107,10 @@ describe.each([
   });
 
   it("serves a stale list without caching it", async () => {
+    vi.mocked(fetchNewsBySlug).mockResolvedValue({
+      title: "Recent",
+      createdAt: new Date().toISOString(),
+    } as NewsDetailResponseDTO);
     vi.mocked(readNewsList).mockResolvedValue({
       kind: "stale",
       data: { content: [article("a", "girona")] },
@@ -114,6 +118,7 @@ describe.each([
     const res = await call();
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await res.text()).toContain("/noticies/girona/a</loc>");
   });
 
   it("keeps the public cache for a fresh list", async () => {
@@ -130,5 +135,26 @@ describe("server-google-news-sitemap.xml detail failures", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(res.headers.get("Retry-After")).toBe("30");
+    expect(fetchNewsBySlug).toHaveBeenCalledWith("cap-de-setmana-girona", {
+      throwOnError: true,
+    });
+  });
+
+  it("serves the successful details as no-store when only some reads fail", async () => {
+    vi.mocked(fetchNewsBySlug).mockImplementation(async (slug) => {
+      if (slug === "setmana-mataro") throw new Error("backend down");
+      return {
+        title: slug,
+        createdAt: new Date().toISOString(),
+      } as NewsDetailResponseDTO;
+    });
+
+    const res = await googleNewsSitemap();
+    const xml = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(xml).toContain("/noticies/girona/cap-de-setmana-girona</loc>");
+    expect(xml).not.toContain("setmana-mataro");
   });
 });
