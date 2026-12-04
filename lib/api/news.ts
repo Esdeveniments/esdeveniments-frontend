@@ -43,6 +43,13 @@ const newsListFailures = createKeyedCache<true>(NEWS_LIST_RETRY_MS, {
   globalKey: "news:list:failures",
 });
 
+const newsListPartial = createKeyedCache<
+  PagedResponseDTO<NewsSummaryResponseDTO>
+>(NEWS_LIST_RETRY_MS, {
+  maxEntries: NEWS_LIST_MAX_ENTRIES,
+  globalKey: "news:list:partial",
+});
+
 const { cache: newsCitiesCache } = createKeyedCache<
   PagedResponseDTO<CitySummaryResponseDTO>
 >(NEWS_CITIES_TTL_MS, { maxEntries: 100, globalKey: "news:cities" });
@@ -106,6 +113,11 @@ export async function readNewsList(
       ]);
       return { kind: "fresh", data };
     } catch (error) {
+      if (error instanceof IncompleteNewsPageError) {
+        await newsListPartial.cache(key, async () =>
+          withNewsCacheKeys(error.data),
+        );
+      }
       await newsListFailures.cache(key, async () => {
         console.error("Error fetching news:", error);
         return true;
@@ -117,6 +129,8 @@ export async function readNewsList(
 
   const recovered = newsListCache.get(key);
   if (recovered) return { kind: "fresh", data: recovered };
+  const partial = newsListPartial.get(key);
+  if (partial) return { kind: "stale", data: partial };
   const stale = newsListCache.get(key, NEWS_LIST_MAX_AGE_MS);
   return stale ? { kind: "stale", data: stale } : { kind: "unavailable" };
 }

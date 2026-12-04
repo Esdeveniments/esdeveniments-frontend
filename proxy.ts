@@ -19,7 +19,6 @@ import {
 import { getLoginEntryRedirect } from "@utils/proxy-login";
 import {
   getNewsPaginationRedirect,
-  NEWS_RETRY_AFTER_SECONDS,
   prepareNewsDocument,
 } from "@utils/proxy-news";
 import { applyPageHeaders } from "@utils/proxy-page-headers";
@@ -34,6 +33,7 @@ import {
 } from "@utils/proxy-place";
 import { checkExpiredFestaAct, isEventOutageRequest } from "@utils/proxy-event";
 import { EVENT_OUTAGE_WINDOW_MS } from "@lib/api/event-outage";
+import { NEWS_RETRY_AFTER_SECONDS } from "@utils/constants";
 import { DEFAULT_LOCALE } from "types/i18n";
 
 // Static headers, trust-page redirects and the /openapi.json and

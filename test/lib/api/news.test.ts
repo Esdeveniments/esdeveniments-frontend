@@ -153,6 +153,35 @@ describe("lib/api/news", () => {
     expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(2);
   });
 
+  it("serves the valid items of an incomplete page as stale, within the retry window", async () => {
+    const { IncompleteNewsPageError } = await import("@lib/api/news-external");
+    const { readNewsList } = await import("lib/api/news");
+    const partial = { ...EMPTY_PAGED, pageSize: 10, totalElements: 2 };
+    mockFetchNewsStrictExternal.mockRejectedValue(
+      new IncompleteNewsPageError(partial),
+    );
+    const params = { size: 10, place: "tarragona" };
+
+    expect(await readNewsList(params)).toEqual({
+      kind: "stale",
+      data: partial,
+    });
+    expect(await readNewsList(params)).toEqual({
+      kind: "stale",
+      data: partial,
+    });
+    expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports unavailable on a genuine failure with nothing cached", async () => {
+    const { readNewsList } = await import("lib/api/news");
+    mockFetchNewsStrictExternal.mockRejectedValue(new Error("HTTP 503"));
+
+    expect(await readNewsList({ size: 10, place: "reus" })).toEqual({
+      kind: "unavailable",
+    });
+  });
+
   it("fetchNewsBySlug returns article on success and caches by slug", async () => {
     const mockArticle = {
       id: "1",

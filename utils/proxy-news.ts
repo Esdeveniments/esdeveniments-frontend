@@ -7,7 +7,6 @@ import { getCanonicalNewsSearch, parseNewsPage } from "@utils/news-helpers";
 
 // /noticies and /noticies/<place>, not files like /noticies/rss.xml.
 const NEWS_LIST_PATH_RE = /^\/noticies(?:\/([^/.]+))?$/;
-export const NEWS_RETRY_AFTER_SECONDS = 30;
 
 export async function prepareNewsDocument(
   request: NextRequest,
