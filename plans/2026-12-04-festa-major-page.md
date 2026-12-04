@@ -105,7 +105,7 @@ So one hub page with a section per day is enough.
 ### Hub `/festa-major/[place]`
 
 - **Header (phase 1).** Name, year, dates, number of acts and days.
-- **Day rail (phase 1).** Sticky chips from today onward, with act counts. "Avui" for today. Each chip links to the day's id, `festa-<key>-<YYYY-MM-DD>`. If every day is past, the rail shows all days. The rail is rendered on the server from `today`. A small client leaf does scroll-spy and falls back to `#programa` when the hash matches nothing.
+- **Day rail (phase 1).** Sticky chips from today onward, with act counts. "Avui" for today. Each chip links to the day's id, `festa-<key>-<YYYY-MM-DD>`. If every day is past, the rail shows all days. The rail is rendered on the server from `today`, which is the festa day of the current time. Before 06:00 that is the previous calendar date, so the night that is happening is not folded away as past. A small client leaf does scroll-spy and falls back to `#programa` when the hash matches nothing.
 - **Festa day (phase 1).** A day runs from 06:00 to 05:59. An act that starts at 01:30 belongs to the night before. It is listed at the end of that day with a "de matinada" tag. An act stored at 00:00 has no real time and stays on its calendar date. Grouping, the rail, the today state and the act block all use the festa day. 23 acts in 2026 start between 00:00 and 05:59.
 - **Filters (phase 1).** Time of day (matí, tarda, vespre, nit), from the start time. A start time of 00:00 counts as no time. Rows stay server-rendered with a `data-slot` attribute. The client leaf sets one attribute on the wrapper and CSS hides the rest. The URL does not change.
 - **Rows (phase 1).** Start time, end time, title, venue when known. A location that is only the town name is not a venue. Drop the repeated "Festa Major 2026:" prefix.
@@ -121,9 +121,9 @@ Variant A keeps every day on one page. Variant B shows one day at a time. I reco
 
 ### Act page `/e/[slug]`
 
-- **Block after the facts (phase 1).** Festa name and year, the day and its act count.
-- **The day's acts (phase 1).** Time and title for each act of the same festa day. The current act is marked and not linked.
-- **Cap (phase 1).** At most 5 acts, 2 before and 3 after the current one, then "Veure els N actes del dia".
+- **Block after the facts (phase 1).** Festa name, year and the day.
+- **The day's acts (phase 1).** Time and title for each act the title match finds on the same festa day. The current act is marked and not linked. Phase 2 lists every act of the edition.
+- **Cap (phase 1).** At most 5 acts, 2 before and 3 after the current one, then "Veure el programa complet".
 - **Link (phase 1).** "Veure el programa complet" opens the hub programme.
 - **Report a change (phase 1).** "L'hora o la data han canviat? Avisa'ns" under the facts.
 - **No other act that day (phase 1).** The block hides and only the hub link stays. This is the case for a festa published as one event.
@@ -225,7 +225,7 @@ The page can be ready. The data work is the critical path and has to start in Ja
 |---|---|---|
 | Backend, critical path | Update path, then festa tables and membership, then categories | January to March |
 | Feeds | Probe every municipality for `/rss/12` and add the ones that answer. Check that gencat carries the big towns' 2027 programmes | January to April |
-| Page | Phase 1, about 5 days | Any time before May |
+| Page | Phase 1, 4 to 5 days | Any time before May |
 | Programme reader | Pilot on the 5 biggest towns with no programme | April |
 
 ### What this changes in the plan
@@ -258,7 +258,7 @@ Five problems came out of the audit. Two of the fixes need new AI work. The dail
 **Four safety rules.**
 
 - Never overwrite a field that a person has edited. The event table has no mark for that yet, so we add one that lists the edited fields, and the edit form adds a field to the list when someone changes it. The update path still writes the other fields, so a feed correction is not lost on the rest of the act.
-- Never delete an act. If an upcoming act disappears from the feed, it goes to a review list.
+- Never delete an act. If an upcoming act disappears from the feed, it goes to a review list. A person can confirm a cancellation there, which hides the act everywhere without deleting it.
 - Send big changes to the review list too. That means a date that moves more than 7 days, or a title with "ajornat" or "cancel·lat" in it.
 - Write down every change, so we can count them during the season.
 
@@ -332,23 +332,23 @@ Two content differences to expect:
 
 Fix esdeveniments-backend#63. Add an `ORDER BY` with an `id` tiebreaker to the `from`/`to` branch in `EventSpecification.from()`. Phase 1 does not wait for it. `fetchAllEventPagesExternal` already works around #63 by splitting a range into day windows that fit one page, and the hub and the act block read through it.
 
-### Phase 1. Frontend only (about 5 days)
+### Phase 1. Frontend only (4 to 5 days)
 
-No backend change. Membership stays the title match.
+No backend change. Membership stays the title match. It adds one route in this repo, `POST /api/report`, for item 7.
 
-1. **Day ids and rail** in `components/ui/festaMajor/FestaMajorProgramme.tsx`. One id per day and edition, `festa-<key>-<YYYY-MM-DD>`, because the programme renders twice on a town hub. The rail is server-rendered from `today`. One client leaf does scroll-spy and the hash fallback.
+1. **Day ids and rail** in `components/ui/festaMajor/FestaMajorProgramme.tsx`. One id per day and edition, `festa-<key>-<YYYY-MM-DD>`, because the programme renders twice on a town hub. The rail is server-rendered from `today`, the festa day of the current time. One client leaf does scroll-spy and the hash fallback.
 2. **Festa day and long acts.** `groupByDay` groups by festa day, 06:00 to 05:59, and sorts by minutes since 06:00 with acts that have no time last. An act stored at 00:00 stays on its calendar date. An act that runs for two or more days shows once with its range, and every day it covers gets a "També" line. A day is covered when the act's window touches that festa day, so an act that ends at 00:00 has no line on its last day.
 3. **Today state** on the server with `computeTemporalStatus`. `mutePast` already dims past days. "En curs" only when the end time is known. An act that started with no end time gets "ja ha començat" and is not dimmed.
 4. **Time-of-day filter.** `data-slot` on each server-rendered row, one client leaf, CSS hides the rows that do not match. A start time of 00:00 has no slot, the way `formatEventTimeDisplay` already treats it.
-5. **Act page block as a slot.** Add a `festaBlockSlot` prop to `EventPageBody` (`types/props.ts`) and build it in `EventPageContent` in its own `Suspense`, with today's `FestaMajorHubLink` as the fallback. The read covers the act's festa day and the next calendar day, then keeps the acts whose festa day is the same. It is `fetchAllEventPagesExternal({ place, term: FESTA_MAJOR_TERM, from: festaDay, to: addDaysYmd(festaDay, 1) }, { maxRequests: 3, timeout: 5000 })`, keyed by the act's festa day, cached 1 hour with the `events` and `place:<slug>` tags. When the read reports `complete: false`, or the current act is not in the result, the slot shows the fallback link, so a partial list never becomes a wrong before and after. The block shows at most 5 acts, 2 before and 3 after the current one.
+5. **Act page block as a slot.** Add a `festaBlockSlot` prop to `EventPageBody` (`types/props.ts`) and build it in `EventPageContent` in its own `Suspense`, with today's `FestaMajorHubLink` as the fallback. The read covers the act's festa day and the next calendar day, then keeps the acts whose festa day is the same. It is `fetchAllEventPagesExternal({ place, term: FESTA_MAJOR_TERM, from: festaDay, to: addDaysYmd(festaDay, 1) }, { maxRequests: 3, timeout: 5000 })`, keyed by the act's festa day, cached 1 hour with the `events` and `place:<slug>` tags. When the read reports `complete: false`, or the current act is not in the result, the slot shows the fallback link, so a partial list never becomes a wrong before and after. The block shows at most 5 acts, 2 before and 3 after the current one. In phase 1 it lists only the acts the title match finds, the same limit as the hub, so it does not show a count for the day.
 6. **Text** in `messages/{ca,es,en}.json`. New client text goes through `lib/i18n/client-namespaces.ts`, which `test/i18n-client-namespaces.test.ts` checks.
-7. **Report a change (about 1 day).** An "Avisa'ns si ha canviat" link on the act page, with a small form. It needs one endpoint to receive the report. The destination (email or admin queue) is an open choice.
+7. **Report a change (about 1 day, after the destination is chosen).** An "Avisa'ns si ha canviat" link on the act page, with a small form that posts to `POST /api/report`. The destination (email or admin queue) is an open choice. Until it is chosen, phase 1 is 4 days and ships without the form.
 
 ### Phase 2. Data supply in the backend (about 2 weeks, start in January)
 
 This is the critical path for the 2027 season. Phase 1 does not wait for it.
 
-1. **Update path for changed feed items (2 to 3 days).** On import, find the stored event by source and source URL. Compare title, dates, times, description, image and place. Update the fields that changed. Four rules. Never overwrite a field a person edited, which needs a new per-field mark set by the edit flow. Never delete. Send a date that moves more than 7 days, a title with "ajornat" or "cancel·lat", and an upcoming act that vanished from the feed to a review list. Log every change. Then call the frontend revalidate endpoint for the old and the new place and event, throttled to 5 purge requests per minute. Flag same source, same title and same day as a possible duplicate, across the sources of the town. The review list has a "refresh from source" action that clears the edited fields.
+1. **Update path for changed feed items (2 to 3 days).** On import, find the stored event by source and source URL. Compare title, dates, times, description, image and place. Update the fields that changed. Four rules. Never overwrite a field a person edited, which needs a new per-field mark set by the edit flow. Never delete. Send a date that moves more than 7 days, a title with "ajornat" or "cancel·lat", and an upcoming act that vanished from the feed to a review list. Confirming a cancellation there sets `event.cancelled`, which hides the act from listings, hubs and sitemaps while the row stays for history. Log every change. Then call the frontend revalidate endpoint for the old and the new place and event, throttled to 5 purge requests per minute. Flag same source, same title and same day as a possible duplicate, across the sources of the town. The review list has a "refresh from source" action that clears the edited fields.
 2. **Festa tables and membership (about 5 days).** `V36__festa.sql` with the two tables and `festa_edition_id` on `event`. `Festa` entity, repository, `FestaController`, DTOs and mapper. `festaSlug`, `festaEditionId`, `festaName`, `festaStartDate`, `festaEndDate` on both event DTOs. `GET /api/festes/{slug}?edition=`, `GET /api/festes?place=&from=&to=`, and a `festa` filter on `GET /events`. Membership is derived in the backend. Seed the edition window from the title-matched acts of the town. Every act of the town that starts inside the window or within 14 days of it is a candidate, whatever its source, so a programme act a few days from the only titled act is still seen. An LLM classifier answers once per candidate, from title, description, date and source, and the answer is stored with a fingerprint of those four inputs. When the update path changes one of them, the classifier runs again for that act. Leave out acts whose title names another town, and re-file them to their real town. The classifier returns the edition, not only yes or no, and it includes the act when it is unsure, because a missing act is worse than an extra one. The window has a margin of 3 days and splits on gaps over 14 days. Test the rule and the classifier by hand on 200 acts from 10 towns before the backfill, and count the candidates per town, because a big town's agenda can be large.
 3. **Categories (2 days plus a cost check).** Move enrichment after deduplication, so only new events are enriched. Run the categorizer on a sample of RSS acts and measure the cost. Then switch `categorizationEnabled` on for the 146 RSS feeds and backfill the festa acts. Leave the date extractor off.
 4. **Backfill.** One script that creates festes and editions from the existing acts, by town and date cluster. Start with the 63 towns that have 5 or more acts and review them by hand.
