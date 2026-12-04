@@ -1,5 +1,10 @@
 import { siteUrl } from "@config/index";
-import { fetchNews } from "@lib/api/news";
+import { readNewsList } from "@lib/api/news";
+import { feedResponse, serviceUnavailableResponse } from "@utils/feed-response";
+import {
+  NEWS_FEED_READ_BUDGET_MS,
+  NEWS_RETRY_AFTER_SECONDS,
+} from "@utils/constants";
 import { buildSitemap } from "@utils/sitemap";
 import { resolveNewsItemPlace } from "@utils/news-helpers";
 import type { SitemapField } from "types/sitemap";
@@ -7,10 +12,21 @@ import { buildAlternateLinks } from "@utils/i18n-seo";
 
 // Newest articles across every city (the API sorts by startDate, newest first).
 const ARTICLE_LIMIT = 100;
+const XML_CONTENT_TYPE = "application/xml; charset=utf-8";
 
 export async function GET() {
-  const res = await fetchNews({ page: 0, size: ARTICLE_LIMIT });
-  const items = Array.isArray(res.content) ? res.content : [];
+  const res = await readNewsList(
+    { page: 0, size: ARTICLE_LIMIT },
+    {
+      budgetMs: NEWS_FEED_READ_BUDGET_MS,
+    },
+  );
+  if (res.kind === "unavailable")
+    return serviceUnavailableResponse({
+      retryAfterSeconds: NEWS_RETRY_AFTER_SECONDS,
+      contentType: XML_CONTENT_TYPE,
+    });
+  const items = res.data.content;
 
   // No <lastmod>: the list API has no publish or edit date, and Google ignores
   // a lastmod that isn't accurate (an article's event dates aren't edit dates).
@@ -30,11 +46,8 @@ export async function GET() {
   });
 
   const xml = buildSitemap([...placeEntries, ...articleEntries], {});
-  return new Response(xml, {
-    headers: {
-      "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=600, stale-while-revalidate=86400",
-    },
-    status: 200,
+  return feedResponse(res.kind, xml, {
+    contentType: XML_CONTENT_TYPE,
+    cacheControl: "public, s-maxage=600, stale-while-revalidate=86400",
   });
 }

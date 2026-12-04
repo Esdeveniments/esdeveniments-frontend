@@ -189,6 +189,50 @@ describe("proxy", () => {
       );
     });
 
+    it.each(["/noticies/rss.xml", "/es/noticies/barcelona/rss.xml"])(
+      "leaves Cache-Control and Cache-Tag to the RSS route on %s",
+      async (pathname) => {
+        process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
+        const mockRequest = {
+          nextUrl: mockNextUrl({ pathname }),
+          headers: new Headers({ accept: "text/html" }),
+          method: "GET",
+        } as unknown as NextRequest;
+        const mockResponse = {
+          headers: new Headers(),
+          cookies: { set: vi.fn() },
+        };
+        (NextResponse.rewrite as Mock).mockReturnValue(mockResponse);
+        (NextResponse.next as Mock).mockReturnValue(mockResponse);
+
+        const result = await proxy(mockRequest);
+
+        expect(result.headers.get("Cache-Control")).toBeNull();
+        expect(result.headers.get("Cache-Tag")).toBeNull();
+        expect(result.headers.get("Content-Language")).not.toBeNull();
+      },
+    );
+
+    it("keeps the normal Cache-Control on other rss.xml paths", async () => {
+      const mockRequest = {
+        nextUrl: mockNextUrl({ pathname: "/barcelona/rss.xml" }),
+        headers: new Headers({ accept: "text/html" }),
+        method: "GET",
+      } as unknown as NextRequest;
+      const mockResponse = {
+        headers: new Headers(),
+        cookies: { set: vi.fn() },
+      };
+      (NextResponse.rewrite as Mock).mockReturnValue(mockResponse);
+      (NextResponse.next as Mock).mockReturnValue(mockResponse);
+
+      const result = await proxy(mockRequest);
+
+      expect(result.headers.get("Cache-Control")).toBe(
+        "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
+      );
+    });
+
     describe("Cloudflare Cache-Tag", () => {
       async function cacheTagFor(pathname: string, headers: Record<string, string> = {}) {
         process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
