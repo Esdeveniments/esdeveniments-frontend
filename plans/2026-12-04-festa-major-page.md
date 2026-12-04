@@ -135,13 +135,14 @@ Variant A is the full block. Variant B is a slim banner, close to today's link. 
 
 ```
 festa          id, slug, name, city_id, kind
-festa_edition  id, festa_id, season, start_date, end_date, status, updated_at
+festa_edition  id, festa_id, season, start_date, end_date, status, updated_at, dates_locked, official_url NULL
 event          ..., festa_edition_id NULL
 ```
 
 - One `festa` per town and name. "Festa Major de Llinars del Vallès" is one row.
 - One `festa_edition` per season. The dates live here, so a new season is a new row and past seasons stay as they were. A season can cross the calendar year. Nadal runs from 1 November to 10 January.
 - A council can announce dates before any act exists. The edition holds the dates and the hub says the programme is pending.
+- `dates_locked` is set when an admin fixes the dates, so later imports leave them alone. `official_url` is filled in phase 3. Until then the hub links to the source URL of the edition's first act.
 
 Reads:
 
@@ -153,7 +154,7 @@ Writes:
 
 - The importer sends nothing new. A feed has no festa field.
 - The backend derives membership on import and in a backfill: town, source and the edition's date window.
-- The backend sets the edition dates from the earliest and latest act on every import. It leaves dates alone once a person has set them. No manual step per year.
+- The backend sets the edition dates from the earliest and latest act on every import. It leaves dates alone once `dates_locked` is set. No manual step per year.
 - An admin can rename, merge, fix dates and assign acts.
 
 ## Critique (2026-12-04)
@@ -256,7 +257,7 @@ Five problems came out of the audit. Two of the fixes need new AI work. The dail
 
 **Four safety rules.**
 
-- Never overwrite an act that a person has edited. The event table has no mark for that yet, so we add one and set it when someone saves the edit form.
+- Never overwrite a field that a person has edited. The event table has no mark for that yet, so we add one that lists the edited fields, and the edit form adds a field to the list when someone changes it. The update path still writes the other fields, so a feed correction is not lost on the rest of the act.
 - Never delete an act. If an upcoming act disappears from the feed, it goes to a review list.
 - Send big changes to the review list too. That means a date that moves more than 7 days, or a title with "ajornat" or "cancel·lat" in it.
 - Write down every change, so we can count them during the season.
@@ -329,7 +330,7 @@ Two content differences to expect:
 
 ### Phase 0. Backend ordering fix (about 2 hours)
 
-Fix esdeveniments-backend#63. Add an `ORDER BY` with an `id` tiebreaker to the `from`/`to` branch in `EventSpecification.from()`. Phase 1 does not wait for it, because its reads are one page.
+Fix esdeveniments-backend#63. Add an `ORDER BY` with an `id` tiebreaker to the `from`/`to` branch in `EventSpecification.from()`. Phase 1 does not wait for it. `fetchAllEventPagesExternal` already works around #63 by splitting a range into day windows that fit one page, and the hub and the act block read through it.
 
 ### Phase 1. Frontend only (about 5 days)
 
@@ -347,7 +348,7 @@ No backend change. Membership stays the title match.
 
 This is the critical path for the 2027 season. Phase 1 does not wait for it.
 
-1. **Update path for changed feed items (2 to 3 days).** On import, find the stored event by source and source URL. Compare title, dates, times, description, image and place. Update the fields that changed. Four rules. Never overwrite an act a person edited, which needs a new mark set by the edit flow. Never delete. Send a date that moves more than 7 days, a title with "ajornat" or "cancel·lat", and an upcoming act that vanished from the feed to a review list. Log every change. Then call the frontend revalidate endpoint for the place and the event, throttled to 5 purge requests per minute. Flag same source, same title and same day as a possible duplicate, across the sources of the town. The review list has a "refresh from source" action that clears the edited mark.
+1. **Update path for changed feed items (2 to 3 days).** On import, find the stored event by source and source URL. Compare title, dates, times, description, image and place. Update the fields that changed. Four rules. Never overwrite a field a person edited, which needs a new per-field mark set by the edit flow. Never delete. Send a date that moves more than 7 days, a title with "ajornat" or "cancel·lat", and an upcoming act that vanished from the feed to a review list. Log every change. Then call the frontend revalidate endpoint for the place and the event, throttled to 5 purge requests per minute. Flag same source, same title and same day as a possible duplicate, across the sources of the town. The review list has a "refresh from source" action that clears the edited fields.
 2. **Festa tables and membership (about 5 days).** `V36__festa.sql` with the two tables and `festa_edition_id` on `event`. `Festa` entity, repository, `FestaController`, DTOs and mapper. `festaSlug`, `festaName`, `festaStartDate`, `festaEndDate` on both event DTOs. `GET /api/festes/{slug}`, `GET /api/festes?place=&from=&to=`, and a `festa` filter on `GET /events`. Membership is derived in the backend. Seed the edition window from the title-matched acts of the town, then every act of that town and source inside the window is a candidate. An LLM classifier answers once per candidate, from title, description and date, and the answer is stored with a fingerprint of those three inputs. When the update path changes one of them, the classifier runs again for that act. Leave out acts whose title names another town, and re-file them to their real town. The classifier returns the edition, not only yes or no, and it includes the act when it is unsure, because a missing act is worse than an extra one. The window has a margin of 3 days and splits on gaps over 14 days. Test the rule and the classifier by hand on 200 acts from 10 towns before the backfill.
 3. **Categories (2 days plus a cost check).** Move enrichment after deduplication, so only new events are enriched. Run the categorizer on a sample of RSS acts and measure the cost. Then switch `categorizationEnabled` on for the 146 RSS feeds and backfill the festa acts. Leave the date extractor off.
 4. **Backfill.** One script that creates festes and editions from the existing acts, by town and date cluster. Start with the 63 towns that have 5 or more acts and review them by hand.
