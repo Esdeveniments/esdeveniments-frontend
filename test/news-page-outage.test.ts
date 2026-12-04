@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import { headers } from "next/headers";
 import { readNewsList } from "@lib/api/news";
@@ -17,8 +18,14 @@ const emptyPage = {
   last: true,
 };
 
-function prepare(path = "/noticies", accept = "text/html", mode?: string) {
+function prepare(
+  path = "/noticies",
+  accept = "text/html",
+  mode?: string,
+  method = "GET",
+) {
   const request = new NextRequest(`https://www.esdeveniments.cat${path}?page=2`, {
+    method,
     headers: {
       accept,
       ...(mode && { "sec-fetch-mode": mode }),
@@ -80,6 +87,36 @@ describe("News listing cache admission", () => {
     });
     await expect(prepare()).resolves.toEqual({ cacheable: false, unavailable: false });
     expect((await headers()).has(NEWS_PAGE_SNAPSHOT_HEADER)).toBe(false);
+  });
+
+  it("keeps a payload that fits 64 KB but not the 4 KB header out of the shared cache", async () => {
+    vi.mocked(readNewsList).mockResolvedValueOnce({
+      kind: "fresh",
+      data: {
+        ...emptyPage,
+        content: [{
+          id: "article",
+          slug: "article",
+          title: "Article",
+          description: randomBytes(6000).toString("base64"),
+          startDate: "2026-12-01",
+          endDate: "2026-12-01",
+          imageUrl: "",
+          visits: 0,
+          readingTime: 1,
+        }],
+      },
+    });
+    await expect(prepare()).resolves.toEqual({ cacheable: false, unavailable: false });
+    expect((await headers()).has(NEWS_PAGE_SNAPSHOT_HEADER)).toBe(false);
+  });
+
+  it("checks HEAD requests that accept anything", async () => {
+    vi.mocked(readNewsList).mockResolvedValueOnce({ kind: "unavailable" });
+    await expect(prepare("/noticies", "*/*", undefined, "HEAD")).resolves.toEqual({
+      cacheable: false,
+      unavailable: true,
+    });
   });
 
   it("leaves the read to the page on client navigations", async () => {

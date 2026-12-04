@@ -21,7 +21,10 @@ export async function prepareNewsDocument(
   // programmatic requests for HTML can opt into the pre-stream status check.
   const mode = request.headers.get("sec-fetch-mode");
   const accept = request.headers.get("accept");
-  const isDocument = mode === "navigate" || accept?.includes("text/html");
+  const isDocument =
+    request.method === "HEAD" ||
+    mode === "navigate" ||
+    accept?.includes("text/html");
   if ((request.method !== "GET" && request.method !== "HEAD") || !isDocument) {
     return { cacheable: false, unavailable: false };
   }
