@@ -71,15 +71,26 @@ function parseNewsSummaryList(items: unknown[]): NewsSummaryResponseDTO[] {
   });
 }
 
-export function parsePagedNews(
-  input: unknown
-): PagedResponseDTO<NewsSummaryResponseDTO> | null {
+export function parsePagedNewsWithCompleteness(input: unknown): {
+  data: PagedResponseDTO<NewsSummaryResponseDTO>;
+  complete: boolean;
+} | null {
   const result = PagedNewsSchema.safeParse(input);
   if (!result.success) {
     console.error("parsePagedNews: invalid paged news payload", result.error);
     return null;
   }
-  return { ...result.data, content: parseNewsSummaryList(result.data.content) };
+  const content = parseNewsSummaryList(result.data.content);
+  return {
+    data: { ...result.data, content },
+    complete: content.length === result.data.content.length,
+  };
+}
+
+export function parsePagedNews(
+  input: unknown,
+): PagedResponseDTO<NewsSummaryResponseDTO> | null {
+  return parsePagedNewsWithCompleteness(input)?.data ?? null;
 }
 
 export function parseNewsDetail(input: unknown): NewsDetailResponseDTO | null {

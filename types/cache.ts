@@ -30,6 +30,7 @@ export type KeyedCacheFn<T> = (
 /** Handle returned by createKeyedCache (and stored on globalThis with globalKey). */
 export type KeyedCacheHandle<T> = {
   cache: KeyedCacheFn<T>;
+  get: (key: string | number, maxAgeMs?: number) => T | undefined;
   clear: () => void;
   delete: (key: string | number) => void;
 };

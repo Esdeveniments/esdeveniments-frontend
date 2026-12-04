@@ -9,7 +9,10 @@ import type { CitySummaryResponseDTO } from "types/api/city";
 import type { PagedResponseDTO } from "types/api/event";
 import type { DetailFetchOptions } from "types/api/internal";
 import { buildNewsQuery, getApiUrl, emptyPagedResponse } from "@utils/api-helpers";
-import { parseNewsDetail, parsePagedNews } from "@lib/validation/news";
+import {
+  parseNewsDetail,
+  parsePagedNewsWithCompleteness,
+} from "@lib/validation/news";
 import { parsePagedCities } from "@lib/validation/city";
 
 // IMPORTANT: Do NOT add `next: { revalidate }` to external fetches.
@@ -19,30 +22,45 @@ import { parsePagedCities } from "@lib/validation/city";
 
 async function fetchStrictPaged<T>(
   url: string,
-  parse: (json: unknown) => PagedResponseDTO<T> | null,
+  parse: (json: unknown) => T | null,
   label: string,
-): Promise<PagedResponseDTO<T>> {
+  options?: { skipConnection?: boolean; signal?: AbortSignal },
+): Promise<T> {
   // No `next: { revalidate }` - uses no-store to avoid cache explosion
-  const res = await fetchWithHmac(url);
+  const res = await fetchWithHmac(url, options);
   if (!res.ok) {
-    throw new Error(`${label}: HTTP ${res.status}`);
+    throw Object.assign(new Error(`${label}: HTTP ${res.status}`), {
+      status: res.status,
+    });
   }
   const parsed = parse(await res.json());
   if (!parsed) {
-    throw new Error(`${label}: invalid payload`);
+    throw Object.assign(new Error(`${label}: invalid payload`), { status: 502 });
   }
   return parsed;
 }
 
-export function fetchNewsStrictExternal(
+export class IncompleteNewsPageError extends Error {
+  readonly status = 502;
+
+  constructor(readonly data: PagedResponseDTO<NewsSummaryResponseDTO>) {
+    super("fetchNewsExternal: invalid payload");
+  }
+}
+
+export async function fetchNewsStrictExternal(
   params: FetchNewsParams,
+  options?: { skipConnection?: boolean; signal?: AbortSignal },
 ): Promise<PagedResponseDTO<NewsSummaryResponseDTO>> {
   const query = buildNewsQuery(params, false);
-  return fetchStrictPaged(
+  const { data, complete } = await fetchStrictPaged(
     `${getApiUrl()}/news?${query.toString()}`,
-    parsePagedNews,
+    parsePagedNewsWithCompleteness,
     "fetchNewsExternal",
+    options,
   );
+  if (!complete) throw new IncompleteNewsPageError(data);
+  return data;
 }
 
 export async function fetchNewsExternal(
@@ -51,6 +69,7 @@ export async function fetchNewsExternal(
   try {
     return await fetchNewsStrictExternal(params);
   } catch (error) {
+    if (error instanceof IncompleteNewsPageError) return error.data;
     console.error("fetchNewsExternal: failed", error);
     return emptyPagedResponse();
   }
