@@ -33,7 +33,7 @@
   .tabs { max-width: 1280px; margin: 0 auto; padding: 16px 16px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { flex: none; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg); font-size: 14px; font-weight: 500; }
-  .tab[aria-selected="true"] { background: var(--fg-strong); border-color: var(--fg-strong); color: #fff; }
+  .tab[aria-pressed="true"] { background: var(--fg-strong); border-color: var(--fg-strong); color: #fff; }
 
   .screen { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
   .screen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -85,7 +85,7 @@
   .sample { margin: 8px 0 0; font-size: 14px; color: var(--muted-fg); }
   .acts { list-style: none; margin: 0; padding: 0; }
   .act { display: grid; grid-template-columns: 56px 1fr 44px; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
-  .act[hidden], .more-day[hidden] { display: none; }
+  .act[hidden], .more-day[hidden], .daychip[hidden], .day-nav button[hidden] { display: none; }
   .act.is-past .title, .act.is-past .time { color: var(--muted-fg); }
   .time { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--fg-strong); font-variant-numeric: tabular-nums; }
   .time small { display: block; font-size: 12px; font-weight: 400; color: var(--muted-fg); }
@@ -203,8 +203,6 @@
   .more-day { display: block; margin-top: 10px; font-size: 14px; font-weight: 500; color: var(--primary); text-decoration: none; }
   .also { margin: 6px 0 0; font-size: 13px; color: var(--muted-fg); }
   .also b { color: var(--fg); font-weight: 500; }
-  .also-demo { display: block; margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px; font-size: 13px; color: var(--muted-fg); }
-  .also-demo b { color: var(--fg); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -228,11 +226,11 @@
 </header>
 
 <nav class="tabs" aria-label="Screens">
-  <button class="tab" data-screen="hub-mobile" aria-selected="true">Programme · phone</button>
-  <button class="tab" data-screen="hub-desktop" aria-selected="false">Programme · desktop</button>
-  <button class="tab" data-screen="act-mobile" aria-selected="false">Act · phone</button>
-  <button class="tab" data-screen="hub-city" aria-selected="false">Big city · phone</button>
-  <button class="tab" data-screen="model" aria-selected="false">Data model</button>
+  <button class="tab" data-screen="hub-mobile" aria-pressed="true">Programme · phone</button>
+  <button class="tab" data-screen="hub-desktop" aria-pressed="false">Programme · desktop</button>
+  <button class="tab" data-screen="act-mobile" aria-pressed="false">Act · phone</button>
+  <button class="tab" data-screen="hub-city" aria-pressed="false">Big city · phone</button>
+  <button class="tab" data-screen="model" aria-pressed="false">Data model</button>
 </nav>
 
 <main>
@@ -273,7 +271,7 @@
         <li><span><b>Filters (phase 1).</b> Time of day, from the start time. Rows hide in the browser and the URL does not change, so the page keeps one cache entry. Type filters wait for data: only 27% of festa acts have a category today, and none from council RSS feeds.</span></li>
         <li><span><b>Act row (phase 1).</b> Start time, end time, title. The repeated "Festa Major 2026:" prefix is dropped because the heading already says it. A venue appears only when the act has one. Llinars has none today. The save button is phase 3.</span></li>
         <li><span><b>Today (phase 1).</b> Past acts are dimmed, the running act is marked "En curs", and earlier days fold into one line. "En curs" needs an end time. An act that started with no end time gets "ja ha començat" and is not dimmed, because we do not know when it ends.</span></li>
-        <li><span><b>Acts that run for days (phase 1).</b> 220 acts in 2026 end on a later day. They show once, on their first day, with their range. Every day they cover gets a "També" line under the heading. Llinars has none in the main festa, so this line is from Barcelona.<span class="also-demo"><b>També:</b> Visites tranquil·les als espais de Festa Major, fins al 21 d'agost</span></span></li>
+        <li><span><b>Acts that run for days (phase 1).</b> 220 acts in 2026 end on a later day. They show once, on their first day, with their range. Every day they cover gets a "També" line under the heading. Llinars has none in the main festa. The big city screen has two.</span></li>
         <li><span><b>Past edition (phase 1).</b> When the hub shows a year that is over, the header says which year it is and links to the council's page. It does not claim that the new programme is not published.</span></li>
         <li><span><b>Whole festa as one act (phase 2).</b> Some councils publish the festa as a single event. The hub then shows one card with the dates and the official link. See the big city screen.</span></li>
         <li><span><b>Other festes of the town (phase 2).</b> Llinars has four more festa majors in 2026, with 7 acts between them. Today the title rule puts those 7 acts in the same list as the main festa, so the list runs from July to September. With editions they become cards like these. Last year's programme stays below.</span></li>
@@ -419,6 +417,7 @@
         <li><span><b>One event card (phase 2).</b> The council publishes the festa as one event. The hub says so and links to the official programme.</span></li>
         <li><span><b>Caveat (phase 2).</b> The list comes from the council's agenda and may not be complete.</span></li>
         <li><span><b>Membership (phase 2).</b> The council's agenda has 47 events from 1 to 17 May. By my reading 27 are festa acts, 19 are other events and 1 is the generic event. A person reviews the unclear ones before publishing. "Bon Dia, Dimoni!" is kept. "Festival de Jotes" and "Ballada de sardanes" on 17 May, and "La nit dels museus", are left out.</span></li>
+        <li><span><b>Acts that run for days (phase 1).</b> "CERCAVILA PETITA" runs from 9 to 13 May and "Catifa per a Sant Anastasi" from 10 to 17 May. Each shows once, on its first day, with its range, and every day it covers gets a "També" line. The catifa ends at midnight on the 17th, so the 17th has no line.</span></li>
         <li><span><b>Today (phase 1).</b> At 20:30 the Correfoc at 22:00 is next. Four acts that started with no end time show "ja ha començat".</span></li>
         <li><span><b>Today, without phase 2 (variant B).</b> One card, the date and the official link. The hub stays out of the index. The generic event page stays indexed, because it is the only page for "festes de maig badalona".</span></li>
       </ol>
@@ -563,11 +562,11 @@ const CITY_DAYS = [
     { t: "22:00", title: "CONCERT DE FESTES - ELS CATARRES" }
   ]},
   { date: "2026-05-09", label: "Dissabte, 9 de maig", chip: "ds. 9", acts: [
-    { t: "11:00", e: "13:30", title: "CERCAVILA PETITA" },
+    { t: "11:00", e: "13:30", until: "2026-05-13", title: "CERCAVILA PETITA" },
     { t: "18:00", title: "BADAGEGANTS: Va de Reis" }
   ]},
   { date: "2026-05-10", label: "Diumenge, 10 de maig", chip: "dg. 10", acts: [
-    { t: "", title: "Catifa per a Sant Anastasi" },
+    { t: "", e: "00:00", until: "2026-05-17", title: "Catifa per a Sant Anastasi" },
     { t: "18:00", title: "Ball de Festa Major per a la Gent Gran" },
     { t: "19:00", title: "NIT DE SANT ANASTASI" },
     { t: "22:00", e: "23:00", title: "Nit de Sant Anastasi - CREMADA DEL DIMONI" },
@@ -607,9 +606,21 @@ const mins = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 
 const shiftDay = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const afterMidnight = (a) => Boolean(a.t) && a.t.slice(0, 5) !== "00:00" && Number(a.t.slice(0, 2)) < 6;
 const festaDay = (a) => (afterMidnight(a) ? shiftDay(a.d, -1) : a.d);
-const sortKey = (a) => (a.t && a.t.slice(0, 5) !== "00:00" ? (mins(a.t) - 360 + 1440) % 1440 : 2000);
+const dayDiff = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+const untimed = (a) => !a.t || a.t.slice(0, 5) === "00:00";
+const MONTHS = ["de gener", "de febrer", "de març", "d'abril", "de maig", "de juny", "de juliol", "d'agost", "de setembre", "d'octubre", "de novembre", "de desembre"];
+const dayMonth = (date) => `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
+// Minutes from 06:00 of the act's festa day to the start and end of its window.
+const startAbs = (a) => (untimed(a) ? -360 : afterMidnight(a) ? 1080 + mins(a.t) : mins(a.t) - 360);
+const endAbs = (a) => {
+  if (a.until) return dayDiff(festaDay(a), a.until) * 1440 + (a.e ? mins(a.e) : 1440) - 360;
+  if (!a.e) return startAbs(a) + 1440;
+  return startAbs(a) + ((mins(a.e) - mins(a.t) + 1440) % 1440 || 1440);
+};
+const sortKey = (a) => (untimed(a) ? 2000 : startAbs(a));
 const allOf = (set) => set.days.flatMap((d) => (d.acts || []).map((a) => ({ ...a, d: d.date })));
 const actsOn = (set, date) => allOf(set).filter((a) => festaDay(a) === date).sort((x, y) => sortKey(x) - sortKey(y));
+const coversOn = (set, date) => allOf(set).filter((a) => a.until && festaDay(a) < date && endAbs(a) > dayDiff(festaDay(a), date) * 1440);
 const dayCount = (d, set) => actsOn(set, d.date).length + (d.sample ? d.count : 0);
 const totalOf = (set) => set.days.reduce((n, d) => n + dayCount(d, set), 0);
 const heart = '<svg><use href="#i-heart"/></svg>';
@@ -617,20 +628,17 @@ const heartSolid = '<svg><use href="#i-heart-solid"/></svg>';
 const countLabel = (n) => `${n} ${n === 1 ? "acte" : "actes"}`;
 
 function slot(a) {
-  if (!a.t || a.t.slice(0, 5) === "00:00") return "";
+  if (untimed(a)) return "";
   const h = Number(a.t.slice(0, 2));
   return h < 6 ? "nit" : h < 13 ? "mati" : h < 20 ? "tarda" : "vespre";
 }
 
 function state(a, date, set) {
-  if (date < set.today) return "past";
-  if (date > set.today || !a.t || a.t.slice(0, 5) === "00:00") return "";
-  const start = mins(a.t) + (afterMidnight(a) ? 1440 : 0);
-  const now = mins(set.now);
-  if (now < start) return "";
-  if (!a.e) return "started";
-  const end = mins(a.e) + (mins(a.e) <= mins(a.t) ? 1440 : 0) + (afterMidnight(a) ? 1440 : 0);
-  return now < end ? "live" : "past";
+  if (untimed(a)) return date > set.today || dayDiff(date, set.today) * 1440 < endAbs(a) ? "" : "past";
+  const now = (mins(set.now) - 360 + 1440) % 1440 + dayDiff(date, set.today) * 1440;
+  if (now < startAbs(a)) return "";
+  if (now >= endAbs(a)) return "past";
+  return a.e ? "live" : "started";
 }
 
 function actRow(a, date, current, set) {
@@ -641,6 +649,7 @@ function actRow(a, date, current, set) {
   const meta = [
     a.pre ? '<span class="tag">acte previ</span>' : "",
     afterMidnight(a) ? '<span class="tag">de matinada</span>' : "",
+    a.until ? `<span class="tag">del ${dayMonth(a.d)} al ${dayMonth(a.until)}</span>` : "",
     st === "live" ? '<span class="live"><i></i>En curs</span>' : "",
     st === "started" ? '<span class="tag">ja ha començat</span>' : "",
     current ? '<span class="live">Ets aquí</span>' : ""
@@ -657,11 +666,13 @@ function daySection(d, i, set) {
   const listed = actsOn(set, d.date);
   const n = dayCount(d, set);
   const rows = listed.map((a) => actRow(a, d.date, false, set)).join("");
-  const body = `${rows ? `<ul class="acts">${rows}</ul>` : ""}${d.sample ? `<p class="sample day-sample">${countLabel(d.count)} not included in this sample.</p>` : ""}<p class="sample notime" hidden></p>`;
+  const body = `${rows ? `<ul class="acts">${rows}</ul>` : ""}${d.sample ? `<p class="sample day-sample">${countLabel(d.count)} ${d.count === 1 ? "no inclòs" : "no inclosos"} en aquesta mostra</p>` : ""}<p class="sample notime" hidden></p>`;
+  const also = coversOn(set, d.date).map((a) => `<p class="also" data-slot="${slot(a)}" data-saved="0"><b>També:</b> ${a.title}, fins al ${dayMonth(a.until)}</p>`).join("");
   const prev = set.days[i - 1];
   const next = set.days[i + 1];
   return `<section class="day ${d.date === set.today ? "is-today" : ""}" id="${d.date}" data-day="${d.date}" data-count="${n}">
     <h3 class="day-h"><time datetime="${d.date}">${d.label}</time><span class="count">${countLabel(n)}</span></h3>
+    ${also}
     ${body}
     <div class="day-nav">
       <button ${prev ? `data-day="${prev.date}"` : "disabled"}>${prev ? `← ${prev.chip}` : "Inici"}</button>
@@ -698,9 +709,9 @@ function railMarkup(set) {
 function filtersMarkup() {
   const slots = [["mati", "Matí"], ["tarda", "Tarda"], ["vespre", "Vespre"], ["nit", "Nit"]];
   return `<div class="filters" role="group" aria-label="Filtres"><span class="n" style="align-self:center">5</span>
-    <button class="filter is-active" data-filter="all">Tots</button>
-    ${slots.map(([key, label]) => `<button class="filter" data-filter="slot:${key}">${label}</button>`).join("")}
-    <button class="filter" data-filter="saved">Els meus actes</button>
+    <button class="filter is-active" data-filter="all" aria-pressed="true">Tots</button>
+    ${slots.map(([key, label]) => `<button class="filter" data-filter="slot:${key}" aria-pressed="false">${label}</button>`).join("")}
+    <button class="filter" data-filter="saved" aria-pressed="false">Els meus actes</button>
   </div>`;
 }
 
@@ -773,7 +784,7 @@ function spy(frame) {
       ticking = false;
       const line = scroller.getBoundingClientRect().top + stickyHeight(frame) + 24;
       let current = null;
-      $$(".day", frame).forEach((d) => { if (d.getBoundingClientRect().top <= line) current = d.dataset.day; });
+      $$(".day", frame).forEach((d) => { if (d.hidden || d.closest("[hidden]")) return; if (d.getBoundingClientRect().top <= line) current = d.dataset.day; });
       if (current) {
         $$(".daychip", frame).forEach((c) => c.classList.toggle("is-active", c.dataset.day === current));
       }
@@ -786,7 +797,7 @@ function applyFilters(frame) {
   const slots = active.filter((f) => f.startsWith("slot:")).map((f) => f.slice(5));
   const saved = active.includes("saved");
   const bySlot = slots.length > 0;
-  $$(".act", frame).forEach((li) => {
+  $$(".act, .also", frame).forEach((li) => {
     const ok = (!bySlot || (li.dataset.slot !== "" && slots.includes(li.dataset.slot))) && (!saved || li.dataset.saved === "1");
     li.hidden = !ok;
   });
@@ -808,6 +819,9 @@ function applyFilters(frame) {
       note.textContent = `${countLabel(timeless)} sense hora`;
     }
   });
+  const hiddenDay = (date) => { const day = $(`.day[data-day="${date}"]`, frame); return Boolean(day && day.hidden); };
+  $$(".daychip", frame).forEach((c) => { c.hidden = hiddenDay(c.dataset.day); });
+  $$(".day-nav button[data-day]", frame).forEach((b) => { b.hidden = hiddenDay(b.dataset.day); });
 }
 
 function wireFrame(frame) {
@@ -815,7 +829,7 @@ function wireFrame(frame) {
   frame.dataset.variant = frame.closest(".screen").dataset.variant;
   frame.addEventListener("click", (ev) => {
     const chip = ev.target.closest(".daychip");
-    if (chip) { ev.preventDefault(); setDay(frame, chip.dataset.day, true); return; }
+    if (chip) { ev.preventDefault(); history.replaceState(null, "", chip.getAttribute("href")); setDay(frame, chip.dataset.day, true); return; }
     const nav = ev.target.closest(".day-nav button[data-day]");
     if (nav) { setDay(frame, nav.dataset.day, true); return; }
     const heartBtn = ev.target.closest(".heart");
@@ -837,6 +851,7 @@ function wireFrame(frame) {
         filter.classList.toggle("is-active");
         $(".filter[data-filter='all']", frame).classList.toggle("is-active", $$(".filter.is-active", frame).length === 0);
       }
+      all.forEach((b) => b.setAttribute("aria-pressed", String(b.classList.contains("is-active"))));
       applyFilters(frame);
       return;
     }
@@ -864,6 +879,7 @@ function setVariant(screen, variant) {
     $(".city-single", frame).hidden = variant !== "B";
   }
   setDay(frame, set.today, true, true);
+  applyFilters(frame);
 }
 
 function fitDesktop() {
@@ -880,7 +896,7 @@ $$("[data-frame]").forEach(wireFrame);
 fitDesktop();
 addEventListener("resize", fitDesktop);
 $$(".tab").forEach((tab) => tab.addEventListener("click", () => {
-  $$(".tab").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+  $$(".tab").forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
   $$(".screen").forEach((s) => { s.hidden = s.id !== tab.dataset.screen; });
   fitDesktop();
 }));
