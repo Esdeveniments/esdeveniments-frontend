@@ -85,6 +85,7 @@
   .sample { margin: 8px 0 0; font-size: 14px; color: var(--muted-fg); }
   .acts { list-style: none; margin: 0; padding: 0; }
   .act { display: grid; grid-template-columns: 56px 1fr 44px; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+  .act[hidden], .more-day[hidden] { display: none; }
   .act.is-past .title, .act.is-past .time { color: var(--muted-fg); }
   .time { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--fg-strong); font-variant-numeric: tabular-nums; }
   .time small { display: block; font-size: 12px; font-weight: 400; color: var(--muted-fg); }

@@ -224,7 +224,7 @@ The page can be ready. The data work is the critical path and has to start in Ja
 |---|---|---|
 | Backend, critical path | Update path, then festa tables and membership, then categories | January to March |
 | Feeds | Probe every municipality for `/rss/12` and add the ones that answer. Check that gencat carries the big towns' 2027 programmes | January to April |
-| Page | Phase 1, about 3 days | Any time before May |
+| Page | Phase 1, about 5 days | Any time before May |
 | Programme reader | Pilot on the 5 biggest towns with no programme | April |
 
 ### What this changes in the plan
@@ -339,7 +339,7 @@ No backend change. Membership stays the title match.
 2. **Festa day and long acts.** `groupByDay` groups by festa day, 06:00 to 05:59, and sorts by minutes since 06:00 with acts that have no time last. An act that runs for two or more days shows once with its range, and every day it covers gets a "També" line.
 3. **Today state** on the server with `computeTemporalStatus`. `mutePast` already dims past days. "En curs" only when the end time is known. An act that started with no end time gets "ja ha començat" and is not dimmed.
 4. **Time-of-day filter.** `data-slot` on each server-rendered row, one client leaf, CSS hides the rows that do not match. A start time of 00:00 has no slot, the way `formatEventTimeDisplay` already treats it.
-5. **Act page block as a slot.** Add a `festaBlockSlot` prop to `EventPageBody` (`types/props.ts`) and build it in `EventPageContent` in its own `Suspense`, with today's `FestaMajorHubLink` as the fallback. The read is `fetchAllEventPagesExternal({ place, term: FESTA_MAJOR_TERM, from: day, to: day }, { maxRequests: 2, timeout: 5000 })`, keyed by the act's own date, cached 1 hour with the `events` and `place:<slug>` tags. The block shows at most 5 acts, 2 before and 3 after the current one.
+5. **Act page block as a slot.** Add a `festaBlockSlot` prop to `EventPageBody` (`types/props.ts`) and build it in `EventPageContent` in its own `Suspense`, with today's `FestaMajorHubLink` as the fallback. The read covers the act's festa day and the next calendar day, then keeps the acts whose festa day is the same. It is `fetchAllEventPagesExternal({ place, term: FESTA_MAJOR_TERM, from: festaDay, to: festaDay + 1 }, { maxRequests: 2, timeout: 5000 })`, keyed by the act's festa day, cached 1 hour with the `events` and `place:<slug>` tags. The block shows at most 5 acts, 2 before and 3 after the current one.
 6. **Text** in `messages/{ca,es,en}.json`. New client text goes through `lib/i18n/client-namespaces.ts`, which `test/i18n-client-namespaces.test.ts` checks.
 7. **Report a change (about 1 day).** An "Avisa'ns si ha canviat" link on the act page, with a small form. It needs one endpoint to receive the report. The destination (email or admin queue) is an open choice.
 
@@ -396,7 +396,7 @@ Each item makes the page more useful. None blocks phase 1 or 2.
 
 | Risk | Handling |
 |---|---|
-| The act block adds a read to the most visited page | One page per place and day through `fetchAllEventPagesExternal`, cached, in a request-time slot. Today's link is the fallback. |
+| The act block adds a read to the most visited page | One read per place and festa day through `fetchAllEventPagesExternal`, cached, in a request-time slot. Today's link is the fallback. |
 | The block read lands in the cached event body | It is a slot outside `EventPageBody`, so the body stays as it is. |
 | Day ids collide | The id carries the festa key and the date. |
 | A deep link points at a day the hub does not show | The client leaf falls back to `#programa`. Phase 1 links to `#programa` anyway. |
@@ -406,7 +406,7 @@ Each item makes the page more useful. None blocks phase 1 or 2.
 | A council publishes the whole festa as one event | The hub stays out of the index and shows one card with the dates and the official link. |
 | The 2027 programmes arrive late | The hub shows the year it has and links to the council. It does not say the new programme is not published. |
 | Backfill groups a festa wrongly | Review the 63 towns by hand. Fix with a script until the admin page exists. |
-| A town has more than 50 acts on one day | Rare. The read reports `complete: false` and the block shows what it has. |
+| A festa day has more than 200 acts | Rare. A page holds 100 acts and the read makes 2 requests, so it reports `complete: false` after 200 and the block shows what it has. |
 | An act starts after midnight and lands on the next day | Phase 1, item 2 groups by festa day. 23 acts in 2026 start between 00:00 and 05:59. |
 | An act runs for several days and shows only on its first day | Phase 1, item 2 adds a "També" line under each day it covers. 220 acts in 2026 run for days. |
 | "En curs" shows for 24 h on an act with no end time | Phase 1, item 3 marks "En curs" only with a known end time and shows "ja ha començat" otherwise. 30% of acts have no end time. |
