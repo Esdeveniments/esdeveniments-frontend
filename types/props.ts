@@ -1078,6 +1078,19 @@ export interface NewsPaginationProps {
   totalPages: number;
 }
 
+interface PaginationDestination {
+  href: string;
+  label: string;
+}
+
+export interface PaginationProps {
+  label: string;
+  position?: string;
+  previous?: PaginationDestination;
+  next?: PaginationDestination;
+  showNavigationProgress?: boolean;
+}
+
 export interface NewsListProps {
   newsPromise: Promise<
     import("./api/event").PagedResponseDTO<NewsSummaryResponseDTO>
@@ -1660,4 +1673,52 @@ export interface ThumbnailProps {
   /** Names the row; its initial fills the tile when there's no image. */
   label: string;
   muted?: boolean;
+}
+
+// Estadístiques (private owner report). The server reads one page of the
+// overview or one event; the view (period, filter, page) comes from the URL.
+export interface ProfileStatsOverviewProps {
+  overview: import("types/api/profile-stats").ProfileStatsOverviewResponse;
+  view: import("types/profile-stats").ProfileStatsView;
+  /** Null when the session carries none: the link back to the profile is left out. */
+  username: string | null;
+}
+
+// Only what the detail reads: every prop is serialized into the HTML.
+export interface ProfileStatsDetailProps {
+  window: import("types/api/profile-stats").ProfileStatsWindowInfo["window"];
+  lastRefreshedAt: string;
+  event: import("types/api/profile-stats").ProfileStatsEvent;
+  view: import("types/profile-stats").ProfileStatsView;
+}
+
+export interface ProfileStatsPagerProps {
+  view: import("types/profile-stats").ProfileStatsView;
+  totalPages: number;
+}
+
+export interface ProfileStatsErrorProps {
+  /** Replaces the default retry (renew the session, then refresh the page). */
+  onRetry?: () => void;
+}
+
+export interface ProfileStatsBackLinkProps {
+  href: string;
+  label: string;
+}
+
+export interface ProfileStatsMetricsProps {
+  views: import("types/api/profile-stats").ProfileStatsMetric;
+  websiteClicks: import("types/api/profile-stats").ProfileStatsMetric;
+  favorites: number;
+  compact?: boolean;
+}
+
+export interface ProfileStatsMetricValueProps {
+  metric: import("types/api/profile-stats").ProfileStatsMetric;
+  compact: boolean;
+}
+
+export interface ProfileStatsSkeletonProps {
+  variant: "overview" | "detail";
 }

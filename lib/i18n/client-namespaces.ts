@@ -95,6 +95,7 @@ export const ROUTE_CLIENT_PATHS: Record<RouteMessagesScope, readonly string[]> =
     "Components.HybridEventsListClient",
   ],
   profile: ["Components.Profile"],
+  profileStats: ["Components.ProfileStats"],
   sponsorship: [
     "Components.ImageUploader",
     "Sponsorship.checkout",

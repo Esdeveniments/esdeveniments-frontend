@@ -20,6 +20,9 @@ export const NEWS_FRESHNESS_DAYS = 7;
 // News lists: one featured card + a full 3x3 grid per page. Fixed, so every
 // page has a single URL (`?page=N`) and one cache entry.
 export const NEWS_PAGE_SIZE = 10;
+// Owner statistics: events per page. The backend caps a page at
+// BACKEND_EVENTS_MAX_PAGE_SIZE; the contract lists this as an open question.
+export const PROFILE_STATS_PAGE_SIZE = 20;
 // Cities with news, shown as chips; all of them fit one request.
 export const NEWS_CITIES_LIMIT = 100;
 // News article event rows: excerpt length and venue label length (some

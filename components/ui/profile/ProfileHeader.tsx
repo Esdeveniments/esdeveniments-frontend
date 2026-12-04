@@ -1,4 +1,6 @@
 import ProfileOwnerActions from "@components/ui/profile/ProfileOwnerActions";
+import ProfileStatsEntry from "@components/ui/profile/ProfileStatsEntry";
+import { isProfileStatsPreviewEnabled } from "@config/profile-stats";
 import ProfileAvatar from "@components/ui/profile/ProfileAvatar";
 import VerifiedBadge from "@components/ui/profile/VerifiedBadge";
 import ShareButton from "@components/ui/common/share/ShareButton";
@@ -82,6 +84,10 @@ export default async function ProfileHeader({ profile }: ProfileHeaderProps) {
         >
           {bioText}
         </p>
+      )}
+
+      {isProfileStatsPreviewEnabled() && (
+        <ProfileStatsEntry username={profile.username} />
       )}
     </header>
   );

@@ -7,6 +7,7 @@ import {
   isAllowedVisionModel,
 } from "@lib/api/ai-gateway";
 import { normalizePosterForAi } from "@lib/api/poster-image";
+import { getAuthAccountId } from "@lib/auth/account-id";
 import {
   acquireAccountScanLease,
   chargePosterScan,
@@ -141,7 +142,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const session = await readAuthenticatedSession(request);
   const signedIn = session.kind === "ok";
   const accountId =
-    session.kind === "ok" ? (session.user.logtoId ?? session.user.id) : null;
+    session.kind === "ok" ? getAuthAccountId(session.user) : null;
 
   const finalize = (payload: PosterExtractionStatusResponse) => {
     const response = NextResponse.json(payload, { status: 200, headers: NO_STORE });
@@ -200,7 +201,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     return response;
   }
 
-  const accountId = session.user.logtoId ?? session.user.id;
+  const accountId = getAuthAccountId(session.user);
   const attachRefreshedCookies = (response: NextResponse) => {
     if (session.refreshedTokens) {
       setTokenCookies(response, session.refreshedTokens);

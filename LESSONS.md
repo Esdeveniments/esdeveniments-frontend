@@ -306,12 +306,13 @@ assumed `router.push()` / `router.refresh()` after a successful `PATCH
 only re-runs Server Component data fetching, and `AuthProvider` sits above
 the navigating route segment so it never remounts. Without an explicit
 resync, the `/publica` profile-completion gate would re-check a stale
-`false` even after a successful save. Fix: `AuthProvider` now exposes
-`refetchUser(): Promise<void>` (extracted the mount-time fetch into a
-reusable `load()` so both paths share the retry/abort logic) — any client
-mutation that changes session-derived fields (profile PATCH, avatar
-upload/remove) must call it explicitly. `router.refresh()` alone is not
-enough for anything read from `useAuth()`.
+`false` even after a successful save. Client mutations that change
+session-derived fields (profile PATCH, avatar upload/remove) must call
+`refetchUser()`. It shares the mount-time retry and timeout and returns the
+user, `null` when signed out, or `"unverified"` when the check could not finish
+(Logto 503, network failure, timeout). `"unverified"` keeps the stored user, so
+a blip does not sign the whole app out. `router.refresh()` alone leaves
+`useAuth()` stale.
 
 ## The profile events endpoint takes `period=active|past`, not `status=upcoming|past`
 
@@ -1379,3 +1380,60 @@ must stay at or below `BACKEND_EVENTS_MAX_PAGE_SIZE` (`100`). When raising or
 lowering `SITEMAP_EVENTS_PER_CHUNK`, `EVENT_CHUNKS_MAX` in
 `lib/seo/sitemap-chunks.ts` derives from `Math.ceil(10_000 / SITEMAP_EVENTS_PER_CHUNK)`
 so the 10,000-event sitemap cap stays constant.
+
+## A private page the router cache restores can show the wrong account's data
+
+`staleTimes.dynamic` keeps a visited page for 5 minutes, and `AuthProvider`
+hydrates the session once. After a logout or an account switch in another tab,
+Back restored the owner's report from the router cache with no request, and
+`useAuth()` still said "signed in as the old user". Next also keeps the
+previous page mounted and hidden, so Back shows the same instance again and a
+mount-only check never runs. The server token check never runs either.
+
+The server passes the report owner's identity from `getAuthAccountId`, which
+uses the Logto ID when present. `ProfileStatsSessionGuard` hides the report on
+`visibilitychange` to hidden and on `pagehide`, before the browser can snapshot
+it. On a route restore, foreground return, or persisted `pageshow`, it checks
+the session again before revealing the report. The response and the current
+auth store must both match the server-passed owner. `invisible` preserves the
+layout while the check runs.
+
+The server side keys off the cookies, as `resolveSession` (GET /api/auth/me)
+does. No id_token and no refresh token is signed out: the sign-in gate. With
+either cookie, a user `getCurrentUser()` can't verify right now gets the retry
+state, not the gate. That covers an expired id_token the refresh token would
+restore, a Logto outage, and an expired id_token with no refresh token (where
+`resolveSession` says signed out, but only `/api/auth/me` can clear the
+cookies). The retry button calls `refetchUser()` first, because only that
+request renews or clears the cookies, then `router.refresh()`. Gating on
+`getCurrentUser()` alone showed the sign-in gate to signed-in owners.
+
+Do not take the owner from the auth store. A first version read it at re-show
+time, and review found the hole: another stats page's check moves the store to
+the new account, so the next return compared B with B and showed A's hidden
+report to B. A fresh render for B meeting a stale store holding A also showed
+the gate to a correctly signed-in B. Any future owner-only page that renders
+personal data needs the same guard and the same server-passed owner.
+`test/profile-stats-views.test.tsx` covers a restore, an ended session, a
+different account, two successive returns after a switch, and a fresh render
+against a stale store.
+
+Overlapping `/api/auth/me` answers need a fence too: a slow older answer,
+whether from the first load or from a refetch, must not put the previous
+account back after a newer one landed. `AuthProvider` keeps one request slot.
+A new request aborts the previous one, only the newest response writes the
+store, and a superseded caller waits for that newest response.
+`test/auth-provider-refetch.test.tsx` covers both request orders and the unverified result. The report guard shows Retry, not the sign-in prompt, for an unverified check. Code that
+fires several refetches relies on this, not on its own ordering.
+
+## Gate an unfinished route in its layout, with a build-time flag
+
+`/perfil/me/estadistiques` has no backend, so `app/[locale]/perfil/me/estadistiques/layout.tsx`
+calls `notFound()` unless `NEXT_PUBLIC_PROFILE_STATS_PREVIEW=1` was set at build
+time. The layout runs synchronously, before any `Suspense` or `await`, so the
+prerendered response is a real 404 (`curl -w '%{http_code}'` on a flag-off
+`yarn build` + `yarn start`), unlike a page-level `notFound()` inside a boundary
+(see "A page can't set its own 404"). One gate covers every page below it,
+including ones added later. Verify the status on a build without the flag: a
+flag-on build proves nothing about production. A local `yarn build` with
+`SENTRY_AUTH_TOKEN` set also uploads source maps, so blank it.
