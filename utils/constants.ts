@@ -78,6 +78,7 @@ export const COMMUNITY_STRIP_LIST_AFTER_INDEX = 6;
  * crawler waits; after the budget the sitemap lists only the calendar.
  */
 export const FESTA_SITEMAP_READ_BUDGET_MS = 8000;
+export const NEWS_FEED_READ_BUDGET_MS = 8000;
 
 // Year range for sitemap/archive pages validation
 export const MIN_VALID_YEAR = 2000;

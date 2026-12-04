@@ -3,7 +3,10 @@ import { siteUrl } from "@config/index";
 import { Feed } from "feed";
 import { readNewsList } from "@lib/api/news";
 import { feedResponse, serviceUnavailableResponse } from "@utils/feed-response";
-import { NEWS_RETRY_AFTER_SECONDS } from "@utils/constants";
+import {
+  NEWS_FEED_READ_BUDGET_MS,
+  NEWS_RETRY_AFTER_SECONDS,
+} from "@utils/constants";
 import { getLocaleSafely, toLocalizedUrl } from "@utils/i18n-seo";
 import { localeToHrefLang } from "types/i18n";
 
@@ -27,7 +30,12 @@ export async function GET() {
     },
   });
 
-  const res = await readNewsList({ page: 0, size: 50 });
+  const res = await readNewsList(
+    { page: 0, size: 50 },
+    {
+      budgetMs: NEWS_FEED_READ_BUDGET_MS,
+    },
+  );
   if (res.kind === "unavailable")
     return serviceUnavailableResponse({
       retryAfterSeconds: NEWS_RETRY_AFTER_SECONDS,

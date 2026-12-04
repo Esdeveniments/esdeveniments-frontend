@@ -1,7 +1,10 @@
 import { siteUrl } from "@config/index";
 import { readNewsList } from "@lib/api/news";
 import { feedResponse, serviceUnavailableResponse } from "@utils/feed-response";
-import { NEWS_RETRY_AFTER_SECONDS } from "@utils/constants";
+import {
+  NEWS_FEED_READ_BUDGET_MS,
+  NEWS_RETRY_AFTER_SECONDS,
+} from "@utils/constants";
 import { buildSitemap } from "@utils/sitemap";
 import { resolveNewsItemPlace } from "@utils/news-helpers";
 import type { SitemapField } from "types/sitemap";
@@ -12,7 +15,12 @@ const ARTICLE_LIMIT = 100;
 const XML_CONTENT_TYPE = "application/xml; charset=utf-8";
 
 export async function GET() {
-  const res = await readNewsList({ page: 0, size: ARTICLE_LIMIT });
+  const res = await readNewsList(
+    { page: 0, size: ARTICLE_LIMIT },
+    {
+      budgetMs: NEWS_FEED_READ_BUDGET_MS,
+    },
+  );
   if (res.kind === "unavailable")
     return serviceUnavailableResponse({
       retryAfterSeconds: NEWS_RETRY_AFTER_SECONDS,

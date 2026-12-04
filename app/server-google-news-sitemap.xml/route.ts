@@ -1,7 +1,10 @@
 import { siteUrl } from "@config/index";
 import { readNewsList, fetchNewsBySlug } from "@lib/api/news";
 import { feedResponse, serviceUnavailableResponse } from "@utils/feed-response";
-import { NEWS_RETRY_AFTER_SECONDS } from "@utils/constants";
+import {
+  NEWS_FEED_READ_BUDGET_MS,
+  NEWS_RETRY_AFTER_SECONDS,
+} from "@utils/constants";
 import { resolveNewsItemPlace } from "@utils/news-helpers";
 import {
   SUPPORTED_LOCALES,
@@ -72,7 +75,12 @@ export async function GET() {
   // old can't be recent and is skipped without a detail fetch. endDate is a
   // date, parsed as its first moment, so allow one more day.
   const DETAIL_CONCURRENCY = 5;
-  const res = await readNewsList({ page: 0, size: 100 });
+  const res = await readNewsList(
+    { page: 0, size: 100 },
+    {
+      budgetMs: NEWS_FEED_READ_BUDGET_MS,
+    },
+  );
   if (res.kind === "unavailable")
     return serviceUnavailableResponse({
       retryAfterSeconds: NEWS_RETRY_AFTER_SECONDS,

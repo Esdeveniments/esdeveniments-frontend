@@ -17,7 +17,7 @@ const THREE_SEGMENT_LISTING_RE =
 
 // The route sets its own Cache-Control, so an outage 503 is not rewritten to a
 // public s-maxage.
-const ROUTE_OWNED_CACHE_RE = /\/rss\.xml$/;
+const ROUTE_OWNED_CACHE_RE = /^\/noticies(?:\/[^/]+)?\/rss\.xml$/;
 
 const PROMOTE_PATH_RE = /\/promote(\/|$)/;
 const FAVORITES_PATH_RE = /^\/preferits(\/|$)/;

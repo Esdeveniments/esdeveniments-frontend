@@ -80,18 +80,27 @@ function withNewsCacheKeys(
 
 function loadNewsList(key: string, params: FetchNewsParams) {
   return newsListCache.cache(key, async () => {
-    const data = await fetchNewsStrictExternal(params, {
-      skipConnection: true,
-      // fetchWithHmac's own timeout ends at the response headers.
-      signal: AbortSignal.timeout(NEWS_LIST_BODY_TIMEOUT_MS),
-    });
-    return withNewsCacheKeys(data);
+    try {
+      const data = await fetchNewsStrictExternal(params, {
+        skipConnection: true,
+        // fetchWithHmac's own timeout ends at the response headers.
+        signal: AbortSignal.timeout(NEWS_LIST_BODY_TIMEOUT_MS),
+      });
+      return withNewsCacheKeys(data);
+    } catch (error) {
+      if (error instanceof IncompleteNewsPageError) {
+        await newsListPartial.cache(key, async () =>
+          withNewsCacheKeys(error.data),
+        );
+      }
+      throw error;
+    }
   });
 }
 
 export async function readNewsList(
   params: FetchNewsParams,
-  options: { skipConnection?: boolean } = {},
+  options: { skipConnection?: boolean; budgetMs?: number } = {},
 ): Promise<NewsListResult> {
   if (!options.skipConnection) await connection();
   const normalized = normalizeNewsListParams(params);
@@ -107,17 +116,12 @@ export async function readNewsList(
         new Promise<never>((_, reject) => {
           timer = setTimeout(
             () => reject(new Error("News list exceeded its read budget")),
-            NEWS_LIST_READ_BUDGET_MS,
+            options.budgetMs ?? NEWS_LIST_READ_BUDGET_MS,
           );
         }),
       ]);
       return { kind: "fresh", data };
     } catch (error) {
-      if (error instanceof IncompleteNewsPageError) {
-        await newsListPartial.cache(key, async () =>
-          withNewsCacheKeys(error.data),
-        );
-      }
       await newsListFailures.cache(key, async () => {
         console.error("Error fetching news:", error);
         return true;
