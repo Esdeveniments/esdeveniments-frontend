@@ -154,6 +154,53 @@ describe("createKeyedCache", () => {
   });
 });
 
+describe("createKeyedCache get()", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+  });
+
+  it("returns undefined on a miss and the stored value on a hit", async () => {
+    const { cache, get } = createKeyedCache<string>(5000);
+    expect(get("a")).toBeUndefined();
+
+    await cache("a", async () => "data");
+
+    expect(get("a")).toBe("data");
+    expect(get("b")).toBeUndefined();
+  });
+
+  it("expires at the default TTL", async () => {
+    const { cache, get } = createKeyedCache<string>(5000);
+    await cache("a", async () => "data");
+
+    vi.advanceTimersByTime(4999);
+    expect(get("a")).toBe("data");
+    vi.advanceTimersByTime(2);
+    expect(get("a")).toBeUndefined();
+  });
+
+  it("honors a longer maxAgeMs past the TTL and a shorter one inside it", async () => {
+    const { cache, get } = createKeyedCache<string>(5000);
+    await cache("a", async () => "data");
+
+    vi.advanceTimersByTime(6000);
+    expect(get("a")).toBeUndefined();
+    expect(get("a", 10_000)).toBe("data");
+    expect(get("a", 5000)).toBeUndefined();
+  });
+
+  it("does not see a key after delete() or clear()", async () => {
+    const { cache, get, delete: deleteKey, clear } = createKeyedCache<string>(5000);
+    await cache("a", async () => "data");
+    await cache("b", async () => "data");
+
+    deleteKey("a");
+    expect(get("a")).toBeUndefined();
+    clear();
+    expect(get("b")).toBeUndefined();
+  });
+});
+
 describe("storeEmpty option", () => {
   it("caches null and [] by default", async () => {
     const list = createCache<string[]>(5000);

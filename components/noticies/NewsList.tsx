@@ -10,9 +10,10 @@ import NewsCardGrid from "@components/noticies/NewsCardGrid";
 import PressableAnchor from "@components/ui/primitives/PressableAnchor";
 import NewsCitiesSection from "@components/noticies/NewsCitiesSection";
 import NewsPagination from "@components/noticies/NewsPagination";
-import { getLocaleSafely, toLocalizedUrl } from "@utils/i18n-seo";
-import { resolveNewsItemPlace } from "@utils/news-helpers";
+import { getLocaleSafely, toLocalizedUrl, withLocalePath } from "@utils/i18n-seo";
+import { buildNewsPageHref, resolveNewsItemPlace } from "@utils/news-helpers";
 import { formatPlacePreposition } from "@utils/string-helpers";
+import { NO_VIGNETTE_LINK_ATTRS } from "@utils/constants";
 
 export default async function NewsList({
   newsPromise,
@@ -27,12 +28,25 @@ export default async function NewsList({
   // tree (no JSON-LD, empty state) than a full one.
   await connection();
 
-  const [locale, response, citiesResponse] = await Promise.all([
-    getLocaleSafely(),
-    newsPromise,
-    citiesPromise,
-  ]);
+  const [locale, response] = await Promise.all([getLocaleSafely(), newsPromise]);
   const t = await getTranslations({ locale, namespace: "Components.NewsList" });
+  if (response.kind === "unavailable") {
+    return (
+      <div className="flex-center-col gap-element-gap py-section-y text-center">
+        <h2 className="heading-3 text-foreground-strong">{t("unavailableTitle")}</h2>
+        <p className="body-normal">{t("unavailableBody")}</p>
+        <a
+          href={withLocalePath(buildNewsPageHref(basePath, page), locale)}
+          className="btn-primary"
+          {...NO_VIGNETTE_LINK_ATTRS}
+        >
+          {t("retry")}
+        </a>
+      </div>
+    );
+  }
+
+  const citiesResponse = await citiesPromise;
   const cities = Array.isArray(citiesResponse.content) ? citiesResponse.content : [];
   const fallbackPlace = place ?? "catalunya";
   // The article's own city/region is its canonical place; any other place
@@ -41,7 +55,7 @@ export default async function NewsList({
     resolveNewsItemPlace(item, fallbackPlace, placeLabel);
   const placePhrase = (relation: PlaceRelation) =>
     formatPlacePreposition(placeLabel, placeType, locale, false, relation);
-  const items = response.content;
+  const items = response.data.content;
   const [featured, ...rest] = items;
 
   const chips = <NewsCitiesSection cities={cities} currentPlace={place} />;
@@ -121,7 +135,7 @@ export default async function NewsList({
             headingLevel="h2"
           />
         )}
-        <NewsPagination basePath={basePath} page={page} totalPages={response.totalPages} />
+        <NewsPagination basePath={basePath} page={page} totalPages={response.data.totalPages} />
       </div>
     </>
   );

@@ -1,5 +1,6 @@
 import type {
   EventSummaryResponseDTO,
+  PagedResponseDTO,
   RegionSummaryResponseDTO,
   ProvinceSummaryResponseDTO,
 } from "./event";
@@ -45,3 +46,7 @@ export interface FetchNewsParams {
   size?: number;
   place?: string;
 }
+
+export type NewsListResult =
+  | { kind: "fresh" | "stale"; data: PagedResponseDTO<NewsSummaryResponseDTO> }
+  | { kind: "unavailable" };

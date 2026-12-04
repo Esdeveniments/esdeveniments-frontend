@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PROXY_LIST_TTL_MS } from "@lib/api/proxy-list";
 import { PROFILE_EXISTS_TTL_MS } from "@lib/api/profiles-proxy";
+import { NEWS_PAGE_SNAPSHOT_HEADER } from "@lib/api/news-page";
 import { gateApiRequest } from "@utils/api-gate";
 import { stripLocalePrefix } from "@utils/i18n-routing";
 import { handleCanonicalRedirects } from "@utils/middleware-redirects";
@@ -16,7 +17,11 @@ import {
   persistLocaleCookie,
 } from "@utils/proxy-locale";
 import { getLoginEntryRedirect } from "@utils/proxy-login";
-import { getNewsPaginationRedirect } from "@utils/proxy-news";
+import {
+  getNewsPaginationRedirect,
+  NEWS_RETRY_AFTER_SECONDS,
+  prepareNewsDocument,
+} from "@utils/proxy-news";
 import { applyPageHeaders } from "@utils/proxy-page-headers";
 import {
   getProfileCaseRedirect,
@@ -143,8 +148,13 @@ export default async function proxy(request: NextRequest) {
 
   const locale = localeFromPath ?? DEFAULT_LOCALE;
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete(NEWS_PAGE_SNAPSHOT_HEADER);
   requestHeaders.set("x-pathname", pathname);
   requestHeaders.set("x-next-intl-locale", locale);
+  const news =
+    placeCheck?.kind === "missing"
+      ? null
+      : await prepareNewsDocument(request, pathnameWithoutLocale, requestHeaders);
   const init = { request: { headers: requestHeaders } };
 
   // Pages live under app/[locale]/. Prefixed paths (/es/foo) already match;
@@ -157,11 +167,15 @@ export default async function proxy(request: NextRequest) {
   } else if (!localeFromPath) {
     url.pathname = `/${DEFAULT_LOCALE}${pathname === "/" ? "" : pathname}`;
   }
-  const isEventOutage = isEventOutageRequest(request, pathnameWithoutLocale);
+  const retryAfter = isEventOutageRequest(request, pathnameWithoutLocale)
+    ? EVENT_OUTAGE_WINDOW_MS / 1000
+    : news?.unavailable
+      ? NEWS_RETRY_AFTER_SECONDS
+      : null;
   const response =
     placeCheck?.kind === "missing" || isMissingProfile
       ? NextResponse.rewrite(url, { ...init, status: 404 })
-      : isEventOutage
+      : retryAfter !== null
         ? NextResponse.rewrite(url, { ...init, status: 503 })
         : localeFromPath
           ? NextResponse.next(init)
@@ -180,7 +194,13 @@ export default async function proxy(request: NextRequest) {
   }
 
   applyCsp(response);
-  applyPageHeaders(request, response, pathnameWithoutLocale, locale);
+  applyPageHeaders(
+    request,
+    response,
+    pathnameWithoutLocale,
+    locale,
+    retryAfter !== null || news?.cacheable === false,
+  );
   // A username can be claimed at any time and nothing purges its 404, so the
   // CDN keeps it no longer than Proxy's own lookup cache.
   if (
@@ -192,13 +212,8 @@ export default async function proxy(request: NextRequest) {
       `public, max-age=0, s-maxage=${PROFILE_EXISTS_TTL_MS / 1000}`,
     );
   }
-  if (isEventOutage) {
-    response.headers.set("Cache-Control", "private, no-store");
-    response.headers.delete("Cache-Tag");
-    response.headers.set(
-      "Retry-After",
-      String(EVENT_OUTAGE_WINDOW_MS / 1000),
-    );
+  if (retryAfter !== null) {
+    response.headers.set("Retry-After", String(retryAfter));
   }
   return response;
 }

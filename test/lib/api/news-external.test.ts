@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as fetchWrapper from "@lib/api/fetch-wrapper";
-import { fetchNewsBySlugExternal, fetchNewsExternal } from "@lib/api/news-external";
+import {
+  fetchNewsBySlugExternal,
+  fetchNewsExternal,
+  fetchNewsStrictExternal,
+} from "@lib/api/news-external";
 
 vi.mock("@lib/api/fetch-wrapper", () => ({
   fetchWithHmac: vi.fn(),
@@ -110,4 +114,24 @@ describe("fetchNewsExternal", () => {
     expect(result.content).toEqual([]);
     expect(result.last).toBe(true);
   });
+});
+
+describe("fetchNewsStrictExternal", () => {
+  it.each([[{ id: "broken" }], [{ ...detail, slug: "valid" }, { id: "broken" }]])(
+    "rejects a page with invalid rows",
+    async (...content) => {
+      mockFetchWithHmac.mockResolvedValue(
+        jsonResponse({
+          content,
+          currentPage: 0,
+          pageSize: 10,
+          totalElements: content.length,
+          totalPages: 1,
+          last: true,
+        }),
+      );
+
+      await expect(fetchNewsStrictExternal({})).rejects.toThrow("invalid payload");
+    },
+  );
 });

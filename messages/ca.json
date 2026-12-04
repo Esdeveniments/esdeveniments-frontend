@@ -718,6 +718,9 @@
       "viewAll": "Veure totes"
     },
     "NewsList": {
+      "unavailableTitle": "No podem carregar les notícies",
+      "unavailableBody": "Torna-ho a provar d'aquí a una estona.",
+      "retry": "Torna-ho a provar",
       "emptyTitle": "No hem trobat notícies recents",
       "emptyBody": "Encara no tenim novetats {placeIn}, però continuem afegint-ne cada setmana. Mentrestant, pots explorar les últimes notícies d'altres zones.",
       "viewAll": "Veure totes les notícies",

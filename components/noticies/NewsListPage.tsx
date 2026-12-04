@@ -3,7 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
 import type { NewsListPageProps } from "types/props";
 import type { AppLocale } from "types/i18n";
-import { fetchNews, fetchNewsCities } from "@lib/api/news";
+import { fetchNewsCities } from "@lib/api/news";
+import { readNewsPage } from "@lib/api/news-page";
 import {
   generateBreadcrumbList,
   generateWebPageSchema,
@@ -15,7 +16,7 @@ import NewsList from "@components/noticies/NewsList";
 import NewsListSkeleton from "@components/noticies/NewsListSkeleton";
 import { toLocalizedUrl } from "@utils/i18n-seo";
 import { getNewsBasePath } from "@utils/news-helpers";
-import { NEWS_CITIES_LIMIT, NEWS_PAGE_SIZE } from "@utils/constants";
+import { NEWS_CITIES_LIMIT } from "@utils/constants";
 
 // Shared shell of /noticies and /noticies/[place]; the heading matches the
 // event listings (HybridEventsList).
@@ -31,7 +32,7 @@ export default async function NewsListPage({
   const locale = (await rootLocale()) as AppLocale;
   const t = await getTranslations({ locale, namespace: "App.News" });
   const basePath = getNewsBasePath(place);
-  const newsPromise = fetchNews({ page: page - 1, size: NEWS_PAGE_SIZE, place });
+  const newsPromise = readNewsPage(page, place);
   const citiesPromise = fetchNewsCities({ page: 0, size: NEWS_CITIES_LIMIT });
 
   const crumbs = [
