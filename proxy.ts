@@ -167,11 +167,15 @@ export default async function proxy(request: NextRequest) {
   } else if (!localeFromPath) {
     url.pathname = `/${DEFAULT_LOCALE}${pathname === "/" ? "" : pathname}`;
   }
-  const isEventOutage = isEventOutageRequest(request, pathnameWithoutLocale);
+  const retryAfter = isEventOutageRequest(request, pathnameWithoutLocale)
+    ? EVENT_OUTAGE_WINDOW_MS / 1000
+    : news?.unavailable
+      ? NEWS_RETRY_AFTER_SECONDS
+      : null;
   const response =
     placeCheck?.kind === "missing" || isMissingProfile
       ? NextResponse.rewrite(url, { ...init, status: 404 })
-      : isEventOutage || news?.unavailable
+      : retryAfter !== null
         ? NextResponse.rewrite(url, { ...init, status: 503 })
         : localeFromPath
           ? NextResponse.next(init)
@@ -195,7 +199,7 @@ export default async function proxy(request: NextRequest) {
     response,
     pathnameWithoutLocale,
     locale,
-    isEventOutage || news?.cacheable === false,
+    retryAfter !== null || news?.cacheable === false,
   );
   // A username can be claimed at any time and nothing purges its 404, so the
   // CDN keeps it no longer than Proxy's own lookup cache.
@@ -208,13 +212,8 @@ export default async function proxy(request: NextRequest) {
       `public, max-age=0, s-maxage=${PROFILE_EXISTS_TTL_MS / 1000}`,
     );
   }
-  if (isEventOutage || news?.unavailable) {
-    response.headers.set(
-      "Retry-After",
-      String(
-        isEventOutage ? EVENT_OUTAGE_WINDOW_MS / 1000 : NEWS_RETRY_AFTER_SECONDS,
-      ),
-    );
+  if (retryAfter !== null) {
+    response.headers.set("Retry-After", String(retryAfter));
   }
   return response;
 }
