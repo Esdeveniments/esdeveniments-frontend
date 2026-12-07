@@ -1,0 +1,266 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { siteUrl } from "@config/index";
+import { fetchWithHmac } from "@lib/api/fetch-wrapper";
+import { clearMcpEventsCache, getEventForMcp, searchEvents } from "@lib/mcp/events";
+import { McpToolError } from "@lib/mcp/tool-result";
+import type { McpSearchArgs } from "types/mcp";
+
+vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
+
+const UNAVAILABLE = "The events service is temporarily unavailable. Try again in a moment.";
+
+const city = {
+  id: 1,
+  name: "Cardedeu",
+  slug: "cardedeu",
+  latitude: 41.6,
+  longitude: 2.4,
+  postalCode: "08440",
+  enabled: true,
+};
+const region = { id: 2, name: "Vallès Oriental", slug: "valles-oriental" };
+const province = { id: 3, name: "Barcelona", slug: "barcelona" };
+
+function summary(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "e1",
+    hash: "h1",
+    slug: "e1",
+    title: "Concert",
+    isPromoted: false,
+    url: "https://example.com",
+    description: "Una descripció",
+    imageUrl: null,
+    startDate: "2026-12-11",
+    startTime: "10:00",
+    endDate: null,
+    endTime: null,
+    location: "Sala",
+    visits: 0,
+    origin: "MANUAL",
+    categories: [],
+    ...overrides,
+  };
+}
+
+function respondWith(content: unknown[], totalElements: number, last = true) {
+  vi.mocked(fetchWithHmac).mockImplementation(
+    async () =>
+      Response.json({
+        content,
+        currentPage: 0,
+        pageSize: 100,
+        totalElements,
+        totalPages: Math.max(1, Math.ceil(totalElements / 100)),
+        last,
+      }),
+  );
+}
+
+function respondWithDetail(overrides: Record<string, unknown>) {
+  vi.mocked(fetchWithHmac).mockResolvedValue(
+    Response.json(summary({ city, region, province, ...overrides })),
+  );
+}
+
+function args(overrides: Partial<McpSearchArgs>): McpSearchArgs {
+  return { page: 0, size: 8, ...overrides };
+}
+
+beforeEach(() => {
+  vi.mocked(fetchWithHmac).mockReset();
+  clearMcpEventsCache();
+});
+
+describe("searchEvents", () => {
+  it("reads a dated search as day windows and sorts by date and time", async () => {
+    respondWith(
+      [
+        summary({ id: "e2", slug: "e2", startDate: "2026-12-12", startTime: "19:00" }),
+        summary({ id: "e1", slug: "e1", startDate: "2026-12-11", startTime: "10:00" }),
+      ],
+      2,
+    );
+
+    const result = await searchEvents(
+      args({ place: "cardedeu", from: "2026-12-11", to: "2026-12-13" }),
+    );
+
+    expect(result.events.map((event) => event.startDate)).toEqual([
+      "2026-12-11",
+      "2026-12-12",
+    ]);
+    expect(result.complete).toBe(true);
+    expect(result.range).toEqual({ from: "2026-12-11", to: "2026-12-13" });
+    expect(result.total).toBe(2);
+  });
+
+  it("slices a dated search by page and size", async () => {
+    respondWith(
+      [
+        summary({ id: "e1", slug: "e1", startDate: "2026-12-11" }),
+        summary({ id: "e2", slug: "e2", startDate: "2026-12-12" }),
+        summary({ id: "e3", slug: "e3", startDate: "2026-12-13" }),
+      ],
+      3,
+    );
+
+    const result = await searchEvents(
+      args({ place: "girona", from: "2026-12-11", to: "2026-12-13", page: 1, size: 2 }),
+    );
+
+    expect(result.events.map((event) => event.slug)).toEqual(["e3"]);
+    expect(result.hasMore).toBe(false);
+    expect(result.total).toBe(3);
+  });
+
+  it("reports a partial result when the request budget runs out", async () => {
+    respondWith(
+      [
+        summary({ id: "e1", slug: "e1", startDate: "2026-12-11" }),
+        summary({ id: "e2", slug: "e2", startDate: "2026-12-12" }),
+      ],
+      500,
+    );
+
+    const result = await searchEvents(
+      args({ place: "tarragona", from: "2026-12-11", to: "2026-12-12" }),
+    );
+
+    expect(result.complete).toBe(false);
+  });
+
+  it("caps a dated result at 1000 events and marks it partial", async () => {
+    respondWith(
+      Array.from({ length: 1001 }, (_, index) =>
+        summary({ id: `e${index}`, slug: `e${index}` }),
+      ),
+      1001,
+    );
+
+    const result = await searchEvents(
+      args({ place: "lleida", from: "2026-12-11", to: "2026-12-11", size: 1000 }),
+    );
+
+    expect(result.events).toHaveLength(1000);
+    expect(result.complete).toBe(false);
+  });
+
+  it("reads an undated search with plain paging", async () => {
+    respondWith([summary()], 10, false);
+
+    const result = await searchEvents(args({ place: "barcelona" }));
+
+    expect(result.hasMore).toBe(true);
+    expect(result.total).toBe(10);
+    expect(result.range).toBeNull();
+    expect(fetchWithHmac).toHaveBeenCalledTimes(1);
+    const url = String(vi.mocked(fetchWithHmac).mock.calls[0][0]);
+    expect(url).toContain("size=8");
+    expect(url).not.toContain("from=");
+  });
+
+  it("maps a sparse event to empty values, not nulls in text", async () => {
+    respondWith(
+      [
+        summary({
+          startTime: null,
+          endDate: null,
+          imageUrl: null,
+          location: "",
+          description: "",
+          categories: [],
+        }),
+      ],
+      1,
+    );
+
+    const result = await searchEvents(args({ place: "vic" }));
+    const [event] = result.events;
+
+    expect(event.startTime).toBeNull();
+    expect(event.endDate).toBeNull();
+    expect(event.city).toBeNull();
+    expect(event.categories).toEqual([]);
+    expect(event.image).toBeNull();
+    expect(event.place).toBe("");
+    expect(event.excerpt).toBe("");
+  });
+
+  it("builds an absolute image proxy URL at 480 px", async () => {
+    respondWith([summary({ imageUrl: "https://example.com/poster.jpg" })], 1);
+
+    const result = await searchEvents(args({ place: "reus" }));
+    const image = result.events[0].image ?? "";
+
+    expect(image.startsWith(`${siteUrl}/api/image-proxy?`)).toBe(true);
+    expect(image).toContain("w=480");
+    expect(image).toContain("format=webp");
+  });
+
+  it("throws a tool error when the backend fails", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(new Response("boom", { status: 500 }));
+
+    const failure = searchEvents(
+      args({ place: "olot", from: "2026-12-11", to: "2026-12-12" }),
+    );
+
+    await expect(failure).rejects.toBeInstanceOf(McpToolError);
+    await expect(failure).rejects.toThrow(UNAVAILABLE);
+  });
+
+  it("reads a dated search once for two pages", async () => {
+    respondWith([summary()], 1);
+    const query = { place: "sabadell", from: "2026-12-11", to: "2026-12-12" };
+
+    await searchEvents(args(query));
+    const afterFirstPage = vi.mocked(fetchWithHmac).mock.calls.length;
+    await searchEvents(args({ ...query, page: 1 }));
+    const afterSecondPage = vi.mocked(fetchWithHmac).mock.calls.length;
+
+    expect(afterSecondPage).toBe(afterFirstPage);
+  });
+});
+
+describe("getEventForMcp", () => {
+  it("returns the price and venue coordinates on the detail", async () => {
+    respondWithDetail({
+      price: "10 €",
+      locationPrecision: "VENUE",
+      latitude: 41.6,
+      longitude: 2.4,
+    });
+
+    const event = await getEventForMcp("e1");
+
+    expect(event?.price).toBe("10 €");
+    expect(event?.coordinates).toEqual({ lat: 41.6, lon: 2.4 });
+  });
+
+  it("leaves coordinates out when the location is only the town", async () => {
+    respondWithDetail({
+      locationPrecision: "CITY",
+      latitude: 41.6,
+      longitude: 2.4,
+    });
+
+    const event = await getEventForMcp("e2");
+
+    expect(event?.coordinates).toBeNull();
+  });
+
+  it("returns null for an unknown slug", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(new Response(null, { status: 404 }));
+
+    await expect(getEventForMcp("no-such-event")).resolves.toBeNull();
+  });
+
+  it("throws a tool error when the detail read fails", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(new Response("boom", { status: 500 }));
+
+    const failure = getEventForMcp("e3");
+
+    await expect(failure).rejects.toBeInstanceOf(McpToolError);
+    await expect(failure).rejects.toThrow(UNAVAILABLE);
+  });
+});

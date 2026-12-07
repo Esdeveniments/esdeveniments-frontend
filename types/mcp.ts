@@ -38,3 +38,38 @@ export interface McpSearchArgs {
 }
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
+
+export interface McpEventSummary {
+  id: string;
+  slug: string;
+  title: string;
+  url: string;
+  startDate: string;
+  startTime: string | null;
+  endDate: string | null;
+  endTime: string | null;
+  place: string;
+  city: string | null;
+  region: string | null;
+  categories: string[];
+  excerpt: string;
+  image: string | null;
+  promoted: boolean;
+}
+
+export interface McpEventDetail extends McpEventSummary {
+  description: string;
+  price: string | null;
+  coordinates: { lat: number; lon: number } | null;
+}
+
+export interface McpSearchResult {
+  today: string;
+  range: { from: string; to: string } | null;
+  total: number;
+  complete: boolean;
+  page: number;
+  size: number;
+  hasMore: boolean;
+  events: McpEventSummary[];
+}
