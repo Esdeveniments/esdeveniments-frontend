@@ -7,7 +7,7 @@ import { fetchCategoriesExternal } from "lib/api/categories-external";
 import { fetchPlacesAggregatedExternal } from "lib/api/places-external";
 import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
 import { createRateLimiter } from "@utils/rate-limit";
-import { MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE } from "@utils/constants";
+import { MCP_PROTOCOL_VERSION, MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE } from "@utils/constants";
 import { isValidEventSlug } from "@utils/event-helpers";
 import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
 import { madridTodayYmd } from "@lib/dates";
@@ -27,14 +27,13 @@ import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
  */
 
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18"] as const;
-const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
 function pickProtocolVersion(value: unknown): string {
   return SUPPORTED_PROTOCOL_VERSIONS.includes(
     value as (typeof SUPPORTED_PROTOCOL_VERSIONS)[number],
   )
     ? (value as string)
-    : DEFAULT_PROTOCOL_VERSION;
+    : MCP_PROTOCOL_VERSION;
 }
 const MAX_MCP_BODY_BYTES = 100_000;
 const MAX_MCP_BATCH_SIZE = 5;
@@ -399,7 +398,7 @@ export async function GET() {
       jsonrpc: "2.0",
       id: null,
       result: {
-        protocolVersion: DEFAULT_PROTOCOL_VERSION,
+        protocolVersion: MCP_PROTOCOL_VERSION,
         serverInfo: SERVER_INFO,
         capabilities: {
           tools: { listChanged: false },
@@ -433,7 +432,7 @@ export async function OPTIONS() {
   });
 }
 
-function mcpHeaders(version = DEFAULT_PROTOCOL_VERSION): Record<string, string> {
+function mcpHeaders(version = MCP_PROTOCOL_VERSION): Record<string, string> {
   return {
     "Content-Type": "application/json",
     "Mcp-Protocol-Version": version,
@@ -442,7 +441,7 @@ function mcpHeaders(version = DEFAULT_PROTOCOL_VERSION): Record<string, string> 
   };
 }
 
-function sseResponse(responses: JsonRpcResponse[], version = DEFAULT_PROTOCOL_VERSION): Response {
+function sseResponse(responses: JsonRpcResponse[], version = MCP_PROTOCOL_VERSION): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     start(controller) {

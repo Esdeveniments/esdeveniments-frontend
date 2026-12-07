@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCacheControlHeader } from "@utils/cache";
 import { siteUrl } from "@config/index";
-import { PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
+import { MCP_TOOL_SUMMARY } from "@config/mcp-tools";
+import {
+  MCP_PROTOCOL_VERSION,
+  MCP_RATE_LIMIT_TEXT,
+  PUBLIC_RATE_LIMIT_TEXT,
+} from "@utils/constants";
 
 /**
  * /docs/llms.txt — Modular llms.txt for documentation section.
@@ -26,8 +31,9 @@ export async function GET(request: NextRequest) {
     `- Homepage (markdown): ${siteUrl}/index.md`,
     "",
     "## Agent Integration",
-    `- MCP Server (Streamable HTTP): POST ${siteUrl}/mcp`,
-    "  Tools: listEvents, getEvent, listNews, listCategories, listPlaces",
+    `- MCP Server (Streamable HTTP, protocol ${MCP_PROTOCOL_VERSION}): POST ${siteUrl}/mcp`,
+    `  Tools: ${MCP_TOOL_SUMMARY}`,
+    `  ${MCP_RATE_LIMIT_TEXT}`,
     `- MCP Discovery: ${siteUrl}/.well-known/mcp`,
     `- MCP Server Card: ${siteUrl}/.well-known/mcp/server-card.json`,
     `- Agent Card (A2A): ${siteUrl}/.well-known/agent-card.json`,

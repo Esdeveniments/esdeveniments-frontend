@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { MCP_TOOLS } from "@config/mcp-tools";
-import { PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
+import { MCP_TOOL_SUMMARY, MCP_TOOLS } from "@config/mcp-tools";
+import { MCP_RATE_LIMIT_TEXT, PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
 
 export const SKILL_NAME = "esdeveniments-cat";
 export const SKILL_PATH = `agent-skills/${SKILL_NAME}/SKILL.md`;
@@ -20,7 +20,7 @@ Use this skill to answer questions like "What's on in Barcelona this weekend?" o
 
 ## MCP
 
-Streamable HTTP endpoint: \`${siteUrl}/mcp\`. Tools: ${MCP_TOOLS.map((tool) => `\`${tool.name}\``).join(", ")}.
+Streamable HTTP endpoint: \`${siteUrl}/mcp\`. Tools: ${MCP_TOOL_SUMMARY}. ${MCP_RATE_LIMIT_TEXT}
 
 ## REST API
 

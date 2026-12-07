@@ -10,6 +10,7 @@ import {
   DocsCodeBlock,
   DocsLink,
 } from "@components/ui/developers/DocsPrimitives";
+import { MCP_PROTOCOL_VERSION, MCP_RATE_LIMIT_TEXT } from "@utils/constants";
 import { toLocalizedUrl } from "@utils/i18n-seo";
 import type { AppLocale } from "types/i18n";
 
@@ -77,6 +78,9 @@ const DevelopersMcpPage: NextPage = async () => {
               {t("endpointBody")}
             </p>
             <DocsCodeBlock code={CLIENT_CONFIG} />
+            <p className="body-small text-muted-foreground">
+              {t("protocol", { version: MCP_PROTOCOL_VERSION })}
+            </p>
           </section>
 
           <section className="stack gap-3">
@@ -90,9 +94,27 @@ const DevelopersMcpPage: NextPage = async () => {
                   <dd className="body-normal text-foreground/80">
                     {tool.description}
                   </dd>
+                  {Object.keys(tool.inputSchema.properties).length > 0 && (
+                    <dd className="body-small text-muted-foreground">
+                      {t("parametersLabel")}:{" "}
+                      {Object.keys(tool.inputSchema.properties).join(", ")}
+                    </dd>
+                  )}
                 </div>
               ))}
             </dl>
+          </section>
+
+          <section className="stack gap-2">
+            <h2 className="heading-3">{t("cardsTitle")}</h2>
+            <p className="body-normal text-foreground/80">{t("cardsBody")}</p>
+          </section>
+
+          <section className="stack gap-2">
+            <h2 className="heading-3">{t("rateLimitTitle")}</h2>
+            <p className="body-normal text-foreground/80">
+              {MCP_RATE_LIMIT_TEXT}
+            </p>
           </section>
 
           <section className="stack gap-2">

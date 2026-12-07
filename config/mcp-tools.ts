@@ -207,3 +207,19 @@ export const MCP_TOOLS = [
     annotations: { title: "List Places", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
 ];
+
+/** Each tool with its parameter names, for the text files that point agents at /mcp. */
+export const MCP_TOOL_SUMMARY = MCP_TOOLS.map((tool) => {
+  const parameters = Object.keys(tool.inputSchema.properties);
+  return parameters.length > 0
+    ? `${tool.name} (${parameters.join(", ")})`
+    : tool.name;
+}).join(", ");
+
+/** Tool list for the .well-known discovery documents. */
+export const MCP_TOOL_CARDS = MCP_TOOLS.map((tool) => ({
+  name: tool.name,
+  description: tool.description,
+  parameters: tool.inputSchema.properties,
+  required: "required" in tool.inputSchema ? tool.inputSchema.required : [],
+}));

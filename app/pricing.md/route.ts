@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCacheControlHeader } from "@utils/cache";
 import { siteUrl } from "@config/index";
-import { PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
+import { MCP_TOOL_SUMMARY, MCP_TOOLS } from "@config/mcp-tools";
+import { MCP_RATE_LIMIT_TEXT, PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
 import { MARKDOWN_CONTENT_TYPE } from "@utils/proxy-agent";
 
 /**
@@ -29,7 +30,9 @@ export async function GET(request: NextRequest) {
     "",
     "## MCP Server Access — Free",
     "",
-    `The MCP server at ${siteUrl}/mcp provides 5 tools (listEvents, getEvent, listNews, listCategories, listPlaces) with no authentication.`,
+    `The MCP server at ${siteUrl}/mcp provides ${MCP_TOOLS.length} tools with no authentication: ${MCP_TOOL_SUMMARY}.`,
+    "",
+    MCP_RATE_LIMIT_TEXT,
     "",
     "## Event Discovery — Free for Users",
     "",

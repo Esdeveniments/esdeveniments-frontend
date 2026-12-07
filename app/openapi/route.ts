@@ -124,6 +124,12 @@ export async function GET() {
               description: "Free-text search term",
             },
             {
+              name: "free",
+              in: "query",
+              schema: { type: "boolean" },
+              description: "true for free events, false for paid events only",
+            },
+            {
               name: "lat",
               in: "query",
               schema: { type: "number", format: "float" },

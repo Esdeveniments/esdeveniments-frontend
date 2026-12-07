@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCacheControlHeader } from "@utils/cache";
 import { siteUrl } from "@config/index";
-import { PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
+import { MCP_TOOL_SUMMARY } from "@config/mcp-tools";
+import {
+  MCP_PROTOCOL_VERSION,
+  MCP_RATE_LIMIT_TEXT,
+  PUBLIC_RATE_LIMIT_TEXT,
+} from "@utils/constants";
 
 /**
  * /agent.txt — Explicit agent instruction file with when-to-use guidance.
@@ -32,9 +37,10 @@ export async function GET(request: NextRequest) {
     "",
     "### Option 1: MCP Server (Recommended)",
     `POST ${siteUrl}/mcp`,
-    "Transport: Streamable HTTP (JSON-RPC 2.0)",
-    "Tools: listEvents, getEvent, listNews, listCategories, listPlaces",
+    `Transport: Streamable HTTP (JSON-RPC 2.0), protocol ${MCP_PROTOCOL_VERSION}`,
+    `Tools: ${MCP_TOOL_SUMMARY}`,
     "No authentication required.",
+    MCP_RATE_LIMIT_TEXT,
     "",
     "### Option 2: REST API",
     `Base URL: ${siteUrl}/api`,

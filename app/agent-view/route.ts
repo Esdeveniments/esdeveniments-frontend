@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSiteUrlFromRequest } from "@config/index";
-import { PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
+import { MCP_TOOLS } from "@config/mcp-tools";
+import { MCP_RATE_LIMIT_TEXT, PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
 
 /**
  * Agent mode view — structured, machine-readable homepage for AI agents.
@@ -45,7 +46,20 @@ export async function GET(request: Request) {
           method: "GET",
           path: "/api/events",
           description: "List events with pagination and filters",
-          parameters: ["place", "category", "byDate", "term", "page", "pageSize"],
+          parameters: [
+            "place",
+            "category",
+            "byDate",
+            "from",
+            "to",
+            "term",
+            "free",
+            "lat",
+            "lon",
+            "radius",
+            "page",
+            "size",
+          ],
         },
         {
           method: "GET",
@@ -81,6 +95,8 @@ export async function GET(request: Request) {
     },
     agent: {
       mcpEndpoint: `${url}/mcp`,
+      mcpTools: MCP_TOOLS.map((tool) => tool.name),
+      mcpRateLimit: MCP_RATE_LIMIT_TEXT,
       mcpServer: `${url}/.well-known/mcp.json`,
       mcpServerCard: `${url}/.well-known/mcp/server-card.json`,
       agentCard: `${url}/.well-known/agent-card.json`,
@@ -89,8 +105,8 @@ export async function GET(request: Request) {
       aiPlugin: `${url}/.well-known/ai-plugin.json`,
     },
     quickstart: {
-      listEvents: `${url}/api/events?place=barcelona&byDate=avui&pageSize=5`,
-      searchEvents: `${url}/api/events?place=catalunya&term=jazz&pageSize=5`,
+      listEvents: `${url}/api/events?place=barcelona&byDate=avui&size=5`,
+      searchEvents: `${url}/api/events?place=catalunya&term=jazz&size=5`,
       getEvent: `${url}/api/events/festival-de-jazz-de-barcelona`,
       listCategories: `${url}/api/categories`,
     },

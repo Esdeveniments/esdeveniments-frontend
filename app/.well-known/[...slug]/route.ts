@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSiteUrlFromRequest } from "@config/index";
+import { MCP_TOOL_CARDS } from "@config/mcp-tools";
 import { buildOpenAiChallengeResponse } from "@lib/mcp/openai-challenge";
 import {
   buildArdManifest,
@@ -49,9 +50,9 @@ export async function GET(
     });
   }
 
-  // /.well-known/mcp/server-card.json
-  if (path === "mcp/server-card.json") {
-    const serverCard = {
+  // /.well-known/mcp/server-card.json and /.well-known/mcp.json (MCP discovery)
+  if (path === "mcp/server-card.json" || path === "mcp.json") {
+    const server = {
       name: "esdeveniments-cat",
       description:
         "Esdeveniments.cat — Cultural events discovery for Catalonia (Spain). Multilingual (ca/es/en) event listings by place, date, and category.",
@@ -63,104 +64,14 @@ export async function GET(
         tools: true,
         resources: true,
       },
-      tools: [
-        {
-          name: "listEvents",
-          description:
-            "Search and browse cultural events in Catalonia by place, date, and category",
-          parameters: {
-            place: { type: "string", description: "Place slug (e.g. 'barcelona')" },
-            category: { type: "string", description: "Category slug (e.g. 'musica')" },
-            byDate: { type: "string", description: "Date shortcut: avui, dema, setmana, cap-de-setmana" },
-            term: { type: "string", description: "Free-text search term" },
-          },
-        },
-        {
-          name: "getEvent",
-          description: "Get full details for a single event by slug",
-          parameters: {
-            slug: { type: "string", description: "Event slug", required: true },
-          },
-        },
-        {
-          name: "listNews",
-          description: "Browse local news about events and culture in Catalonia",
-          parameters: {
-            place: { type: "string", description: "Filter by place slug" },
-          },
-        },
-        {
-          name: "listCategories",
-          description: "List all event categories",
-          parameters: {},
-        },
-        {
-          name: "listPlaces",
-          description: "List all towns, cities, and regions in Catalonia",
-          parameters: {},
-        },
-      ],
+      tools: MCP_TOOL_CARDS,
       documentation: `${url}/llms.txt`,
     };
 
-    return NextResponse.json(serverCard, { headers: PUBLIC_CACHE_HEADERS });
-  }
-
-  // /.well-known/mcp.json (MCP discovery — flat format matching orank convention)
-  if (path === "mcp.json") {
-    const mcpDiscovery = {
-      name: "esdeveniments-cat",
-      description:
-        "Esdeveniments.cat — Cultural events discovery API for Catalonia. Free multilingual (ca/es/en) events platform with public REST API.",
-      version: "1.0.0",
-      url: `${url}/mcp`,
-      transport: "streamable-http",
-      icon: `${url}/icons/icon-512x512.png`,
-      capabilities: {
-        tools: true,
-        resources: true,
-      },
-      tools: [
-        {
-          name: "listEvents",
-          description: "Search cultural events in Catalonia by place, date, category, or keyword",
-          parameters: {
-            place: { type: "string", description: "Place slug", required: false },
-            category: { type: "string", description: "Category slug", required: false },
-            byDate: { type: "string", description: "Date shortcut", required: false },
-            term: { type: "string", description: "Search term", required: false },
-          },
-        },
-        {
-          name: "getEvent",
-          description: "Get event details by slug",
-          parameters: {
-            slug: { type: "string", description: "Event slug", required: true },
-          },
-        },
-        {
-          name: "listCategories",
-          description: "List all event categories",
-          parameters: {},
-        },
-        {
-          name: "listPlaces",
-          description: "List all towns, cities, and regions",
-          parameters: {},
-        },
-        {
-          name: "listNews",
-          description: "Browse local news",
-          parameters: {
-            place: { type: "string", description: "Filter by place", required: false },
-          },
-        },
-      ],
-      documentation: `${url}/llms.txt`,
-      openapi: `${url}/openapi.json`,
-    };
-
-    return NextResponse.json(mcpDiscovery, { headers: PUBLIC_CACHE_HEADERS });
+    return NextResponse.json(
+      path === "mcp.json" ? { ...server, openapi: `${url}/openapi.json` } : server,
+      { headers: PUBLIC_CACHE_HEADERS },
+    );
   }
 
   // /.well-known/agent-card.json (Google A2A protocol)
