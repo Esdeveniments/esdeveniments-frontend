@@ -78,6 +78,7 @@ export const COMMUNITY_STRIP_LIST_AFTER_INDEX = 6;
  * crawler waits; after the budget the sitemap lists only the calendar.
  */
 export const FESTA_SITEMAP_READ_BUDGET_MS = 8000;
+export const NEWS_FEED_READ_BUDGET_MS = 8000;
 
 // Year range for sitemap/archive pages validation
 export const MIN_VALID_YEAR = 2000;
@@ -481,6 +482,9 @@ export const REVEAL_THROTTLE_OFF_SCRIPT =
 // It's wrong only on the first page after a login: one shift, then it's right.
 export const SIGNED_IN_HINT_KEY = "esdeveniments:signed-in";
 export const SIGNED_IN_HINT_SCRIPT = `try{if(localStorage.getItem("${SIGNED_IN_HINT_KEY}"))document.documentElement.setAttribute("data-signed-in","")}catch(e){}`;
+
+export const NEWS_RETRY_AFTER_SECONDS = 30;
+export const NO_STORE_CACHE_CONTROL = "private, no-store";
 
 // Fair-use read limit we publish for agents. Only /mcp enforces it in code.
 export const PUBLIC_RATE_LIMIT_PER_MINUTE = 60;

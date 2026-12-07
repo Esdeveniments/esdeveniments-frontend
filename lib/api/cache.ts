@@ -123,11 +123,16 @@ function buildKeyedCache<T>(
   const generationOf = (key: string | number) =>
     `${generation}:${keyGenerations.get(key) ?? 0}`;
 
-  const cache: KeyedCacheFn<T> = async (key, fetcher) => {
+  const getEntry = (key: string | number, maxAgeMs: number) => {
     const entry = cacheMap.get(key);
-    if (entry && performance.now() - entry.timestamp < ttlMs) {
-      return entry.data;
-    }
+    return entry && performance.now() - entry.timestamp < maxAgeMs ? entry : undefined;
+  };
+  const get: KeyedCacheHandle<T>["get"] = (key, maxAgeMs = ttlMs) =>
+    getEntry(key, maxAgeMs)?.data;
+
+  const cache: KeyedCacheFn<T> = async (key, fetcher) => {
+    const entry = getEntry(key, ttlMs);
+    if (entry) return entry.data;
     const inFlight = pendingMap.get(key);
     if (inFlight) return inFlight;
 
@@ -168,5 +173,5 @@ function buildKeyedCache<T>(
     }
   };
 
-  return { cache, clear, delete: deleteKey };
+  return { cache, get, clear, delete: deleteKey };
 }

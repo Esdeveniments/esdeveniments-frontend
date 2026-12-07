@@ -86,6 +86,16 @@ describe("ShareKit", () => {
     expect(mockSendGoogleEvent).not.toHaveBeenCalled();
   });
 
+  it("types its chat and Facebook links as shares, not outbound website clicks", () => {
+    render(<ShareKit event={SHARE_KIT_EVENT} source="owner_actions" />);
+
+    for (const channel of ["whatsapp", "facebook"]) {
+      expect(screen.getByTestId(`share-kit-${channel}`).getAttribute("data-analytics-link-type")).toBe(
+        "share",
+      );
+    }
+  });
+
   it("includes category_slug and place_slug when sharing an event", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
