@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchWithHmac } from "@lib/api/fetch-wrapper";
-import { captureException } from "@sentry/nextjs";
+import { captureException, captureMessage } from "@sentry/nextjs";
 import { formatSearchText } from "@lib/mcp/text";
 import { POST } from "../app/mcp/route";
 
@@ -195,7 +195,7 @@ describe("MCP route", () => {
   it("answers a rate-limited request with a JSON-RPC error", async () => {
     const clientIp = "203.0.113.55";
 
-    for (let requestCount = 0; requestCount < 60; requestCount += 1) {
+    for (let requestCount = 0; requestCount < 240; requestCount += 1) {
       const response = await POST(buildMcpRequest("application/json", clientIp));
       expect(response.status).toBe(200);
     }
@@ -212,7 +212,7 @@ describe("MCP route", () => {
   it("includes MCP headers and exposes Retry-After on rate-limited responses", async () => {
     const clientIp = "203.0.113.20";
 
-    for (let requestCount = 0; requestCount < 60; requestCount += 1) {
+    for (let requestCount = 0; requestCount < 240; requestCount += 1) {
       const response = await POST(buildMcpRequest("application/json", clientIp));
       expect(response.status).toBe(200);
     }
@@ -226,6 +226,34 @@ describe("MCP route", () => {
       "Mcp-Protocol-Version, Retry-After",
     );
     expect(blocked.headers.get("Retry-After")).toBeTruthy();
+  });
+
+  it("captures a rate-limited request in Sentry", async () => {
+    const clientIp = "203.0.113.90";
+
+    for (let requestCount = 0; requestCount < 240; requestCount += 1) {
+      await POST(buildMcpRequest("application/json", clientIp));
+    }
+
+    const blocked = await POST(buildMcpRequest("application/json", clientIp));
+
+    expect(blocked.status).toBe(429);
+    expect(captureMessage).toHaveBeenCalledTimes(1);
+    expect(captureMessage).toHaveBeenCalledWith("MCP rate limit hit", "warning");
+  });
+
+  it("logs each new rate-limit bucket once", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    await POST(buildMcpRequest("application/json", "198.51.100.1"));
+    await POST(buildMcpRequest("application/json", "198.51.100.1"));
+    await POST(buildMcpRequest("application/json", "198.51.100.2"));
+
+    expect(info).toHaveBeenCalledTimes(2);
+    const logged = info.mock.calls.map((call) => call[1]);
+    expect(logged[0]).toMatch(/^[0-9a-f]{12}$/);
+    expect(logged[1]).toMatch(/^[0-9a-f]{12}$/);
+    expect(logged[0]).not.toBe(logged[1]);
   });
 
   it.each(["../../internal/x?draft=true", "%2e%2e/%2e%2e/internal/y", "a/b", "a b"])(

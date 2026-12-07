@@ -485,3 +485,9 @@ export const SIGNED_IN_HINT_SCRIPT = `try{if(localStorage.getItem("${SIGNED_IN_H
 // Fair-use read limit we publish for agents. Only /mcp enforces it in code.
 export const PUBLIC_RATE_LIMIT_PER_MINUTE = 60;
 export const PUBLIC_RATE_LIMIT_TEXT = `Fair use: stay under ${PUBLIC_RATE_LIMIT_PER_MINUTE} requests per minute per IP. /mcp enforces it with HTTP 429 and a Retry-After header.`;
+
+// Shared host IPs (Anthropic, OpenAI) carry many users, so /mcp allows more
+// per IP than the public API and adds a cap for the whole container.
+export const MCP_RATE_LIMIT_PER_MINUTE = 240;
+export const MCP_RATE_LIMIT_TOTAL_PER_MINUTE = 900;
+export const MCP_RATE_LIMIT_TEXT = `Fair use: stay under ${MCP_RATE_LIMIT_PER_MINUTE} requests per minute per IP. /mcp enforces it with HTTP 429 and a Retry-After header.`;

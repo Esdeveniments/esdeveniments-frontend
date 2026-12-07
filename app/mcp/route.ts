@@ -1,12 +1,13 @@
+import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 import { siteUrl } from "@config/index";
-import { captureException } from "@sentry/nextjs";
+import { captureException, captureMessage } from "@sentry/nextjs";
 import { fetchNewsExternal } from "lib/api/news-external";
 import { fetchCategoriesExternal } from "lib/api/categories-external";
 import { fetchPlacesAggregatedExternal } from "lib/api/places-external";
 import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
 import { createRateLimiter } from "@utils/rate-limit";
-import { PUBLIC_RATE_LIMIT_PER_MINUTE } from "@utils/constants";
+import { MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE } from "@utils/constants";
 import { isValidEventSlug } from "@utils/event-helpers";
 import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
 import { madridTodayYmd } from "@lib/dates";
@@ -37,9 +38,22 @@ function pickProtocolVersion(value: unknown): string {
 const MAX_MCP_BODY_BYTES = 100_000;
 const MAX_MCP_BATCH_SIZE = 5;
 const mcpLimiter = createRateLimiter({
-  maxRequests: PUBLIC_RATE_LIMIT_PER_MINUTE,
+  maxRequests: MCP_RATE_LIMIT_PER_MINUTE,
+  maxTotal: MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
   windowMs: 60_000,
 });
+const LOGGED_BUCKET_LIMIT = 20;
+const loggedBuckets = new Set<string>();
+
+function logNewBucket(ip: string): void {
+  const hash = createHash("sha256").update(ip).digest("hex").slice(0, 12);
+  if (loggedBuckets.has(hash)) return;
+  if (loggedBuckets.size >= LOGGED_BUCKET_LIMIT) {
+    loggedBuckets.delete(loggedBuckets.values().next().value!);
+  }
+  loggedBuckets.add(hash);
+  console.info("[mcp] rate-limit bucket", hash);
+}
 const SERVER_INFO = {
   name: "esdeveniments-cat",
   version: "1.0.0",
@@ -378,8 +392,10 @@ async function handleRequest(req: JsonRpcRequest, version: string): Promise<Json
 }
 
 export async function POST(request: NextRequest) {
-  const blocked = mcpLimiter.check(request);
+  const { blocked, key } = mcpLimiter.checkWithKey(request);
+  logNewBucket(key);
   if (blocked) {
+    captureMessage("MCP rate limit hit", "warning");
     const retryAfter = blocked.headers.get("Retry-After") ?? "60";
     return new Response(
       JSON.stringify(
