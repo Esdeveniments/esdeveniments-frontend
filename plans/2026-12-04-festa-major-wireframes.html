@@ -195,6 +195,22 @@
   @media (prefers-reduced-motion: reduce) {
     .scroll { scroll-behavior: auto; }
   }
+  .ev-cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; align-items: start; margin-top: 16px; }
+  .ev-side { position: sticky; top: 0; display: grid; gap: 16px; }
+  .card-bordered { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
+  .card-bordered .fact { font-size: 15px; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 44px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+  .pill-primary { background: var(--primary); border: 2px solid var(--primary); color: #fff; }
+  .pill-neutral { background: var(--canvas); border: 1px solid var(--border); color: var(--fg-strong); }
+  .sponsor { height: 120px; border: 1px solid var(--hair); border-radius: var(--radius); display: grid; place-items: center; font-size: 12px; color: var(--muted-fg); background: repeating-linear-gradient(135deg, #EFEFEF 0 12px, #E7E7E7 12px 24px); }
+  .desktop .state, .desktop .byline, .desktop .facts, .desktop .report, .desktop .festa, .desktop .desc { margin-left: 0; margin-right: 0; }
+  [data-phase="1"] .p3 { display: none !important; }
+  [data-phase="1"] .heart { display: none; }
+  [data-phase="1"] .filter[data-filter="saved"] { display: none; }
+  [data-phase="1"] .act { grid-template-columns: 56px 1fr; }
+  [data-phase="1"] .desktop .act { grid-template-columns: 72px 1fr; }
+  [data-phase="1"] .cols { grid-template-columns: 200px minmax(0, 1fr); }
+
   .single { margin: 12px 16px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); font-size: 14px; color: var(--fg); }
   .single p { margin: 0 0 8px; }
   .single a { color: var(--primary); font-weight: 500; }
@@ -222,21 +238,26 @@
 <header class="page-head">
   <p class="eyebrow">Wireframes · 4 December 2026</p>
   <h1>Festa Major page proposals</h1>
-  <p class="lede">Four screens and the data model behind them. The acts are real. Llinars del Vallès is a small town with a full programme, and the examples pretend it is Friday 4 September 2026 at 19:30. Badalona is a big town where the council publishes the festa as one event, and the example pretends it is Saturday 16 May 2026 at 20:30. Interface text is Catalan, as on the site. This file is a throwaway sketch for deciding the design.</p>
+  <p class="lede">Five screens and the data model behind them. The acts are real. Llinars del Vallès is a small town with a full programme, and the examples pretend it is Friday 4 September 2026 at 19:30. Badalona is a big town where the council publishes the festa as one event, and the example pretends it is Saturday 16 May 2026 at 20:30. Interface text is Catalan, as on the site. This file is a throwaway sketch for deciding the design.</p>
 </header>
 
 <nav class="tabs" aria-label="Screens">
   <button class="tab" data-screen="hub-mobile" aria-pressed="true">Programme · phone</button>
   <button class="tab" data-screen="hub-desktop" aria-pressed="false">Programme · desktop</button>
   <button class="tab" data-screen="act-mobile" aria-pressed="false">Act · phone</button>
+  <button class="tab" data-screen="act-desktop" aria-pressed="false">Act · desktop</button>
   <button class="tab" data-screen="hub-city" aria-pressed="false">Big city · phone</button>
   <button class="tab" data-screen="model" aria-pressed="false">Data model</button>
 </nav>
 
 <main>
-  <section class="screen" id="hub-mobile" data-variant="A">
+  <section class="screen" id="hub-mobile" data-variant="A" data-phase="1">
     <div class="screen-head">
       <h2>Programme on a phone</h2>
+      <div class="seg" role="group" aria-label="Scope">
+        <button data-phase="1" aria-pressed="true">Phase 1 · now</button>
+        <button data-phase="3" aria-pressed="false">Phase 3 · full</button>
+      </div>
       <div class="seg" role="group" aria-label="Variant">
         <button data-variant="A" aria-pressed="true">A · one scroll</button>
         <button data-variant="B" aria-pressed="false">B · one day at a time</button>
@@ -279,9 +300,13 @@
     </div>
   </section>
 
-  <section class="screen" id="hub-desktop" data-variant="A" hidden>
+  <section class="screen" id="hub-desktop" data-variant="A" data-phase="1" hidden>
     <div class="screen-head">
       <h2>Programme on desktop</h2>
+      <div class="seg" role="group" aria-label="Scope">
+        <button data-phase="1" aria-pressed="true">Phase 1 · now</button>
+        <button data-phase="3" aria-pressed="false">Phase 3 · full</button>
+      </div>
       <div class="seg" role="group" aria-label="Variant">
         <button data-variant="A" aria-pressed="true">A · one scroll</button>
         <button data-variant="B" aria-pressed="false">B · one day at a time</button>
@@ -296,8 +321,8 @@
             <div class="cols">
               <aside class="side"><h4>Dies</h4><div class="rail" data-slot="rail"></div></aside>
               <div class="main">
-                <h3><span class="n">2</span>No t'ho perdis</h3>
-                <div class="keys">
+                <h3 class="p3"><span class="n">2</span>No t'ho perdis</h3>
+                <div class="keys p3">
                   <div class="key"><div class="img">imatge de l'acte</div><div class="txt"><div class="when">dv. 4 de setembre · 21:00</div><a class="title" href="#acte">Tret d'inici, focs a l'antiga i ballada d'El Borni</a></div></div>
                   <div class="key"><div class="img">imatge de l'acte</div><div class="txt"><div class="when">ds. 5 de setembre · 18:00</div><a class="title" href="#acte">Espectacle de circ 'El somni d'un Pardal'</a></div></div>
                   <div class="key"><div class="img">imatge de l'acte</div><div class="txt"><div class="when">ds. 5 de setembre · 23:00</div><a class="title" href="#acte">Concert d'Hotel Cochambre</a></div></div>
@@ -305,7 +330,7 @@
                 <div data-slot="filters"></div>
                 <div data-slot="programme"></div>
               </div>
-              <aside class="side">
+              <aside class="side p3">
                 <h4><span class="n">4</span>Informació pràctica</h4>
                 <div class="info">
                   <p><b>Dates</b>Del 28 d'agost al 13 de setembre de 2026</p>
@@ -327,7 +352,7 @@
     </div>
   </section>
 
-  <section class="screen" id="act-mobile" data-variant="A" hidden>
+  <section class="screen" id="act-mobile" data-variant="A" data-phase="1" hidden>
     <div class="screen-head">
       <h2>Act page on a phone</h2>
       <div class="seg" role="group" aria-label="Variant">
@@ -347,7 +372,7 @@
             <div class="fact"><svg class="ico"><use href="#i-cal"/></svg><span>Divendres, 4 de setembre del 2026</span></div>
             <div class="fact"><svg class="ico"><use href="#i-clock"/></svg><span>Comença a les 22:30</span></div>
           </div>
-          <p class="report"><a href="#avisa">L'hora o la data han canviat? Avisa'ns</a></p>
+          <p class="report"><a href="#avisa">Alguna dada no és correcta? Avisa'ns</a></p>
           <div class="festa festa-full">
             <p class="eyebrow"><span class="n">1</span>Part de la Festa Major</p>
             <h3>Festa Major de Llinars del Vallès 2026</h3>
@@ -374,12 +399,80 @@
       <ol class="notes" lang="en">
         <li><span><b>Placement (phase 1).</b> The block goes after the facts (date, place, price) and before the description. Variant A shows the whole day. Variant B is a slim banner, close to today's link.</span></li>
         <li><span><b>Header (phase 1).</b> Festa name, year, the day and its act count. The festa's dates and total arrive with the backend edition in phase 2.</span></li>
-        <li><span><b>Report a change (phase 1).</b> "L'hora o la data han canviat? Avisa'ns" sits under the facts. It needs one endpoint to receive the report.</span></li>
+        <li><span><b>Report a change (phase 1).</b> The existing <b>EventReportLink</b> ("Alguna dada no és correcta? Avisa'ns") moves up to under the facts. It opens a prefilled mailto to info@esdeveniments.cat, so no new endpoint is needed and the link is not duplicated at the bottom of the page.</span></li>
         <li><span><b>Link (phase 1).</b> "Veure el programa complet" opens the hub programme. Phase 2 links to the exact day.</span></li>
         <li><span><b>Acts of the day (phase 1).</b> The other acts of the same festa day, with the current one marked "Ets aquí" and not linked. This is the part a visitor landing from Google needs most.</span></li>
         <li><span><b>Cap (phase 1).</b> At most 5 acts, 2 before and 3 after the current one, then "Veure els 9 actes del dia". The 01:30 concert is on this day because it belongs to Friday night.</span></li>
         <li><span><b>Missing data.</b> This act has no venue or price in our data, so those rows are left out, as today.</span></li>
         <li><span><b>No other act that day (phase 1).</b> The block hides and only the hub link stays. This is the case for a festa published as one event.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="act-desktop" data-variant="A" data-phase="1" hidden>
+    <div class="screen-head">
+      <h2>Act page on desktop</h2>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · full block</button>
+        <button data-variant="B" aria-pressed="false">B · slim banner</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="desktop-wrap" lang="ca">
+        <div class="desktop" data-frame>
+          <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+          <div class="scroll" data-scroll>
+            <div class="ev-cols">
+              <div class="ev-main">
+                <nav class="crumbs">Inici › Barcelona › Vallès Oriental › <b>Concerts</b></nav>
+                <span class="state"><svg class="ico"><use href="#i-clock"/></svg>Comença d'aquí a 3 hores</span>
+                <h1 class="h1">Concert d'Arribar i ploure</h1>
+                <div class="byline"><span>Publicat per <b style="color:var(--fg-strong);font-weight:500">Esdeveniments.cat</b></span><span class="sp"></span><button class="iconbtn" aria-label="Comparteix"><svg><use href="#i-share"/></svg></button><button class="iconbtn" aria-label="Desa"><svg><use href="#i-heart"/></svg></button></div>
+                <div class="facts">
+                  <div class="fact"><svg class="ico"><use href="#i-pin"/></svg><span>Llinars del Vallès, Vallès Oriental</span></div>
+                </div>
+                <p class="report"><a href="#avisa">Alguna dada no és correcta? Avisa'ns</a></p>
+                <div class="festa festa-full">
+                  <p class="eyebrow"><span class="n">1</span>Part de la Festa Major</p>
+                  <h3>Festa Major de Llinars del Vallès 2026</h3>
+                  <p class="dates">Del 28 d'agost al 13 de setembre · 100 actes</p>
+                  <h4 class="day-h"><time datetime="2026-09-04">Divendres, 4 de setembre</time><span class="count" data-slot="daycount">9 actes</span></h4>
+                  <ul class="acts" data-slot="sameday"></ul>
+                  <a class="more-day" href="#programa" data-slot="moreday">Veure els 9 actes del dia</a>
+                  <a class="btn" href="#programa"><span class="n">2</span>Veure el programa complet</a>
+                </div>
+                <div class="festa festa-slim">
+                  <p class="eyebrow">Part de la Festa Major</p>
+                  <h3>Festa Major de Llinars del Vallès 2026</h3>
+                  <p class="dates">Del 28 d'agost al 13 de setembre · 100 actes</p>
+                  <a class="btn" href="#programa">Veure el programa complet</a>
+                </div>
+                <div class="desc">
+                  <h3>Descripció</h3>
+                  <p>Concert del grup Arribar i ploure dins la Festa Major de Llinars del Vallès 2026. Lloc i preu encara no publicats per l'organitzador.</p>
+                </div>
+              </div>
+              <aside class="ev-side">
+                <div class="card-bordered">
+                  <div class="fact"><svg class="ico"><use href="#i-cal"/></svg><span>Divendres, 4 de setembre del 2026</span></div>
+                  <div class="fact"><svg class="ico"><use href="#i-clock"/></svg><span>Comença a les 22:30</span></div>
+                  <a class="pill pill-primary" href="#info"><span class="n">3</span>Més info</a>
+                  <a class="pill pill-neutral" href="#cal">Afegeix al calendari</a>
+                </div>
+                <div class="card-bordered">
+                  <div class="fact"><svg class="ico"><use href="#i-pin"/></svg><span>Llinars del Vallès<small>Vallès Oriental</small></span></div>
+                </div>
+                <div class="sponsor">anunci</div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Placement (phase 1).</b> On desktop, EventFacts uses placeOnlyOnDesktop while date, time and the CTA live in EventSidebar. The festa block renders in the left main column right below EventFacts and above EventDescription, visible without competing with the sidebar card. Variant A is the full block, variant B the slim banner.</span></li>
+        <li><span><b>Same-day acts (phase 1).</b> The other acts of the same festa day, with the current one marked "Ets aquí" and not linked. The block replaces the existing FestaMajorHubLink inside EventHeader, so the hub link never appears twice.</span></li>
+        <li><span><b>Sidebar (today).</b> The EventSidebar card keeps full facts (date and time; price omitted because it is unknown, per DESIGN.md), the filled primary "Més info" pill and the neutral "Afegeix al calendari" pill, then the location block and the sponsor card slot below.</span></li>
+        <li><span><b>Report link (phase 1).</b> The existing EventReportLink ("Alguna dada no és correcta? Avisa'ns") moves up to under the place, one link per page, no new endpoint.</span></li>
       </ol>
     </div>
   </section>
@@ -883,12 +976,33 @@ function setVariant(screen, variant) {
 }
 
 function fitDesktop() {
-  const wrap = $(".desktop-wrap");
-  const el = $(".desktop", wrap);
-  if (!wrap.clientWidth) return;
-  const s = Math.min(1, wrap.clientWidth / 1280);
-  el.style.transform = `scale(${s})`;
-  wrap.style.height = `${el.offsetHeight * s + 2}px`;
+  $$(".desktop-wrap").forEach((wrap) => {
+    const el = $(".desktop", wrap);
+    if (!el || !wrap.clientWidth) return;
+    const s = Math.min(1, wrap.clientWidth / 1280);
+    el.style.transform = `scale(${s})`;
+    wrap.style.height = `${el.offsetHeight * s + 2}px`;
+  });
+}
+
+function setPhase(screen, phase) {
+  screen.dataset.phase = phase;
+  $$(".seg button[data-phase]", screen).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.phase === phase)));
+  const frame = $("[data-frame]", screen);
+  if (!frame) return;
+  if (phase === "1") {
+    const saved = $('.filter[data-filter="saved"]', frame);
+    if (saved && saved.classList.contains("is-active")) {
+      saved.classList.remove("is-active");
+      saved.setAttribute("aria-pressed", "false");
+      const all = $(".filter[data-filter='all']", frame);
+      if (all && $$(".filter.is-active", frame).length === 0) {
+        all.classList.add("is-active");
+        all.setAttribute("aria-pressed", "true");
+      }
+    }
+  }
+  applyFilters(frame);
 }
 
 fillSlots();
@@ -900,7 +1014,8 @@ $$(".tab").forEach((tab) => tab.addEventListener("click", () => {
   $$(".screen").forEach((s) => { s.hidden = s.id !== tab.dataset.screen; });
   fitDesktop();
 }));
-$$(".seg button").forEach((btn) => btn.addEventListener("click", () => setVariant(btn.closest(".screen"), btn.dataset.variant)));
+$$(".seg button[data-variant]").forEach((btn) => btn.addEventListener("click", () => setVariant(btn.closest(".screen"), btn.dataset.variant)));
+$$(".seg button[data-phase]").forEach((btn) => btn.addEventListener("click", () => setPhase(btn.closest(".screen"), btn.dataset.phase)));
 </script>
 </body>
 </html>
