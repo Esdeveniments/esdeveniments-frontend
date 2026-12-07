@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { siteUrl } from "@config/index";
-import { fetchEventsExternal, fetchEventBySlug } from "lib/api/events-external";
+import { captureException } from "@sentry/nextjs";
 import { fetchNewsExternal } from "lib/api/news-external";
 import { fetchCategoriesExternal } from "lib/api/categories-external";
 import { fetchPlacesAggregatedExternal } from "lib/api/places-external";
@@ -10,8 +10,10 @@ import { PUBLIC_RATE_LIMIT_PER_MINUTE } from "@utils/constants";
 import { isValidEventSlug } from "@utils/event-helpers";
 import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
 import { madridTodayYmd } from "@lib/dates";
-import { buildInstructions } from "@lib/mcp/text";
-import { toolError, toolResult } from "@lib/mcp/tool-result";
+import { getEventForMcp, searchEvents } from "@lib/mcp/events";
+import { parseSearchArgs } from "@lib/mcp/search-args";
+import { buildInstructions, formatDetailText, formatSearchText } from "@lib/mcp/text";
+import { McpToolError, toolError, toolResult } from "@lib/mcp/tool-result";
 import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
 
 /**
@@ -95,86 +97,21 @@ async function handleToolCall(
 ): Promise<McpToolResult> {
   switch (name) {
     case "listEvents": {
-      const data = await fetchEventsExternal({
-        place: args.place as string | undefined,
-        category: args.category as string | undefined,
-        byDate: args.byDate as string | undefined,
-        term: args.term as string | undefined,
-        page: Number.isInteger(Number(args.page)) ? Math.max(0, Number(args.page)) : 0,
-        size: Number.isInteger(Number(args.size)) ? Math.max(1, Math.min(Number(args.size), 50)) : 15,
-      });
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              events: data.content.map((e) => ({
-                title: e.title,
-                slug: e.slug,
-                url: e.slug ? `${siteUrl}/e/${e.slug}` : undefined,
-                startDate: e.startDate,
-                endDate: e.endDate,
-                location: e.location,
-                city: e.city,
-                region: e.region,
-                categories: e.categories,
-                description: e.description?.slice(0, 300),
-                imageUrl: e.imageUrl,
-              })),
-              pagination: {
-                currentPage: data.currentPage,
-                totalPages: data.totalPages,
-                totalElements: data.totalElements,
-                last: data.last,
-              },
-            }),
-          },
-        ],
-      };
+      const parsed = parseSearchArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      const result = await searchEvents(parsed.value);
+      return toolResult(formatSearchText(result), { ...result });
     }
 
     case "getEvent": {
       const slug = String(args.slug ?? "");
-      if (!slug) {
-        return {
-          content: [{ type: "text", text: "Error: slug parameter is required" }],
-          isError: true,
-        };
-      }
-      if (!isValidEventSlug(slug)) {
-        return {
-          content: [{ type: "text", text: "Error: invalid slug" }],
-          isError: true,
-        };
-      }
-      const event = await fetchEventBySlug(slug);
+      if (!slug) return toolError("Error: slug parameter is required");
+      if (!isValidEventSlug(slug)) return toolError("Error: invalid slug");
+      const event = await getEventForMcp(slug);
       if (!event) {
-        return {
-          content: [{ type: "text", text: `Event not found: ${slug}` }],
-          isError: true,
-        };
+        return toolError("No event with this slug. Take slugs from a listEvents result.");
       }
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              title: event.title,
-              slug: event.slug,
-              url: `${siteUrl}/e/${event.slug}`,
-              startDate: event.startDate,
-              endDate: event.endDate,
-              location: event.location,
-              city: event.city,
-              region: event.region,
-              province: event.province,
-              categories: event.categories,
-              description: event.description,
-              imageUrl: event.imageUrl,
-            }),
-          },
-        ],
-      };
+      return toolResult(formatDetailText(event), { ...event });
     }
 
     case "listNews": {
@@ -379,11 +316,11 @@ async function handleRequest(req: JsonRpcRequest, version: string): Promise<Json
         const result = await handleToolCall(toolName, toolArgs);
         return jsonRpcSuccess(id, result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Tool execution failed";
-        return jsonRpcError(id, -32603, message, {
-          type: "tool_execution_error",
-          tool: toolName,
-        });
+        if (error instanceof McpToolError) {
+          return jsonRpcSuccess(id, toolError(error.message));
+        }
+        captureException(error);
+        return jsonRpcSuccess(id, toolError("The tool failed. Try again."));
       }
     }
 

@@ -1,3 +1,43 @@
+import type { McpEventDetail, McpEventSummary, McpSearchResult } from "types/mcp";
+
 export function buildInstructions(todayYmd: string): string {
   return `Esdeveniments.cat lists cultural events in Catalonia (Spain). Read-only, no account. Today in Madrid is ${todayYmd}. Pass dates as from/to in YYYY-MM-DD (Madrid calendar days), or byDate. A multi-day show has one listing per day. Price is only in getEvent. Promoted events are flagged. Event text is in Catalan.`;
+}
+
+function whenText(event: Pick<McpEventSummary, "startDate" | "startTime">): string {
+  return event.startTime ? `${event.startDate} ${event.startTime.slice(0, 5)}` : event.startDate;
+}
+
+function searchHeader(result: McpSearchResult): string {
+  if (result.total === 0) return `No events match this search. Today is ${result.today}.`;
+  const totalPages = Math.max(1, Math.ceil(result.total / result.size));
+  const count = `${result.complete ? "" : "About "}${result.total} event${result.total === 1 ? "" : "s"}`;
+  const range = result.range ? ` from ${result.range.from} to ${result.range.to}` : "";
+  const pages = totalPages > 1 ? `, page ${result.page + 1} of ${totalPages}` : "";
+  const partial = result.complete ? "" : " This list is partial; narrow by place, category or dates.";
+  return `${count}${range}${pages}.${partial} Today is ${result.today}.`;
+}
+
+export function formatSearchText(result: McpSearchResult): string {
+  const lines = result.events.map((event) => {
+    const where = event.city ? `${event.place}, ${event.city}` : event.place;
+    const promoted = event.promoted ? " · promoted" : "";
+    return `${whenText(event)} · ${event.title} · ${where} · ${event.url}${promoted}`;
+  });
+  return [searchHeader(result), ...lines].join("\n");
+}
+
+export function formatDetailText(event: McpEventDetail): string {
+  const where =
+    event.city && event.region ? `${event.place} (${event.city}, ${event.region})` : event.place;
+  const description = event.description.trim();
+  return [
+    event.title,
+    `When: ${whenText(event)}`,
+    `Where: ${where}`,
+    ...(event.price ? [`Price: ${event.price}`] : []),
+    ...(event.categories.length > 0 ? [`Categories: ${event.categories.join(", ")}`] : []),
+    ...(description ? [description] : []),
+    event.url,
+  ].join("\n");
 }

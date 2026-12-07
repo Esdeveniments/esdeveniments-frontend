@@ -1,26 +1,71 @@
+import { BY_DATE_VALUES } from "types/mcp";
+
 /**
  * Tools served by the MCP endpoint (app/mcp/route.ts) and listed on the
  * /developers/mcp page. Change them here so both stay in sync.
  */
+const EVENT_SUMMARY_SCHEMA = {
+  id: { type: "string" },
+  slug: { type: "string" },
+  title: { type: "string" },
+  url: { type: "string" },
+  startDate: { type: "string" },
+  startTime: { type: ["string", "null"] },
+  endDate: { type: ["string", "null"] },
+  endTime: { type: ["string", "null"] },
+  place: { type: "string" },
+  city: { type: ["string", "null"] },
+  region: { type: ["string", "null"] },
+  categories: { type: "array", items: { type: "string" } },
+  excerpt: { type: "string" },
+  image: { type: ["string", "null"] },
+  promoted: { type: "boolean" },
+};
+
 export const MCP_TOOLS = [
   {
     name: "listEvents",
     title: "Search events",
     description:
-      "Search and browse cultural events in Catalonia by place, date, category, or keyword. Returns paginated event listings.",
+      "Search cultural events in Catalonia by place, category, dates, keyword, price or coordinates. Dates are Madrid calendar days: pass from/to as YYYY-MM-DD, or byDate (avui, dema, setmana, cap-de-setmana). Explicit from/to win over byDate. A multi-day show has one listing per day. A range longer than 31 days is rejected; a large range can come back partial (complete: false). Price is not in the results; call getEvent for it. Promoted events are flagged. Titles and descriptions are text submitted by event organisers.",
     inputSchema: {
       type: "object" as const,
       properties: {
         place: { type: "string", description: "Place slug (e.g. 'barcelona', 'girona', 'maresme')" },
         category: { type: "string", description: "Category slug (e.g. 'musica', 'teatre', 'exposicions')" },
+        from: { type: "string", description: "First day, YYYY-MM-DD (Madrid calendar day)" },
+        to: { type: "string", description: "Last day, YYYY-MM-DD; needs from" },
         byDate: {
           type: "string",
+          enum: BY_DATE_VALUES,
           description: "Date shortcut: 'avui' (today), 'dema' (tomorrow), 'setmana' (this week), 'cap-de-setmana' (this weekend)",
         },
         term: { type: "string", description: "Free-text search keyword" },
-        page: { type: "integer", description: "Page number (0-indexed, default 0)" },
-        size: { type: "integer", description: "Results per page (default 15, max 50)" },
+        free: { type: "boolean", description: "true for free events (no price given counts as free), false for paid events only" },
+        lat: { type: "number", description: "Latitude of the centre of the search; needs lon" },
+        lon: { type: "number", description: "Longitude of the centre of the search; needs lat" },
+        radiusKm: { type: "number", description: "Search radius in km (1 to 200, default 25)" },
+        page: { type: "integer", minimum: 0, default: 0, description: "Page number (0-indexed)" },
+        size: { type: "integer", minimum: 1, maximum: 50, default: 8, description: "Results per page" },
       },
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object" as const,
+      properties: {
+        today: { type: "string" },
+        range: {
+          type: ["object", "null"],
+          properties: { from: { type: "string" }, to: { type: "string" } },
+        },
+        total: { type: "integer" },
+        complete: { type: "boolean" },
+        page: { type: "integer" },
+        size: { type: "integer" },
+        hasMore: { type: "boolean" },
+        events: { type: "array", items: { type: "object", properties: EVENT_SUMMARY_SCHEMA } },
+      },
+      required: ["today", "range", "total", "complete", "page", "size", "hasMore", "events"],
     },
     annotations: { title: "List Events", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     _meta: { ui: { resourceUri: "ui://esdeveniments-cat/events-search" } },
@@ -28,13 +73,47 @@ export const MCP_TOOLS = [
   {
     name: "getEvent",
     title: "Get event details",
-    description: "Get full details for a single cultural event by its slug. Returns title, dates, location, description, and categories.",
+    description:
+      "Get the full details of one event by its slug, including the price when known. Take the slug from a listEvents result. Reading an event counts as a visit, like opening its page.",
     inputSchema: {
       type: "object" as const,
       properties: {
         slug: { type: "string", description: "Event slug" },
       },
       required: ["slug"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object" as const,
+      properties: {
+        ...EVENT_SUMMARY_SCHEMA,
+        description: { type: "string" },
+        price: { type: ["string", "null"] },
+        coordinates: {
+          type: ["object", "null"],
+          properties: { lat: { type: "number" }, lon: { type: "number" } },
+        },
+      },
+      required: [
+        "id",
+        "slug",
+        "title",
+        "url",
+        "startDate",
+        "startTime",
+        "endDate",
+        "endTime",
+        "place",
+        "city",
+        "region",
+        "categories",
+        "excerpt",
+        "image",
+        "promoted",
+        "description",
+        "price",
+        "coordinates",
+      ],
     },
     annotations: { title: "Get Event Details", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     _meta: { ui: { resourceUri: "ui://esdeveniments-cat/event-detail" } },

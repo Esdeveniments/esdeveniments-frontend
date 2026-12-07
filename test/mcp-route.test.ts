@@ -1,9 +1,74 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchWithHmac } from "@lib/api/fetch-wrapper";
+import { captureException } from "@sentry/nextjs";
+import { formatSearchText } from "@lib/mcp/text";
 import { POST } from "../app/mcp/route";
 
 vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
+vi.mock("@sentry/nextjs", () => ({
+  captureException: vi.fn(),
+  captureMessage: vi.fn(),
+}));
+vi.mock("@lib/mcp/text", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@lib/mcp/text")>();
+  return { ...actual, formatSearchText: vi.fn(actual.formatSearchText) };
+});
+
+const eventSummary = {
+  id: "e1",
+  hash: "h1",
+  slug: "gota",
+  title: "Gota",
+  isPromoted: false,
+  url: "https://example.com",
+  description: "Una obra",
+  imageUrl: null,
+  startDate: "2026-12-12",
+  startTime: "17:30",
+  endDate: null,
+  endTime: null,
+  location: "Teatre Auditori Cardedeu",
+  visits: 0,
+  origin: "MANUAL",
+  categories: [],
+};
+const eventsPage = {
+  content: [eventSummary],
+  currentPage: 0,
+  pageSize: 8,
+  totalElements: 1,
+  totalPages: 1,
+  last: true,
+};
+const city = {
+  id: 1,
+  name: "Cardedeu",
+  slug: "cardedeu",
+  latitude: 41.6,
+  longitude: 2.4,
+  postalCode: "08440",
+  enabled: true,
+};
+const region = { id: 2, name: "Vallès Oriental", slug: "valles-oriental" };
+const province = { id: 3, name: "Barcelona", slug: "barcelona" };
+const SUMMARY_KEYS = [
+  "categories",
+  "city",
+  "endDate",
+  "endTime",
+  "excerpt",
+  "id",
+  "image",
+  "place",
+  "promoted",
+  "region",
+  "slug",
+  "startDate",
+  "startTime",
+  "title",
+  "url",
+];
 
 const originalEnv = { ...process.env };
 
@@ -36,6 +101,7 @@ async function callTool(name: string, args: object, clientIp: string) {
 describe("MCP route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchWithHmac).mockReset();
   });
 
   afterEach(() => {
@@ -257,6 +323,128 @@ describe("MCP route", () => {
       { name: "Maresme", slug: "maresme", type: "REGION" },
       { name: "Barcelona", slug: "barcelona", type: "CITY" },
     ]);
+  });
+
+  it("returns structured events and a text summary for listEvents", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(Response.json(eventsPage));
+
+    const body = await callTool("listEvents", { place: "cardedeu" }, "203.0.113.70");
+
+    expect(Object.keys(body.result.structuredContent.events[0]).sort()).toEqual(SUMMARY_KEYS);
+    expect(body.result.content[0].text.startsWith("1 event")).toBe(true);
+  });
+
+  it("returns a tool error for an invalid byDate", async () => {
+    const body = await callTool("listEvents", { byDate: "foo" }, "203.0.113.71");
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toContain("byDate must be one of");
+  });
+
+  it("rejects an oversized term without calling the backend", async () => {
+    const body = await callTool("listEvents", { term: "x".repeat(10000) }, "203.0.113.72");
+
+    expect(body.result.isError).toBe(true);
+    expect(fetchWithHmac).not.toHaveBeenCalled();
+  });
+
+  it("returns a tool error when the events service fails", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(new Response("boom", { status: 500 }));
+
+    const body = await callTool(
+      "listEvents",
+      { place: "girona", from: "2026-12-11", to: "2026-12-12" },
+      "203.0.113.73",
+    );
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe(
+      "The events service is temporarily unavailable. Try again in a moment.",
+    );
+  });
+
+  it("reports an unexpected tool failure to Sentry", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(Response.json(eventsPage));
+    vi.mocked(formatSearchText).mockImplementationOnce(() => {
+      throw new Error("boom");
+    });
+
+    const body = await callTool("listEvents", { place: "vic" }, "203.0.113.79");
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe("The tool failed. Try again.");
+    expect(captureException).toHaveBeenCalledWith(expect.any(Error));
+  });
+
+  it("returns the detail with its price for getEvent", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(
+      Response.json({ ...eventSummary, price: "10 €", city, region, province }),
+    );
+
+    const body = await callTool("getEvent", { slug: "gota" }, "203.0.113.74");
+
+    expect(body.result.structuredContent.price).toBe("10 €");
+  });
+
+  it("returns a tool error for an unknown slug", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(new Response(null, { status: 404 }));
+
+    const body = await callTool("getEvent", { slug: "no-such-event" }, "203.0.113.75");
+
+    expect(body.result.content[0].text).toBe(
+      "No event with this slug. Take slugs from a listEvents result.",
+    );
+  });
+
+  it("declares the new listEvents parameters", async () => {
+    const response = await POST(
+      buildMcpBodyRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "203.0.113.76"),
+    );
+    const body = await response.json();
+    const { inputSchema } = body.result.tools.find(
+      (tool: { name: string }) => tool.name === "listEvents",
+    );
+
+    for (const key of ["from", "to", "free", "lat", "lon", "radiusKm"]) {
+      expect(inputSchema.properties).toHaveProperty(key);
+    }
+    expect(inputSchema.properties.byDate.enum).toEqual([
+      "avui",
+      "dema",
+      "setmana",
+      "cap-de-setmana",
+    ]);
+    expect(inputSchema.additionalProperties).toBe(false);
+  });
+
+  it("declares an output schema for every tool", async () => {
+    const response = await POST(
+      buildMcpBodyRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "203.0.113.77"),
+    );
+    const body = await response.json();
+
+    for (const tool of body.result.tools) {
+      expect(tool.outputSchema.type).toBe("object");
+    }
+  });
+
+  it("returns structured content that matches the tool's output schema", async () => {
+    const response = await POST(
+      buildMcpBodyRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "203.0.113.78"),
+    );
+    const listBody = await response.json();
+    const { outputSchema } = listBody.result.tools.find(
+      (tool: { name: string }) => tool.name === "listEvents",
+    );
+    vi.mocked(fetchWithHmac).mockResolvedValue(Response.json(eventsPage));
+
+    const body = await callTool("listEvents", { place: "vic" }, "203.0.113.80");
+    const structured = body.result.structuredContent;
+
+    expect(Object.keys(structured).sort()).toEqual(Object.keys(outputSchema.properties).sort());
+    for (const key of outputSchema.required) {
+      expect(structured).toHaveProperty(key);
+    }
   });
 
   it("names today's Madrid date in the instructions", async () => {
