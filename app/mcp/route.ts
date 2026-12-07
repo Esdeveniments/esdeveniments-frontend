@@ -4,11 +4,14 @@ import { fetchEventsExternal, fetchEventBySlug } from "lib/api/events-external";
 import { fetchNewsExternal } from "lib/api/news-external";
 import { fetchCategoriesExternal } from "lib/api/categories-external";
 import { fetchPlacesAggregatedExternal } from "lib/api/places-external";
-import type { JsonRpcRequest, JsonRpcResponse } from "types/mcp";
+import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
 import { createRateLimiter } from "@utils/rate-limit";
 import { PUBLIC_RATE_LIMIT_PER_MINUTE } from "@utils/constants";
 import { isValidEventSlug } from "@utils/event-helpers";
 import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
+import { madridTodayYmd } from "@lib/dates";
+import { buildInstructions } from "@lib/mcp/text";
+import { toolError, toolResult } from "@lib/mcp/tool-result";
 import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
 
 /**
@@ -86,7 +89,10 @@ function isJsonRpcRequest(candidate: unknown): candidate is JsonRpcRequest {
   return request.jsonrpc === "2.0" && typeof request.method === "string";
 }
 
-async function handleToolCall(name: string, args: Record<string, unknown>) {
+async function handleToolCall(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<McpToolResult> {
   switch (name) {
     case "listEvents": {
       const data = await fetchEventsExternal({
@@ -177,67 +183,42 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
         page: Number.isInteger(Number(args.page)) ? Math.max(0, Number(args.page)) : 0,
         size: Number.isInteger(Number(args.size)) ? Math.max(1, Math.min(Number(args.size), 50)) : 15,
       });
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              news: data.content.map((n) => ({
-                title: n.title,
-                slug: n.slug,
-                url: n.slug ? `${siteUrl}/noticies/${n.slug}` : undefined,
-                description: n.description?.slice(0, 300),
-                imageUrl: n.imageUrl,
-              })),
-              pagination: {
-                currentPage: data.currentPage,
-                totalPages: data.totalPages,
-                totalElements: data.totalElements,
-                last: data.last,
-              },
-            }),
-          },
-        ],
+      const result = {
+        news: data.content.map((n) => ({
+          title: n.title,
+          slug: n.slug,
+          url: n.slug ? `${siteUrl}/noticies/${n.slug}` : undefined,
+          description: n.description?.slice(0, 300),
+          imageUrl: n.imageUrl,
+        })),
+        pagination: {
+          currentPage: data.currentPage,
+          totalPages: data.totalPages,
+          totalElements: data.totalElements,
+          last: data.last,
+        },
       };
+      return toolResult(JSON.stringify(result), result);
     }
 
     case "listCategories": {
       const categories = await fetchCategoriesExternal();
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(
-              categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
-            ),
-          },
-        ],
+      const result = {
+        categories: categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
       };
+      return toolResult(JSON.stringify(result), result);
     }
 
     case "listPlaces": {
       const places = await fetchPlacesAggregatedExternal();
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(
-              places.map((p) => ({
-                name: p.name,
-                slug: p.slug,
-                type: p.type,
-              })),
-            ),
-          },
-        ],
+      const result = {
+        places: places.map((p) => ({ name: p.name, slug: p.slug, type: p.type })),
       };
+      return toolResult(JSON.stringify(result), result);
     }
 
     default:
-      return {
-        content: [{ type: "text", text: `Unknown tool: ${name}` }],
-        isError: true,
-      };
+      return toolError(`Unknown tool: ${name}`);
   }
 }
 
@@ -367,11 +348,7 @@ async function handleRequest(req: JsonRpcRequest, version: string): Promise<Json
           resources: { subscribe: false, listChanged: false },
         },
         serverInfo: SERVER_INFO,
-        instructions:
-          "Esdeveniments.cat is a cultural events discovery platform for Catalonia (Spain). " +
-          "Use listEvents to search events by place, date, category or keyword. " +
-          "Use getEvent for full details. Use listCategories and listPlaces for reference data. " +
-          "All data is in Catalan by default; Spanish and English also available.",
+        instructions: buildInstructions(madridTodayYmd()),
       });
 
     case "notifications/initialized":
