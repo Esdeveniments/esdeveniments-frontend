@@ -57,8 +57,10 @@ export async function createEventAction(
   let data: EventCreateRequestDTO;
   try {
     data = JSON.parse(rawEvent) as EventCreateRequestDTO;
-  } catch (err) {
+  } catch {
     logPublishDraft(draftId, { step: "publish", result: "rejected", reason: "invalid-payload-json" });
+    // The parser message can quote the payload, so report and rethrow a fixed error.
+    const err = new Error("createEventAction: invalid payload JSON");
     capturePublicaCreateError(err, { failureKind: "invalid-payload-json" });
     throw err;
   }

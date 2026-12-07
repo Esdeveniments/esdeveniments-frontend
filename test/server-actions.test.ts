@@ -402,8 +402,13 @@ describe("Server Actions - Next.js 16 caching", () => {
 
       vi.mocked(captureException).mockClear();
       const badForm = new FormData();
-      badForm.set("event", "{not-json");
-      await expect(createEventAction(badForm)).rejects.toThrow(SyntaxError);
+      badForm.set("event", '{"title":A private concert title}');
+      await expect(createEventAction(badForm)).rejects.toThrow(
+        "createEventAction: invalid payload JSON",
+      );
+      expect(vi.mocked(captureException).mock.calls[0]?.[0]).toMatchObject({
+        message: "createEventAction: invalid payload JSON",
+      });
       expect(vi.mocked(captureException).mock.calls[0]?.[1]).toMatchObject({
         tags: {
           section: "publica-create",
