@@ -48,6 +48,7 @@ function isChunkOrNetworkLoadError(err: unknown): boolean {
 
 export function usePosterAutofill({
   currentImageFile,
+  getDraftId,
   isAuthenticated,
   isAuthLoading,
   disabled = false,
@@ -61,6 +62,7 @@ export function usePosterAutofill({
 }: Pick<
   PosterAutofillCardProps,
   | "currentImageFile"
+  | "getDraftId"
   | "isAuthenticated"
   | "isAuthLoading"
   | "disabled"
@@ -236,9 +238,11 @@ export function usePosterAutofill({
         body.append("clientId", getClientId());
         body.append("locale", locale);
 
+        const draftId = getDraftId?.();
         const response = await fetch("/api/events/extract-poster", {
           method: "POST",
           body,
+          ...(draftId ? { headers: { "X-Publish-Draft-Id": draftId } } : {}),
           signal: controller.signal,
         });
 
@@ -371,7 +375,7 @@ export function usePosterAutofill({
         }
       }
     },
-    [clearFeedback, locale, requestAuthForScan],
+    [clearFeedback, getDraftId, locale, requestAuthForScan],
   );
 
   const checkAvailabilityAndScan = useCallback(

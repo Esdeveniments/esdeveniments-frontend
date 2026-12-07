@@ -592,6 +592,7 @@ const PublishForm = () => {
       return;
     }
 
+    const draftId = draft.getDraftId();
     creatingRef.current = true;
     startTransition(async () => {
       let createdSlug: string | null = null;
@@ -622,6 +623,7 @@ const PublishForm = () => {
         const payload = new globalThis.FormData();
         payload.append("event", JSON.stringify(eventData));
         payload.append("imageFile", imageFile);
+        if (draftId) payload.append("draftId", draftId);
 
         const e2eExtras = buildE2EExtras();
         const result = await createEventAction(payload, e2eExtras);
@@ -677,6 +679,7 @@ const PublishForm = () => {
               section: "publica",
               action: "create-event",
               result: "empty",
+              ...(draftId ? { draft_id: draftId } : {}),
               [PUBLISH_ALERT_TAG]: PUBLISH_ALERT_IMMEDIATE,
             },
             extra: {
@@ -745,6 +748,7 @@ const PublishForm = () => {
               section: "publica",
               action: "create-event",
               category,
+              ...(draftId ? { draft_id: draftId } : {}),
               ...(publishAlert ? { [PUBLISH_ALERT_TAG]: publishAlert } : {}),
             },
             extra: {
@@ -927,6 +931,7 @@ const PublishForm = () => {
             <PosterAutofillCard
               key={`autofill-${editorVersion}`}
               currentImageFile={imageFile}
+              getDraftId={draft.getDraftId}
               currentImagePreview={imagePreview}
               isAuthenticated={isAuthenticated}
               isAuthLoading={isAuthLoading}

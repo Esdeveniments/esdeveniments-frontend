@@ -3,6 +3,7 @@ import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { captureException } from "@sentry/nextjs";
 import { createEvent } from "@lib/api/events";
+import { logPublishDraft, parsePublishLogId } from "@lib/publish-draft-log";
 import { getErrorStatus, isSessionAuthError } from "@utils/error-status";
 import type { E2EEventExtras } from "types/api/event";
 import type { EventCreateRequestDTO } from "types/api/event";
@@ -27,6 +28,9 @@ export async function createEventAction(
   formData: FormData,
   e2eExtras?: E2EEventExtras
 ): Promise<CreateEventActionResult> {
+  const draftId = parsePublishLogId(formData.get("draftId"));
+  logPublishDraft(draftId, { step: "publish", result: "started" });
+
   const capturePublicaCreateError = (
     error: unknown,
     tags: Record<string, string>,
@@ -36,6 +40,7 @@ export async function createEventAction(
       tags: {
         section: "publica-create",
         [PUBLISH_ALERT_TAG]: PUBLISH_ALERT_IMMEDIATE,
+        ...(draftId ? { draft_id: draftId } : {}),
         ...tags,
       },
       ...(extra ? { extra } : {}),
@@ -44,6 +49,7 @@ export async function createEventAction(
   const rawEvent = formData.get("event");
   if (typeof rawEvent !== "string") {
     const err = new Error("createEventAction: missing event payload");
+    logPublishDraft(draftId, { step: "publish", result: "rejected", reason: "missing-payload" });
     capturePublicaCreateError(err, { failureKind: "missing-payload" });
     throw err;
   }
@@ -51,7 +57,10 @@ export async function createEventAction(
   let data: EventCreateRequestDTO;
   try {
     data = JSON.parse(rawEvent) as EventCreateRequestDTO;
-  } catch (err) {
+  } catch {
+    logPublishDraft(draftId, { step: "publish", result: "rejected", reason: "invalid-payload-json" });
+    // The parser message can quote the payload, so report and rethrow a fixed error.
+    const err = new Error("createEventAction: invalid payload JSON");
     capturePublicaCreateError(err, { failureKind: "invalid-payload-json" });
     throw err;
   }
@@ -59,6 +68,7 @@ export async function createEventAction(
   try {
     imageFile = await getValidatedImageFile(formData.get("imageFile"));
   } catch {
+    logPublishDraft(draftId, { step: "publish", result: "rejected", reason: "invalid-image" });
     return { success: false, reason: "invalid-image" };
   }
 
@@ -71,12 +81,14 @@ export async function createEventAction(
   let created;
   try {
     // 1. Create the event in your backend
-    created = await createEvent(data, imageFile, e2eExtras);
+    created = await createEvent(data, imageFile, e2eExtras, draftId);
   } catch (err) {
     const status = getErrorStatus(err);
     const message = err instanceof Error ? err.message : String(err);
 
     if (status === 401 || status === 403) {
+      const reason = status === 401 ? "stale-session" : "profile-incomplete";
+      logPublishDraft(draftId, { step: "publish", result: "rejected", status, reason });
       const isLocalSessionExpiry = status === 401 && isSessionAuthError(err);
       const nextAction =
         status === 401 ? "logout-and-relogin" : "complete-profile";
@@ -90,6 +102,7 @@ export async function createEventAction(
           tags: {
             section: "publica-session",
             [PUBLISH_ALERT_TAG]: PUBLISH_ALERT_SPIKE,
+            ...(draftId ? { draft_id: draftId } : {}),
             authStatus: "401",
             nextAction,
           },
@@ -102,18 +115,30 @@ export async function createEventAction(
           { dataFields: Object.keys(data ?? {}) },
         );
       }
-      return {
-        success: false,
-        reason: status === 401 ? "stale-session" : "profile-incomplete",
-      };
+      return { success: false, reason };
     }
 
     const failureReason = matchCreateEventFailureReason(message, status);
     if (failureReason) {
+      logPublishDraft(draftId, { step: "publish", result: "rejected", status, reason: failureReason });
       return { success: false, reason: failureReason };
     }
 
+    // A 4xx the backend did not map to a reason is still a refusal: no event exists.
+    const refused = typeof status === "number" && status >= 400 && status < 500;
+    logPublishDraft(draftId, {
+      step: "publish",
+      result: refused ? "rejected" : "unconfirmed",
+      status,
+    });
     throw err;
+  }
+
+  const eventId = parsePublishLogId(created?.id);
+  if (eventId) {
+    logPublishDraft(draftId, { step: "publish", result: "created", event_id: eventId });
+  } else {
+    logPublishDraft(draftId, { step: "publish", result: "unconfirmed", reason: "missing-event-id" });
   }
 
   // 2. Immediately expire cache tags for event lists, categorized collections,
