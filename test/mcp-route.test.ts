@@ -1,11 +1,17 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchCategories } from "@lib/api/categories";
 import { fetchWithHmac } from "@lib/api/fetch-wrapper";
+import { fetchNews } from "@lib/api/news";
+import { fetchPlaces } from "@lib/api/places";
 import { captureException, captureMessage } from "@sentry/nextjs";
 import { formatSearchText } from "@lib/mcp/text";
 import { POST } from "../app/mcp/route";
 
 vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
+vi.mock("@lib/api/categories", () => ({ fetchCategories: vi.fn() }));
+vi.mock("@lib/api/news", () => ({ fetchNews: vi.fn() }));
+vi.mock("@lib/api/places", () => ({ fetchPlaces: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
   captureMessage: vi.fn(),
@@ -228,18 +234,30 @@ describe("MCP route", () => {
     expect(blocked.headers.get("Retry-After")).toBeTruthy();
   });
 
-  it("captures a rate-limited request in Sentry", async () => {
+  it("reports a rate-limit hit to Sentry at most once a minute", async () => {
     const clientIp = "203.0.113.90";
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 3_600_000);
 
     for (let requestCount = 0; requestCount < 240; requestCount += 1) {
       await POST(buildMcpRequest("application/json", clientIp));
     }
+    const first = await POST(buildMcpRequest("application/json", clientIp));
+    const second = await POST(buildMcpRequest("application/json", clientIp));
 
-    const blocked = await POST(buildMcpRequest("application/json", clientIp));
-
-    expect(blocked.status).toBe(429);
+    expect(first.status).toBe(429);
+    expect(second.status).toBe(429);
     expect(captureMessage).toHaveBeenCalledTimes(1);
     expect(captureMessage).toHaveBeenCalledWith("MCP rate limit hit", "warning");
+
+    vi.setSystemTime(Date.now() + 60_000);
+    for (let requestCount = 0; requestCount < 240; requestCount += 1) {
+      await POST(buildMcpRequest("application/json", clientIp));
+    }
+    const later = await POST(buildMcpRequest("application/json", clientIp));
+
+    expect(later.status).toBe(429);
+    expect(captureMessage).toHaveBeenCalledTimes(2);
   });
 
   it("logs each new rate-limit bucket once", async () => {
@@ -297,60 +315,119 @@ describe("MCP route", () => {
     }
   });
 
-  it("returns structured news with its pagination", async () => {
-    vi.mocked(fetchWithHmac).mockResolvedValue(
-      Response.json({
-        content: [
-          {
-            id: "n1",
-            slug: "festa-major",
-            title: "Festa major",
-            description: "El programa complet",
-            startDate: "2026-12-01",
-            endDate: "2026-12-02",
-            imageUrl: null,
-          },
-        ],
-        currentPage: 0,
-        pageSize: 15,
-        totalElements: 42,
-        totalPages: 3,
-        last: false,
-      }),
-    );
+  it("returns structured news with its pagination from the cached reader", async () => {
+    vi.mocked(fetchNews).mockResolvedValue({
+      content: [
+        {
+          id: "n1",
+          slug: "festa-major",
+          title: "Festa major",
+          description: "El programa complet",
+          startDate: "2026-12-01",
+          endDate: "2026-12-02",
+          imageUrl: "https://example.com/n1.jpg",
+          readingTime: 3,
+          visits: 0,
+        },
+      ],
+      currentPage: 0,
+      pageSize: 15,
+      totalElements: 42,
+      totalPages: 3,
+      last: false,
+    });
 
     const body = await callTool("listNews", {}, "203.0.113.61");
 
+    expect(fetchNews).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
     expect(body.result.structuredContent.news[0].title).toBe("Festa major");
     expect(body.result.structuredContent.pagination.totalElements).toBe(42);
     expect(body.result.content[0].text).toBe(JSON.stringify(body.result.structuredContent));
   });
 
-  it("returns structured categories", async () => {
-    vi.mocked(fetchWithHmac).mockResolvedValue(
-      Response.json([{ id: 1, name: "Música", slug: "musica" }]),
-    );
+  it("treats null listNews arguments as not given", async () => {
+    vi.mocked(fetchNews).mockResolvedValue({
+      content: [],
+      currentPage: 0,
+      pageSize: 15,
+      totalElements: 0,
+      totalPages: 0,
+      last: true,
+    });
+
+    await callTool("listNews", { place: null, page: null, size: null }, "203.0.113.65");
+
+    expect(fetchNews).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
+  });
+
+  it("returns structured categories from the cached reader", async () => {
+    vi.mocked(fetchCategories).mockResolvedValue([{ id: 1, name: "Música", slug: "musica" }]);
 
     const body = await callTool("listCategories", {}, "203.0.113.62");
 
+    expect(fetchCategories).toHaveBeenCalledTimes(1);
     expect(body.result.structuredContent.categories).toEqual([
       { id: 1, name: "Música", slug: "musica" },
     ]);
   });
 
-  it("returns structured places", async () => {
+  it("returns structured places from the cached reader", async () => {
+    vi.mocked(fetchPlaces).mockResolvedValue([
+      { id: 1, name: "Maresme", slug: "maresme", type: "REGION" },
+      { id: 2, name: "Barcelona", slug: "barcelona", type: "CITY" },
+    ]);
+
+    const body = await callTool("listPlaces", {}, "203.0.113.63");
+
+    expect(fetchPlaces).toHaveBeenCalledTimes(1);
+    expect(body.result.structuredContent.places).toEqual([
+      { name: "Maresme", slug: "maresme", type: "REGION" },
+      { name: "Barcelona", slug: "barcelona", type: "CITY" },
+    ]);
+  });
+
+  it("falls back to the wrapper when the cached places read is empty", async () => {
+    vi.mocked(fetchPlaces).mockResolvedValue([]);
     vi.mocked(fetchWithHmac).mockImplementation(async (url) =>
       String(url).endsWith("/places/regions")
         ? Response.json([{ id: 1, name: "Maresme", slug: "maresme" }])
         : Response.json([{ id: 2, name: "Barcelona", slug: "barcelona" }]),
     );
 
-    const body = await callTool("listPlaces", {}, "203.0.113.63");
+    const body = await callTool("listPlaces", {}, "203.0.113.64");
 
     expect(body.result.structuredContent.places).toEqual([
       { name: "Maresme", slug: "maresme", type: "REGION" },
       { name: "Barcelona", slug: "barcelona", type: "CITY" },
     ]);
+  });
+
+  it("rejects a batch with more than one tools/call", async () => {
+    const response = await POST(
+      buildMcpBodyRequest(
+        [
+          {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "listCategories", arguments: {} },
+          },
+          {
+            jsonrpc: "2.0",
+            id: 2,
+            method: "tools/call",
+            params: { name: "listPlaces", arguments: {} },
+          },
+        ],
+        "203.0.113.91",
+      ),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe(-32600);
+    expect(fetchCategories).not.toHaveBeenCalled();
+    expect(fetchPlaces).not.toHaveBeenCalled();
   });
 
   it("returns structured events and a text summary for listEvents", async () => {

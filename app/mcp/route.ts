@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 import { siteUrl } from "@config/index";
 import { captureException, captureMessage } from "@sentry/nextjs";
-import { fetchNewsExternal } from "lib/api/news-external";
-import { fetchCategoriesExternal } from "lib/api/categories-external";
+import { fetchNews } from "@lib/api/news";
+import { fetchCategories } from "@lib/api/categories";
+import { fetchPlaces } from "@lib/api/places";
 import { fetchPlacesAggregatedExternal } from "lib/api/places-external";
 import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
 import { createRateLimiter } from "@utils/rate-limit";
@@ -37,6 +38,8 @@ function pickProtocolVersion(value: unknown): string {
 }
 const MAX_MCP_BODY_BYTES = 100_000;
 const MAX_MCP_BATCH_SIZE = 5;
+const RATE_LIMIT_REPORT_INTERVAL_MS = 60_000;
+let rateLimitReportedAt = 0;
 const mcpLimiter = createRateLimiter({
   maxRequests: MCP_RATE_LIMIT_PER_MINUTE,
   maxTotal: MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
@@ -118,10 +121,10 @@ async function handleToolCall(
     }
 
     case "listNews": {
-      const data = await fetchNewsExternal({
-        place: args.place as string | undefined,
-        page: Number.isInteger(Number(args.page)) ? Math.max(0, Number(args.page)) : 0,
-        size: Number.isInteger(Number(args.size)) ? Math.max(1, Math.min(Number(args.size), 50)) : 15,
+      const data = await fetchNews({
+        place: typeof args.place === "string" ? args.place : undefined,
+        page: Number.isInteger(args.page) ? Math.max(0, args.page as number) : 0,
+        size: Number.isInteger(args.size) ? Math.max(1, Math.min(args.size as number, 50)) : 15,
       });
       const result = {
         news: data.content.map((n) => ({
@@ -142,7 +145,7 @@ async function handleToolCall(
     }
 
     case "listCategories": {
-      const categories = await fetchCategoriesExternal();
+      const categories = await fetchCategories();
       const result = {
         categories: categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
       };
@@ -150,7 +153,8 @@ async function handleToolCall(
     }
 
     case "listPlaces": {
-      const places = await fetchPlacesAggregatedExternal();
+      const cached = await fetchPlaces();
+      const places = cached.length > 0 ? cached : await fetchPlacesAggregatedExternal();
       const result = {
         places: places.map((p) => ({ name: p.name, slug: p.slug, type: p.type })),
       };
@@ -268,7 +272,11 @@ export async function POST(request: NextRequest) {
   const { blocked, key } = mcpLimiter.checkWithKey(request);
   logNewBucket(key);
   if (blocked) {
-    captureMessage("MCP rate limit hit", "warning");
+    const now = Date.now();
+    if (now - rateLimitReportedAt >= RATE_LIMIT_REPORT_INTERVAL_MS) {
+      rateLimitReportedAt = now;
+      captureMessage("MCP rate limit hit", "warning");
+    }
     const retryAfter = blocked.headers.get("Retry-After") ?? "60";
     return new Response(
       JSON.stringify(
@@ -339,6 +347,15 @@ export async function POST(request: NextRequest) {
       return new Response(
         JSON.stringify(jsonRpcError(null, -32600, "JSON-RPC batch too large")),
         { status: 413, headers: mcpHeaders() },
+      );
+    }
+
+    if (body.filter((entry) => entry?.method === "tools/call").length > 1) {
+      return new Response(
+        JSON.stringify(
+          jsonRpcError(null, -32600, "A JSON-RPC batch may hold one tools/call at most"),
+        ),
+        { status: 400, headers: mcpHeaders() },
       );
     }
 

@@ -45,6 +45,69 @@ function checkModuleScript(source: string): void {
   });
 }
 
+type CardHandlers = Record<string, ((params: unknown) => void) | undefined>;
+
+const cardEvent = {
+  id: "e1",
+  slug: "fira",
+  title: "Fira de Nadal",
+  url: `${siteUrl}/e/fira`,
+  startDate: "2026-12-11",
+  startTime: "00:00:00",
+  endDate: "2026-12-13",
+  endTime: null,
+  place: "Diferents espais",
+  city: "Cardedeu",
+  region: "Vallès Oriental",
+  categories: [],
+  excerpt: "",
+  image: null,
+  promoted: false,
+};
+
+function runCard(uri: string, hostContext: Record<string, unknown>): CardHandlers {
+  const handlers: CardHandlers = {};
+  const app = {
+    addEventListener: (type: string, handler: (params: unknown) => void) => {
+      handlers[type] = handler;
+    },
+    connect: async () => {},
+    getHostContext: () => hostContext,
+    callServerTool: async () => ({ structuredContent: { events: [], hasMore: false } }),
+    openLink: async () => ({ isError: false }),
+  };
+  const globals = globalThis as Record<string, unknown>;
+  globals.__mcpCardSdk = {
+    App: class {
+      constructor() {
+        return app;
+      }
+    },
+    applyDocumentTheme: () => {},
+    applyHostStyleVariables: () => {},
+  };
+  const root = document.createElement("div");
+  root.id = "root";
+  document.body.replaceChildren(root);
+  document.documentElement.lang = "";
+
+  const source = moduleScriptOf(readCardResource(uri)?.text ?? "")
+    .replace(
+      /^import .*$/m,
+      "const { App, applyDocumentTheme, applyHostStyleVariables } = globalThis.__mcpCardSdk;",
+    )
+    .replace("await app.connect();", "app.connect();");
+  new Function(source)();
+  delete globals.__mcpCardSdk;
+  return handlers;
+}
+
+function showResult(handlers: CardHandlers): void {
+  handlers.toolresult?.({
+    structuredContent: { events: [cardEvent], page: 0, hasMore: false },
+  });
+}
+
 describe("MCP App cards", () => {
   it("lists both cards with the MCP App MIME type", async () => {
     expect(CARD_RESOURCES.every((resource) => resource.mimeType === MCP_CARD_MIME_TYPE)).toBe(
@@ -143,5 +206,33 @@ describe("MCP App cards", () => {
     );
 
     expect(body.error.code).toBe(-32602);
+  });
+
+  it("renders the card in the host locale", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, { locale: "en-US" });
+    showResult(handlers);
+
+    expect(document.querySelector(".card a")?.textContent).toBe("See event");
+
+    handlers.hostcontextchanged?.({ locale: "es-ES" });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Ver el evento");
+  });
+
+  it("keeps Catalan when the host sends no locale", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, {});
+    showResult(handlers);
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
+  });
+
+  it("shows the last day of a multi-day event", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, {});
+    showResult(handlers);
+
+    const when = document.querySelector(".card .meta")?.textContent ?? "";
+
+    expect(when).toContain("11");
+    expect(when).toContain("13");
   });
 });

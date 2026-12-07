@@ -75,6 +75,18 @@ describe("formatSearchText", () => {
     );
   });
 
+  it("writes the last day of a multi-day event", () => {
+    const text = formatSearchText(
+      searchResult({
+        events: [
+          summary({ startDate: "2026-12-11", startTime: null, endDate: "2026-12-13" }),
+        ],
+      }),
+    );
+
+    expect(text).toContain("2026-12-11 to 2026-12-13 · Gota");
+  });
+
   it("says when a page is partial", () => {
     const text = formatSearchText(
       searchResult({

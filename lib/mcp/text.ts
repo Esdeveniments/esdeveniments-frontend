@@ -1,11 +1,18 @@
 import type { McpEventDetail, McpEventSummary, McpSearchResult } from "types/mcp";
 
 export function buildInstructions(todayYmd: string): string {
-  return `Esdeveniments.cat lists cultural events in Catalonia (Spain). Read-only, no account. Today in Madrid is ${todayYmd}. Pass dates as from/to in YYYY-MM-DD (Madrid calendar days), or byDate. A multi-day show has one listing per day. Price is only in getEvent. Promoted events are flagged. Event text is in Catalan.`;
+  return `Esdeveniments.cat lists cultural events in Catalonia (Spain). Read-only, no account. Today in Madrid is ${todayYmd}. Pass dates as from/to in YYYY-MM-DD (Madrid calendar days), or byDate. An event that runs over several days is one listing with an end date, found only by its start date, so search a wider range. A show performed on separate days has one listing per day. Price is only in getEvent. Promoted events are flagged. Event text is in Catalan.`;
 }
 
-function whenText(event: Pick<McpEventSummary, "startDate" | "startTime">): string {
-  return event.startTime ? `${event.startDate} ${event.startTime.slice(0, 5)}` : event.startDate;
+function whenText(
+  event: Pick<McpEventSummary, "startDate" | "startTime" | "endDate">,
+): string {
+  const start = event.startTime
+    ? `${event.startDate} ${event.startTime.slice(0, 5)}`
+    : event.startDate;
+  return event.endDate && event.endDate !== event.startDate
+    ? `${start} to ${event.endDate}`
+    : start;
 }
 
 function searchHeader(result: McpSearchResult): string {

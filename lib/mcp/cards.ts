@@ -105,13 +105,23 @@ body {
 .skeleton.line.short { width: 60% }`;
 
 const SHARED_SCRIPT = `const root = document.getElementById("root");
-const lang = (document.documentElement.lang || "ca").slice(0, 2);
 const LABELS = {
   ca: { see: "Veure l'acte", more: "Més resultats", none: "Cap resultat", promoted: "Promocionat" },
   es: { see: "Ver el evento", more: "Más resultados", none: "Sin resultados", promoted: "Promocionado" },
   en: { see: "See event", more: "More results", none: "No results", promoted: "Promoted" },
 };
-const labels = LABELS[lang] || LABELS.ca;
+let lang = "ca";
+let labels = LABELS.ca;
+let lastResult = null;
+
+function setLocale(locale) {
+  const next = String(locale || "").slice(0, 2);
+  if (!LABELS[next] || next === lang) return;
+  lang = next;
+  labels = LABELS[next];
+  document.documentElement.lang = next;
+  if (lastResult) render(lastResult);
+}
 
 function el(tag, className) {
   const node = document.createElement(tag);
@@ -125,19 +135,27 @@ function text(tag, className, value) {
   return node;
 }
 
-function formatWhen(event) {
-  let date = event.startDate;
+function formatDay(ymd) {
   try {
-    date = new Intl.DateTimeFormat(lang, {
+    return new Intl.DateTimeFormat(lang, {
       weekday: "short",
       day: "numeric",
       month: "short",
       timeZone: "Europe/Madrid",
-    }).format(new Date(event.startDate + "T12:00:00Z"));
+    }).format(new Date(ymd + "T12:00:00Z"));
   } catch {
     // An unsupported locale or a bad date leaves the raw value.
+    return ymd;
   }
-  return event.startTime ? date + " · " + event.startTime.slice(0, 5) : date;
+}
+
+function formatWhen(event) {
+  const start = formatDay(event.startDate);
+  const days =
+    event.endDate && event.endDate !== event.startDate
+      ? start + " – " + formatDay(event.endDate)
+      : start;
+  return event.startTime ? days + " · " + event.startTime.slice(0, 5) : days;
 }
 
 function placeText(event) {
@@ -162,6 +180,7 @@ function applyHostContext(ctx) {
   if (!ctx) return;
   if (ctx.theme) applyDocumentTheme(ctx.theme);
   if (ctx.styles && ctx.styles.variables) applyHostStyleVariables(ctx.styles.variables);
+  if (ctx.locale) setLocale(ctx.locale);
 }
 
 function messageOf(result) {
@@ -193,6 +212,7 @@ function eventCard(event) {
 }
 
 function render(result) {
+  lastResult = result;
   const data = result && result.structuredContent;
   if (!data) {
     root.replaceChildren(text("p", "empty", messageOf(result)));
@@ -236,6 +256,7 @@ async function loadMore(button) {
 }`;
 
 const DETAIL_SCRIPT = `function render(result) {
+  lastResult = result;
   const event = result && result.structuredContent;
   if (!event) {
     root.replaceChildren(text("p", "empty", messageOf(result)));
