@@ -5,7 +5,9 @@ import { fetchFestivityPage } from "@lib/api/festivities";
 import {
   FESTA_SITEMAP_READ_BUDGET_MS,
   FESTES_MAJORS_SEGMENT,
+  NO_STORE_CACHE_CONTROL,
 } from "@utils/constants";
+import { serviceUnavailableResponse } from "@utils/feed-response";
 import { indexableHubPaths } from "@utils/festa-major-calendar";
 import { indexableFestivityPaths } from "@utils/festivity";
 import { buildAlternateLinks } from "@utils/i18n-seo";
@@ -22,7 +24,6 @@ import { NextRequest } from "next/server";
  * hub or festivity resolves before the deadline, return 503 so crawlers keep
  * their last complete copy.
  */
-const NO_STORE_CACHE_CONTROL = "private, no-store";
 const TIMEOUT = Symbol("festa-sitemap-timeout");
 
 function settleWithinBudget<T>(
@@ -73,13 +74,10 @@ export async function GET(request: NextRequest) {
   // an incomplete read leaves only the static calendar path, answer 503 so
   // Bing/Google preserve their last complete copy.
   if (!calendar || (!complete && resolvedHubPaths.length === 0)) {
-    return new Response("Sitemap temporarily unavailable", {
-      status: 503,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": NO_STORE_CACHE_CONTROL,
-        "Retry-After": "300",
-      },
+    return serviceUnavailableResponse({
+      retryAfterSeconds: 300,
+      contentType: "text/plain; charset=utf-8",
+      body: "Sitemap temporarily unavailable",
     });
   }
 

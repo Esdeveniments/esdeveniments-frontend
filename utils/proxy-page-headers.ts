@@ -15,6 +15,10 @@ const AI_BOT_UA_RE = new RegExp(botUserAgents.aiCrawlers.join("|"), "i");
 const THREE_SEGMENT_LISTING_RE =
   /^\/[a-z0-9-]+\/(?:avui|dema|setmana|cap-de-setmana)\/[a-z0-9-]+$/;
 
+// The route sets its own Cache-Control, so an outage 503 is not rewritten to a
+// public s-maxage.
+const ROUTE_OWNED_CACHE_RE = /^\/noticies(?:\/[^/]+)?\/rss\.xml$/;
+
 const PROMOTE_PATH_RE = /\/promote(\/|$)/;
 const FAVORITES_PATH_RE = /^\/preferits(\/|$)/;
 
@@ -83,15 +87,18 @@ export function applyPageHeaders(
   // (docs/incidents/2026-04-24-ai-bot-cdn-cache-mix.md).
   const isAiBot = AI_BOT_UA_RE.test(request.headers.get("user-agent") ?? "");
   const isCdnCacheable = !skipCache && !isPersonalizedPath(path) && !isAiBot;
-  response.headers.set(
-    "Cache-Control",
-    isCdnCacheable
-      ? "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600"
-      : "private, no-store",
-  );
+  const routeOwnsCache = ROUTE_OWNED_CACHE_RE.test(path);
+  if (!routeOwnsCache) {
+    response.headers.set(
+      "Cache-Control",
+      isCdnCacheable
+        ? "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600"
+        : "private, no-store",
+    );
+  }
   // Labels for lib/cdn/cloudflare-purge.ts. Cloudflare strips this header
   // before it reaches visitors. Never on private responses.
-  if (isCdnCacheable) {
+  if (isCdnCacheable && !routeOwnsCache) {
     const segments = path.split("/").filter(Boolean);
     const tags = buildPageCdnTags(
       getCdnHost(),

@@ -43,6 +43,13 @@ const newsListFailures = createKeyedCache<true>(NEWS_LIST_RETRY_MS, {
   globalKey: "news:list:failures",
 });
 
+const newsListPartial = createKeyedCache<
+  PagedResponseDTO<NewsSummaryResponseDTO>
+>(NEWS_LIST_RETRY_MS, {
+  maxEntries: NEWS_LIST_MAX_ENTRIES,
+  globalKey: "news:list:partial",
+});
+
 const { cache: newsCitiesCache } = createKeyedCache<
   PagedResponseDTO<CitySummaryResponseDTO>
 >(NEWS_CITIES_TTL_MS, { maxEntries: 100, globalKey: "news:cities" });
@@ -73,18 +80,30 @@ function withNewsCacheKeys(
 
 function loadNewsList(key: string, params: FetchNewsParams) {
   return newsListCache.cache(key, async () => {
-    const data = await fetchNewsStrictExternal(params, {
-      skipConnection: true,
-      // fetchWithHmac's own timeout ends at the response headers.
-      signal: AbortSignal.timeout(NEWS_LIST_BODY_TIMEOUT_MS),
-    });
-    return withNewsCacheKeys(data);
+    try {
+      const data = await fetchNewsStrictExternal(params, {
+        skipConnection: true,
+        // fetchWithHmac's own timeout ends at the response headers.
+        signal: AbortSignal.timeout(NEWS_LIST_BODY_TIMEOUT_MS),
+      });
+      return withNewsCacheKeys(data);
+    } catch (error) {
+      if (
+        error instanceof IncompleteNewsPageError &&
+        error.data.content.length > 0
+      ) {
+        await newsListPartial.cache(key, async () =>
+          withNewsCacheKeys(error.data),
+        );
+      }
+      throw error;
+    }
   });
 }
 
 export async function readNewsList(
   params: FetchNewsParams,
-  options: { skipConnection?: boolean } = {},
+  options: { skipConnection?: boolean; budgetMs?: number } = {},
 ): Promise<NewsListResult> {
   if (!options.skipConnection) await connection();
   const normalized = normalizeNewsListParams(params);
@@ -100,7 +119,7 @@ export async function readNewsList(
         new Promise<never>((_, reject) => {
           timer = setTimeout(
             () => reject(new Error("News list exceeded its read budget")),
-            NEWS_LIST_READ_BUDGET_MS,
+            options.budgetMs ?? NEWS_LIST_READ_BUDGET_MS,
           );
         }),
       ]);
@@ -117,6 +136,8 @@ export async function readNewsList(
 
   const recovered = newsListCache.get(key);
   if (recovered) return { kind: "fresh", data: recovered };
+  const partial = newsListPartial.get(key);
+  if (partial) return { kind: "stale", data: partial };
   const stale = newsListCache.get(key, NEWS_LIST_MAX_AGE_MS);
   return stale ? { kind: "stale", data: stale } : { kind: "unavailable" };
 }
