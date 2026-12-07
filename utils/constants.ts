@@ -497,3 +497,6 @@ export const MCP_APP_BUNDLE_PATH = `/static/ext-apps-v${MCP_APP_SDK_VERSION}/app
 export const MCP_CARD_SEARCH_URI = "ui://esdeveniments-cat/events-search/v1";
 export const MCP_CARD_DETAIL_URI = "ui://esdeveniments-cat/event-detail/v1";
 export const MCP_CARD_MIME_TYPE = "text/html;profile=mcp-app";
+
+// OpenAI shows this token when the app is submitted; the challenge path 404s until it is filled in.
+export const OPENAI_APPS_CHALLENGE_TOKEN = "";

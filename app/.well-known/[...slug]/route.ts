@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSiteUrlFromRequest } from "@config/index";
+import { buildOpenAiChallengeResponse } from "@lib/mcp/openai-challenge";
 import {
   buildArdManifest,
   buildSkillMarkdown,
   buildSkillsIndex,
   SKILL_PATH,
 } from "@utils/agent-discovery";
+import { OPENAI_APPS_CHALLENGE_TOKEN } from "@utils/constants";
 import { MARKDOWN_CONTENT_TYPE } from "@utils/proxy-agent";
 
 const PUBLIC_CACHE_HEADERS = {
@@ -325,6 +327,10 @@ export async function GET(
       },
       { headers: PUBLIC_CACHE_HEADERS },
     );
+  }
+
+  if (path === "openai-apps-challenge") {
+    return buildOpenAiChallengeResponse(OPENAI_APPS_CHALLENGE_TOKEN);
   }
 
   return new Response("Not Found", { status: 404 });
