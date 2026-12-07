@@ -5,7 +5,8 @@ const mockFetchNewsStrictExternal = vi.fn();
 const mockFetchNewsBySlugExternal = vi.fn();
 const mockFetchNewsCitiesStrictExternal = vi.fn();
 
-vi.mock("@lib/api/news-external", () => ({
+vi.mock("@lib/api/news-external", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lib/api/news-external")>()),
   fetchNewsStrictExternal: (...args: unknown[]) =>
     mockFetchNewsStrictExternal(...args),
   fetchNewsBySlugExternal: (...args: unknown[]) =>
@@ -47,6 +48,7 @@ describe("lib/api/news", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -91,6 +93,63 @@ describe("lib/api/news", () => {
     const { fetchNews } = await import("lib/api/news");
     expect(await fetchNews({ page: 0 })).toEqual(EMPTY_PAGED);
     expect((await fetchNews({ page: 0 })).content).toHaveLength(1);
+    expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(2);
+  });
+
+  it("retains a last success for listing readers only, up to its original expiry", async () => {
+    vi.useFakeTimers();
+    const data = { ...EMPTY_PAGED, pageSize: 10 };
+    mockFetchNewsStrictExternal
+      .mockResolvedValueOnce(data)
+      .mockRejectedValue(new Error("HTTP 503"));
+    const { fetchNews, readNewsList } = await import("lib/api/news");
+    const params = { size: 10, place: "barcelona" };
+
+    expect(await readNewsList(params)).toEqual({ kind: "fresh", data });
+    vi.advanceTimersByTime(600_000);
+    expect(await readNewsList(params)).toEqual({ kind: "stale", data });
+    expect(await readNewsList(params)).toEqual({ kind: "stale", data });
+    expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(2);
+    expect(await fetchNews(params)).toEqual(EMPTY_PAGED);
+    vi.advanceTimersByTime(3_000_000);
+    expect(await readNewsList(params)).toEqual({ kind: "unavailable" });
+  });
+
+  it("bounds its wait when a legacy caller already started the same read", async () => {
+    vi.useFakeTimers();
+    const data = { ...EMPTY_PAGED, pageSize: 10 };
+    const pending = Promise.withResolvers<typeof data>();
+    mockFetchNewsStrictExternal.mockReturnValue(pending.promise);
+    const { fetchNews, readNewsList } = await import("lib/api/news");
+    const params = { size: 10, place: "girona" };
+    const legacy = fetchNews(params);
+    await Promise.resolve();
+    expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(1);
+
+    const listing = readNewsList(params, { skipConnection: true });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await listing).toEqual({ kind: "unavailable" });
+    expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(1);
+    expect(connection).toHaveBeenCalledTimes(1);
+
+    pending.resolve(data);
+    expect(await legacy).toEqual(data);
+    expect(await readNewsList(params)).toEqual({ kind: "fresh", data });
+    expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not cache a partially valid page returned to legacy readers", async () => {
+    const { IncompleteNewsPageError } = await import("@lib/api/news-external");
+    const { fetchNews, readNewsList } = await import("lib/api/news");
+    const partial = { ...EMPTY_PAGED, pageSize: 10, totalElements: 2 };
+    const valid = { ...EMPTY_PAGED, pageSize: 10 };
+    mockFetchNewsStrictExternal
+      .mockRejectedValueOnce(new IncompleteNewsPageError(partial))
+      .mockResolvedValueOnce(valid);
+    const params = { size: 10, place: "lleida" };
+
+    expect(await fetchNews(params)).toEqual(partial);
+    expect(await readNewsList(params)).toEqual({ kind: "fresh", data: valid });
     expect(mockFetchNewsStrictExternal).toHaveBeenCalledTimes(2);
   });
 

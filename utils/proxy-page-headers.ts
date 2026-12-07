@@ -68,6 +68,7 @@ export function applyPageHeaders(
   response: NextResponse,
   path: string,
   locale: string,
+  skipCache = false,
 ): void {
   // s-maxage=1800 (30 min) keeps Cloudflare's hit ratio high and TTFB low.
   // Publish/edit/delete purge the affected pages by Cache-Tag (below), so a
@@ -81,7 +82,7 @@ export function applyPageHeaders(
   // shell to bots; the Cloudflare cache rule handles that
   // (docs/incidents/2026-04-24-ai-bot-cdn-cache-mix.md).
   const isAiBot = AI_BOT_UA_RE.test(request.headers.get("user-agent") ?? "");
-  const isCdnCacheable = !isPersonalizedPath(path) && !isAiBot;
+  const isCdnCacheable = !skipCache && !isPersonalizedPath(path) && !isAiBot;
   response.headers.set(
     "Cache-Control",
     isCdnCacheable
