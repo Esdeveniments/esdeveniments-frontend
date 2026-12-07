@@ -21,6 +21,14 @@ describe("MCP Apps bundle", () => {
     );
   });
 
+  it("copies the bundle in every script that serves the app", () => {
+    const scripts = require("../package.json").scripts as Record<string, string>;
+
+    for (const name of ["dev", "dev:inspect", "build", "prebuild"]) {
+      expect(scripts[name], name).toContain("copy-ext-apps-bundle.mjs");
+    }
+  });
+
   it("copies the browser bundle to the versioned static folder", () => {
     const bundle = fs.readFileSync(path.join("public", MCP_APP_BUNDLE_PATH), "utf8");
 

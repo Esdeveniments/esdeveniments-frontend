@@ -65,7 +65,11 @@ const cardEvent = {
   promoted: false,
 };
 
-function runCard(uri: string, hostContext: Record<string, unknown>): CardHandlers {
+function runCard(
+  uri: string,
+  hostContext: Record<string, unknown>,
+  moreResult: unknown = { structuredContent: { events: [], hasMore: false } },
+): CardHandlers {
   const handlers: CardHandlers = {};
   const app = {
     addEventListener: (type: string, handler: (params: unknown) => void) => {
@@ -73,7 +77,7 @@ function runCard(uri: string, hostContext: Record<string, unknown>): CardHandler
     },
     connect: async () => {},
     getHostContext: () => hostContext,
-    callServerTool: async () => ({ structuredContent: { events: [], hasMore: false } }),
+    callServerTool: async () => moreResult,
     openLink: async () => ({ isError: false }),
   };
   const globals = globalThis as Record<string, unknown>;
@@ -102,9 +106,9 @@ function runCard(uri: string, hostContext: Record<string, unknown>): CardHandler
   return handlers;
 }
 
-function showResult(handlers: CardHandlers): void {
+function showResult(handlers: CardHandlers, hasMore = false): void {
   handlers.toolresult?.({
-    structuredContent: { events: [cardEvent], page: 0, hasMore: false },
+    structuredContent: { events: [cardEvent], page: 0, hasMore },
   });
 }
 
@@ -234,5 +238,25 @@ describe("MCP App cards", () => {
 
     expect(when).toContain("11");
     expect(when).toContain("13");
+  });
+
+  it("keeps loaded cards when the host language changes", async () => {
+    const second = { ...cardEvent, id: "e2", slug: "gota", title: "Gota" };
+    const handlers = runCard(MCP_CARD_SEARCH_URI, { locale: "en-US" }, {
+      structuredContent: { events: [second], page: 1, hasMore: false },
+    });
+    handlers.toolinput?.({ arguments: { place: "cardedeu" } });
+    showResult(handlers, true);
+
+    document.querySelector<HTMLButtonElement>(".more")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.querySelectorAll(".card").length).toBe(2);
+
+    handlers.hostcontextchanged?.({ locale: "es-ES" });
+
+    expect(document.querySelectorAll(".card").length).toBe(2);
+    expect(document.querySelector(".card a")?.textContent).toBe("Ver el evento");
+    expect(document.querySelector(".more")).toBeNull();
   });
 });

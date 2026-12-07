@@ -104,6 +104,39 @@ async function callTool(name: string, args: object, clientIp: string) {
   return response.json();
 }
 
+interface OutputSchema {
+  type?: string | string[];
+  enum?: string[];
+  properties?: Record<string, OutputSchema>;
+  items?: OutputSchema;
+}
+
+function schemaErrors(value: unknown, schema: OutputSchema, path = ""): string[] {
+  const types = schema.type === undefined ? [] : [schema.type].flat();
+  const actual =
+    value === null
+      ? "null"
+      : Array.isArray(value)
+        ? "array"
+        : Number.isInteger(value)
+          ? "integer"
+          : typeof value;
+  const typeOk =
+    types.length === 0 || types.some((type) => type === actual || (type === "number" && actual === "integer"));
+  if (!typeOk) return [`${path}: expected ${types.join(" or ")}, got ${actual}`];
+  if (schema.enum && !schema.enum.includes(value as string)) return [`${path}: ${value} is not in the enum`];
+  const { properties, items } = schema;
+  if (actual === "object" && properties) {
+    return Object.entries(properties).flatMap(([key, sub]) =>
+      key in (value as object) ? schemaErrors((value as Record<string, unknown>)[key], sub, `${path}.${key}`) : [],
+    );
+  }
+  if (actual === "array" && items) {
+    return (value as unknown[]).flatMap((item, index) => schemaErrors(item, items, `${path}[${index}]`));
+  }
+  return [];
+}
+
 describe("MCP route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -549,6 +582,85 @@ describe("MCP route", () => {
     expect(Object.keys(structured).sort()).toEqual(Object.keys(outputSchema.properties).sort());
     for (const key of outputSchema.required) {
       expect(structured).toHaveProperty(key);
+    }
+  });
+
+  it("returns null fields that each tool's output schema allows", async () => {
+    const response = await POST(
+      buildMcpBodyRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "203.0.113.76"),
+    );
+    const listBody = await response.json();
+    const newsItem = {
+      id: "n1",
+      slug: "festa-major",
+      title: "Festa major",
+      description: "El programa complet",
+      startDate: "2026-12-01",
+      endDate: "2026-12-02",
+      imageUrl: null as unknown as string,
+      readingTime: 3,
+      visits: 0,
+    };
+    const calls: [string, object, () => void][] = [
+      [
+        "listEvents",
+        { place: "vic" },
+        () =>
+          vi.mocked(fetchWithHmac).mockResolvedValue(
+            Response.json({
+              content: [{ ...eventSummary, startTime: null }],
+              currentPage: 0,
+              pageSize: 8,
+              totalElements: 1,
+              totalPages: 1,
+              last: true,
+            }),
+          ),
+      ],
+      [
+        "getEvent",
+        { slug: "gota" },
+        () =>
+          vi.mocked(fetchWithHmac).mockResolvedValue(
+            Response.json({ ...eventSummary, city, region, province }),
+          ),
+      ],
+      [
+        "listNews",
+        {},
+        () =>
+          vi.mocked(fetchNews).mockResolvedValue({
+            content: [newsItem],
+            currentPage: 0,
+            pageSize: 15,
+            totalElements: 1,
+            totalPages: 1,
+            last: true,
+          }),
+      ],
+      [
+        "listCategories",
+        {},
+        () => vi.mocked(fetchCategories).mockResolvedValue([{ id: 1, name: "Música", slug: "musica" }]),
+      ],
+      [
+        "listPlaces",
+        {},
+        () =>
+          vi.mocked(fetchPlaces).mockResolvedValue([
+            { id: 1, name: "Maresme", slug: "maresme", type: "REGION" },
+          ]),
+      ],
+    ];
+
+    for (const [name, args, mock] of calls) {
+      mock();
+      const body = await callTool(name, args, "203.0.113.81");
+      const { outputSchema } = listBody.result.tools.find(
+        (tool: { name: string }) => tool.name === name,
+      ) as { outputSchema: OutputSchema };
+
+      expect(schemaErrors(body.result.structuredContent, outputSchema), name).toEqual([]);
     }
   });
 

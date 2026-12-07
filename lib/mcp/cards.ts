@@ -245,9 +245,16 @@ async function loadMore(button) {
     });
     const data = result.structuredContent;
     if (!data) return;
-    for (const event of data.events || []) track.append(eventCard(event));
+    const events = data.events || [];
+    for (const event of events) track.append(eventCard(event));
     lastPage = data.page;
     if (!data.hasMore) button.hidden = true;
+    if (lastResult && lastResult.structuredContent) {
+      const loaded = lastResult.structuredContent;
+      loaded.events = (loaded.events || []).concat(events);
+      loaded.page = data.page;
+      loaded.hasMore = data.hasMore;
+    }
   } catch {
     // Leave the button enabled so the reader can try again.
   } finally {

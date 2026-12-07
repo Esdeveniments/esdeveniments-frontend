@@ -143,7 +143,7 @@ export const MCP_TOOLS = [
               slug: { type: "string" },
               url: { type: "string" },
               description: { type: "string" },
-              imageUrl: { type: "string" },
+              imageUrl: { type: ["string", "null"] },
             },
           },
         },
