@@ -1,5 +1,6 @@
 import { createKeyedCache } from "@lib/api/cache";
 import { PROXY_TIMEOUT_MS } from "@lib/api/proxy-list";
+import { isOwnerProfileUsername } from "@lib/validation/username";
 import { isApiUrlConfigured } from "@utils/api-helpers";
 import { userExistsExternal } from "./users-external";
 
@@ -13,13 +14,13 @@ const { cache: profileExistsCache } = createKeyedCache<boolean>(
 );
 
 /**
- * Whether Proxy should 404 a profile: true only when the backend says the
- * username doesn't exist. Errors, timeouts and a missing API URL return false,
- * so the page is served as before.
+ * Whether Proxy should 404 a profile. `me` belongs to the private API.
+ * For public usernames, only a backend 404 counts as missing.
  */
 export async function isProfileMissingForProxy(
   username: string,
 ): Promise<boolean> {
+  if (isOwnerProfileUsername(username)) return true;
   if (!isApiUrlConfigured()) return false;
   const signal = AbortSignal.timeout(PROXY_TIMEOUT_MS);
   try {

@@ -8,6 +8,7 @@ import {
   parseUserSearchResults,
 } from "@lib/validation/user";
 import { parsePagedEvents } from "@lib/validation/event";
+import { isOwnerProfileUsername } from "@lib/validation/username";
 import { getApiUrl, isApiUrlConfigured, emptyPagedResponse } from "@utils/api-helpers";
 import { getErrorStatus } from "@utils/error-status";
 import type {
@@ -159,7 +160,7 @@ export async function getUserByUsernameExternalResult(
   username: string,
   options: { skipConnection?: boolean } = {},
 ): Promise<SafeFetchResult<UserPublicResponseDTO>> {
-  if (!username || !username.trim()) {
+  if (!username?.trim() || isOwnerProfileUsername(username.trim())) {
     return { data: null, error: null, status: 404 };
   }
   // Return null (no fetch) when the backend URL is genuinely unconfigured.
@@ -438,6 +439,9 @@ export async function getUserEventsExternalResult(
   status: ProfileEventStatus = "upcoming",
 ): Promise<SafeFetchResult<PagedResponseDTO<EventSummaryResponseDTO>>> {
   const trimmed = username?.trim();
+  if (trimmed && isOwnerProfileUsername(trimmed)) {
+    return { data: null, error: null, status: 404 };
+  }
   // Return an empty page (no fetch) when the backend URL is unconfigured —
   // getApiUrl() falls back to a default host, so guarding on it is dead code.
   if (!trimmed || !isApiUrlConfigured()) {
