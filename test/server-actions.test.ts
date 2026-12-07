@@ -435,6 +435,27 @@ describe("Server Actions - Next.js 16 caching", () => {
       );
     });
 
+    it("logs a 4xx it cannot map to a reason as rejected, not unconfirmed", async () => {
+      const backendError = Object.assign(
+        new Error("HTTP error! status: 429, body: too many requests"),
+        { status: 429 },
+      );
+      mockCreateEvent.mockRejectedValue(backendError);
+
+      await expect(
+        createEventAction(toFormData(buildEventData("Test Event"), DRAFT_ID)),
+      ).rejects.toBe(backendError);
+      expect(logger.info).toHaveBeenCalledWith(
+        "Publish draft",
+        expect.objectContaining({
+          draft_id: DRAFT_ID,
+          step: "publish",
+          result: "rejected",
+          status: 429,
+        }),
+      );
+    });
+
     it.each([
       [409, "HTTP error! status: 409, body: duplicate event", "duplicate"],
       [413, "HTTP error! status: 413, body: request entity too large", "body-limit"],

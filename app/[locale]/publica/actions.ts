@@ -122,7 +122,13 @@ export async function createEventAction(
       return { success: false, reason: failureReason };
     }
 
-    logPublishDraft(draftId, { step: "publish", result: "unconfirmed", status });
+    // A 4xx the backend did not map to a reason is still a refusal: no event exists.
+    const refused = typeof status === "number" && status >= 400 && status < 500;
+    logPublishDraft(draftId, {
+      step: "publish",
+      result: refused ? "rejected" : "unconfirmed",
+      status,
+    });
     throw err;
   }
 
