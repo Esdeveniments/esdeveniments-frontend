@@ -1227,6 +1227,9 @@
       "footer": "El archivo contiene eventos culturales de todas las comarcas de Cataluña. Cada enlace te lleva a un histórico detallado organizado por años y meses."
     },
     "NewsList": {
+      "unavailableTitle": "No podemos cargar las noticias",
+      "unavailableBody": "Vuelve a intentarlo en unos minutos.",
+      "retry": "Volver a intentarlo",
       "emptyTitle": "No hemos encontrado noticias recientes",
       "emptyBody": "Todavía no tenemos novedades {placeIn}, pero seguimos añadiendo cada semana. Mientras tanto, puedes explorar las últimas noticias de otras zonas.",
       "viewAll": "Ver todas las noticias",

@@ -1227,6 +1227,9 @@
       "footer": "The archive contains cultural events from all the counties of Catalonia. Each link takes you to a detailed history organized by years and months."
     },
     "NewsList": {
+      "unavailableTitle": "We can't load the news",
+      "unavailableBody": "Please try again in a few minutes.",
+      "retry": "Try again",
       "emptyTitle": "We haven't found recent news",
       "emptyBody": "We don't have updates {placeIn} yet, but we keep adding more every week. Meanwhile, explore the latest news from other areas.",
       "viewAll": "See all news",

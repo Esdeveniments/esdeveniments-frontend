@@ -24,6 +24,7 @@ export interface PublishDraftPanelProps {
 export interface PosterAutofillCardProps {
   /** Existing poster already attached to the form, if any. */
   currentImageFile: File | null;
+  getDraftId?: () => string | undefined;
   /** Preview URL of the currently attached poster, if any. */
   currentImagePreview: string | null;
   /** Whether the user is authenticated (drives copy without extra redirects). */
@@ -176,7 +177,7 @@ import { CategorySummaryResponseDTO } from "types/api/category";
 import { RegionsGroupedByCitiesResponseDTO } from "types/api/region";
 import { PriceFilterValue, RouteSegments, URLQueryParams } from "types/url-filters";
 import type { FilterKey } from "types/filters";
-import type { NewsSummaryResponseDTO } from "types/api/news";
+import type { NewsListResult, NewsSummaryResponseDTO } from "types/api/news";
 import type { AppLocale, NonDefaultLocale } from "types/i18n";
 import type { EventFormProps, EventPriceFormFields } from "types/event";
 import type {
@@ -1079,9 +1080,7 @@ export interface NewsPaginationProps {
 }
 
 export interface NewsListProps {
-  newsPromise: Promise<
-    import("./api/event").PagedResponseDTO<NewsSummaryResponseDTO>
-  >;
+  newsPromise: Promise<NewsListResult>;
   citiesPromise: Promise<
     import("./api/event").PagedResponseDTO<
       import("./api/city").CitySummaryResponseDTO

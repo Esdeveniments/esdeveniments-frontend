@@ -3,7 +3,8 @@ import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { captureException } from "@sentry/nextjs";
 import { createEvent } from "@lib/api/events";
-import { getErrorStatus } from "@utils/error-status";
+import { logPublishDraft, parsePublishLogId } from "@lib/publish-draft-log";
+import { getErrorStatus, isSessionAuthError } from "@utils/error-status";
 import type { E2EEventExtras } from "types/api/event";
 import type { EventCreateRequestDTO } from "types/api/event";
 import type { CreateEventActionResult } from "types/event";
@@ -11,36 +12,13 @@ import { eventsTag, eventsCategorizedTag, eventTag } from "@lib/cache/tags";
 import { purgeEventPagesFromCdn } from "@lib/cdn/cloudflare-purge";
 import { submitEventsToIndexNow } from "@lib/seo/indexnow";
 import { hubPathsFor } from "@utils/festivity";
-import { fireAndForgetFetch } from "@utils/safe-fetch";
-import { isProductionDeploymentRequest } from "@lib/production-request";
 import { getValidatedImageFile } from "@utils/image-validation";
 import { matchCreateEventFailureReason } from "@utils/publica-analytics";
-
-/**
- * Sends email notification via Pipedream when a new event is published.
- * Only runs in production environment with configured webhook URL.
- * Failures are logged but don't block event creation.
- */
-async function sendNewEventEmail(title: string, slug: string): Promise<void> {
-  const webhookUrl = process.env.NEW_EVENT_EMAIL_URL;
-
-  if (!webhookUrl || !(await isProductionDeploymentRequest())) {
-    return;
-  }
-
-  await fireAndForgetFetch(webhookUrl, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ title, slug }),
-    context: {
-      tags: { section: "publica", action: "send-email" },
-      extra: { title, slug },
-    },
-  });
-}
+import {
+  PUBLISH_ALERT_IMMEDIATE,
+  PUBLISH_ALERT_SPIKE,
+  PUBLISH_ALERT_TAG,
+} from "@utils/sentry-helpers";
 
 /**
  * `formData` carries `event` (EventCreateRequestDTO as a JSON string) and an
@@ -50,16 +28,47 @@ export async function createEventAction(
   formData: FormData,
   e2eExtras?: E2EEventExtras
 ): Promise<CreateEventActionResult> {
+  const draftId = parsePublishLogId(formData.get("draftId"));
+  logPublishDraft(draftId, { step: "publish", result: "started" });
+
+  const capturePublicaCreateError = (
+    error: unknown,
+    tags: Record<string, string>,
+    extra?: Record<string, unknown>,
+  ) =>
+    captureException(error, {
+      tags: {
+        section: "publica-create",
+        [PUBLISH_ALERT_TAG]: PUBLISH_ALERT_IMMEDIATE,
+        ...(draftId ? { draft_id: draftId } : {}),
+        ...tags,
+      },
+      ...(extra ? { extra } : {}),
+    });
+
   const rawEvent = formData.get("event");
   if (typeof rawEvent !== "string") {
-    throw new Error("createEventAction: missing event payload");
+    const err = new Error("createEventAction: missing event payload");
+    logPublishDraft(draftId, { step: "publish", result: "rejected", reason: "missing-payload" });
+    capturePublicaCreateError(err, { failureKind: "missing-payload" });
+    throw err;
   }
   // The backend validates the fields; this only rejects a malformed payload.
-  const data = JSON.parse(rawEvent) as EventCreateRequestDTO;
+  let data: EventCreateRequestDTO;
+  try {
+    data = JSON.parse(rawEvent) as EventCreateRequestDTO;
+  } catch {
+    logPublishDraft(draftId, { step: "publish", result: "rejected", reason: "invalid-payload-json" });
+    // The parser message can quote the payload, so report and rethrow a fixed error.
+    const err = new Error("createEventAction: invalid payload JSON");
+    capturePublicaCreateError(err, { failureKind: "invalid-payload-json" });
+    throw err;
+  }
   let imageFile: File | null;
   try {
     imageFile = await getValidatedImageFile(formData.get("imageFile"));
   } catch {
+    logPublishDraft(draftId, { step: "publish", result: "rejected", reason: "invalid-image" });
     return { success: false, reason: "invalid-image" };
   }
 
@@ -72,50 +81,70 @@ export async function createEventAction(
   let created;
   try {
     // 1. Create the event in your backend
-    created = await createEvent(data, imageFile, e2eExtras);
+    created = await createEvent(data, imageFile, e2eExtras, draftId);
   } catch (err) {
     const status = getErrorStatus(err);
     const message = err instanceof Error ? err.message : String(err);
 
     if (status === 401 || status === 403) {
+      const reason = status === 401 ? "stale-session" : "profile-incomplete";
+      logPublishDraft(draftId, { step: "publish", result: "rejected", status, reason });
+      const isLocalSessionExpiry = status === 401 && isSessionAuthError(err);
       const nextAction =
         status === 401 ? "logout-and-relogin" : "complete-profile";
       console.error(
-        `createEventAction: backend rejected with ${status} \u2014 ${status === 401 ? "Likely stale Bearer \u2014 user should log out and back in." : "Likely profileCompleted: false \u2014 user should complete profile onboarding."}`,
+        `createEventAction: ${isLocalSessionExpiry ? "local session expired (401)" : `backend rejected with ${status}`} \u2014 ${status === 401 ? "Likely stale Bearer \u2014 user should log out and back in." : "Likely profileCompleted: false \u2014 user should complete profile onboarding."}`,
       );
-      captureException(new Error(`createEvent rejected: ${status}`), {
-        tags: {
-          section: "publica-create",
-          authStatus: String(status),
-          nextAction,
-        },
-        extra: {
-          dataFields: Object.keys(data ?? {}),
-        },
-      });
-      return {
-        success: false,
-        reason: status === 401 ? "stale-session" : "profile-incomplete",
-      };
+      if (isLocalSessionExpiry) {
+        // Use a distinct section so Sentry rule 1542803 (immediate OR section:publica-create)
+        // never pages on one expired browser tab; bursts still trigger spike rule 1542804.
+        captureException(new Error("createEvent session expired: 401"), {
+          tags: {
+            section: "publica-session",
+            [PUBLISH_ALERT_TAG]: PUBLISH_ALERT_SPIKE,
+            ...(draftId ? { draft_id: draftId } : {}),
+            authStatus: "401",
+            nextAction,
+          },
+          extra: { dataFields: Object.keys(data ?? {}) },
+        });
+      } else {
+        capturePublicaCreateError(
+          new Error(`createEvent rejected: ${status}`),
+          { authStatus: String(status), nextAction },
+          { dataFields: Object.keys(data ?? {}) },
+        );
+      }
+      return { success: false, reason };
     }
 
     const failureReason = matchCreateEventFailureReason(message, status);
     if (failureReason) {
+      logPublishDraft(draftId, { step: "publish", result: "rejected", status, reason: failureReason });
       return { success: false, reason: failureReason };
     }
 
+    // A 4xx the backend did not map to a reason is still a refusal: no event exists.
+    const refused = typeof status === "number" && status >= 400 && status < 500;
+    logPublishDraft(draftId, {
+      step: "publish",
+      result: refused ? "rejected" : "unconfirmed",
+      status,
+    });
     throw err;
   }
 
-  // 2. Send email notification (fire-and-forget, non-blocking)
-  // Uses `after` to ensure execution completes in serverless environments
-  if (created?.slug && created?.title) {
-    const { title, slug } = created;
-    after(() => sendNewEventEmail(title, slug));
+  const eventId = parsePublishLogId(created?.id);
+  if (eventId) {
+    logPublishDraft(draftId, { step: "publish", result: "created", event_id: eventId });
+  } else {
+    logPublishDraft(draftId, { step: "publish", result: "unconfirmed", reason: "missing-event-id" });
   }
 
-  // 3. Immediately expire cache tags for event lists, categorized collections,
+  // 2. Immediately expire cache tags for event lists, categorized collections,
   // and the newly created slug so the redirect destination renders fresh.
+  // Publish notification emails are sent asynchronously by esdeveniments-backend
+  // after transaction commit (EventPublishedEmailListener).
   updateTag(eventsTag);
   updateTag(eventsCategorizedTag);
   if (created?.slug) {
@@ -131,6 +160,6 @@ export async function createEventAction(
     );
   });
 
-  // 4. Return the created event or result for your client
+  // 3. Return the created event or result for your client
   return { success: true, event: created };
 }

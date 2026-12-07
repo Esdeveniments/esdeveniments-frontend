@@ -1379,3 +1379,7 @@ must stay at or below `BACKEND_EVENTS_MAX_PAGE_SIZE` (`100`). When raising or
 lowering `SITEMAP_EVENTS_PER_CHUNK`, `EVENT_CHUNKS_MAX` in
 `lib/seo/sitemap-chunks.ts` derives from `Math.ceil(10_000 / SITEMAP_EVENTS_PER_CHUNK)`
 so the 10,000-event sitemap cap stays constant.
+
+## Proxy's `applyPageHeaders` overwrites a route handler's `Cache-Control`
+
+Route handlers under `app/[locale]` go through `proxy.ts`, and `applyPageHeaders` (`utils/proxy-page-headers.ts`) sets `Cache-Control` on every proxied response. The news RSS routes sent their own `503` with `private, no-store`, and it went out as `public, s-maxage=1800`, so Cloudflare would have cached the outage. `ROUTE_OWNED_CACHE_RE` now skips `Cache-Control` and `Cache-Tag` for the two `rss.xml` routes. Unit tests that call a route directly never see this; only a probe against a built server does. A new route handler under `app/[locale]` that sets its own cache header needs the same check.

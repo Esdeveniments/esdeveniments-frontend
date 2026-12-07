@@ -4,6 +4,8 @@ import type { EventFormProps } from "types/event";
 import type { PublishDraftLoadResult } from "types/publish-draft";
 import Publica from "@app/[locale]/publica/page";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const mocks = vi.hoisted(() => ({
   load: vi.fn(), save: vi.fn(), discard: vi.fn(),
   user: { id: "a", profileCompleted: true },
@@ -109,7 +111,7 @@ describe("publish draft recovery UI", () => {
     await act(async () => { view.unmount(); });
     expect(mocks.save).toHaveBeenCalledWith(
       { kind: "account", accountId: "a" },
-      { form: expect.objectContaining({ title: "Leaving now" }), imageFile: null, step: 0 }, "r0",
+      { draftId: expect.stringMatching(UUID_RE), form: expect.objectContaining({ title: "Leaving now" }), imageFile: null, step: 0 }, "r0",
     );
   });
 
@@ -153,9 +155,11 @@ describe("publish draft recovery UI", () => {
     expect(screen.getByLabelText("title")).toHaveValue("Still editing");
     expect(screen.queryByText("draftSaved")).not.toBeInTheDocument();
     await act(async () => { fireEvent.click(screen.getByText("draftRetry")); });
+    const draftId: unknown = mocks.save.mock.calls[0][1].draftId;
+    expect(draftId).toMatch(UUID_RE);
     expect(mocks.save).toHaveBeenLastCalledWith(
       { kind: "account", accountId: "a" },
-      { form: expect.objectContaining({ title: "Still editing" }), imageFile: null, step: 0 }, "r0",
+      { draftId, form: expect.objectContaining({ title: "Still editing" }), imageFile: null, step: 0 }, "r0",
     );
     expect(screen.getByText("draftSaved")).toBeInTheDocument();
   });
