@@ -19,7 +19,16 @@ import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
  * @see https://spec.modelcontextprotocol.io/specification/2025-03-26/basic/transports/#streamable-http
  */
 
-const MCP_PROTOCOL_VERSION = "2025-03-26";
+const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18"] as const;
+const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
+
+function pickProtocolVersion(value: unknown): string {
+  return SUPPORTED_PROTOCOL_VERSIONS.includes(
+    value as (typeof SUPPORTED_PROTOCOL_VERSIONS)[number],
+  )
+    ? (value as string)
+    : DEFAULT_PROTOCOL_VERSION;
+}
 const MAX_MCP_BODY_BYTES = 100_000;
 const MAX_MCP_BATCH_SIZE = 5;
 const mcpLimiter = createRateLimiter({
@@ -346,22 +355,16 @@ window.addEventListener('message',e=>{
   return null;
 }
 
-async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
+async function handleRequest(req: JsonRpcRequest, version: string): Promise<JsonRpcResponse> {
   const id = req.id ?? null;
 
   switch (req.method) {
     case "initialize":
       return jsonRpcSuccess(id, {
-        protocolVersion: MCP_PROTOCOL_VERSION,
+        protocolVersion: version,
         capabilities: {
           tools: { listChanged: false },
           resources: { subscribe: false, listChanged: false },
-          experimental: {
-            "ext-apps": {
-              version: "2026-01-26",
-              supported: true,
-            },
-          },
         },
         serverInfo: SERVER_INFO,
         instructions:
@@ -463,10 +466,20 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
 export async function POST(request: NextRequest) {
   const blocked = mcpLimiter.check(request);
   if (blocked) {
-    for (const [key, value] of Object.entries(mcpHeaders())) {
-      blocked.headers.set(key, value);
-    }
-    return blocked;
+    const retryAfter = blocked.headers.get("Retry-After") ?? "60";
+    return new Response(
+      JSON.stringify(
+        jsonRpcError(null, -32000, `Too many requests. Retry after ${retryAfter} seconds.`),
+      ),
+      {
+        status: 429,
+        headers: {
+          ...mcpHeaders(),
+          "Retry-After": retryAfter,
+          "Access-Control-Expose-Headers": "Mcp-Protocol-Version, Retry-After",
+        },
+      },
+    );
   }
 
   const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
@@ -507,14 +520,15 @@ export async function POST(request: NextRequest) {
   try {
     body = JSON.parse(bodyText);
   } catch {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Parse error")),
-      { status: 400, headers: { "Content-Type": "application/json" } },
-    );
+    return new Response(JSON.stringify(jsonRpcError(null, -32700, "Parse error")), {
+      status: 400,
+      headers: mcpHeaders(),
+    });
   }
 
   const accept = request.headers.get("accept") ?? "";
   const wantsSse = accept.includes("text/event-stream");
+  const headerVersion = pickProtocolVersion(request.headers.get("mcp-protocol-version"));
 
   // Handle batch requests
   if (Array.isArray(body)) {
@@ -529,7 +543,7 @@ export async function POST(request: NextRequest) {
     for (const req of body) {
       responses.push(
         isJsonRpcRequest(req)
-          ? await handleRequest(req)
+          ? await handleRequest(req, headerVersion)
           : jsonRpcError(null, -32600, "Invalid JSON-RPC request"),
       );
     }
@@ -537,11 +551,11 @@ export async function POST(request: NextRequest) {
     const filtered = responses.filter((r) => r.id !== null || r.error);
 
     if (wantsSse) {
-      return sseResponse(filtered);
+      return sseResponse(filtered, headerVersion);
     }
     return new Response(JSON.stringify(filtered), {
       status: 200,
-      headers: mcpHeaders(),
+      headers: mcpHeaders(headerVersion),
     });
   }
 
@@ -553,15 +567,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const response = await handleRequest(body);
+  const version =
+    body.method === "initialize"
+      ? pickProtocolVersion(body.params?.protocolVersion)
+      : headerVersion;
+
+  if (body.method === "notifications/initialized") {
+    return new Response(null, { status: 202, headers: mcpHeaders(version) });
+  }
+
+  const response = await handleRequest(body, version);
 
   if (wantsSse) {
-    return sseResponse([response]);
+    return sseResponse([response], version);
   }
 
   return new Response(JSON.stringify(response), {
     status: 200,
-    headers: mcpHeaders(),
+    headers: mcpHeaders(version),
   });
 }
 
@@ -572,7 +595,7 @@ export async function GET() {
       jsonrpc: "2.0",
       id: null,
       result: {
-        protocolVersion: MCP_PROTOCOL_VERSION,
+        protocolVersion: DEFAULT_PROTOCOL_VERSION,
         serverInfo: SERVER_INFO,
         capabilities: {
           tools: { listChanged: false },
@@ -601,21 +624,21 @@ export async function OPTIONS() {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Protocol-Version",
-      "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
+      "Access-Control-Expose-Headers": "Mcp-Protocol-Version, Retry-After",
     },
   });
 }
 
-function mcpHeaders(): Record<string, string> {
+function mcpHeaders(version = DEFAULT_PROTOCOL_VERSION): Record<string, string> {
   return {
     "Content-Type": "application/json",
-    "Mcp-Protocol-Version": MCP_PROTOCOL_VERSION,
+    "Mcp-Protocol-Version": version,
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
   };
 }
 
-function sseResponse(responses: JsonRpcResponse[]): Response {
+function sseResponse(responses: JsonRpcResponse[], version = DEFAULT_PROTOCOL_VERSION): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     start(controller) {
@@ -634,7 +657,7 @@ function sseResponse(responses: JsonRpcResponse[]): Response {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
       Connection: "keep-alive",
-      "Mcp-Protocol-Version": MCP_PROTOCOL_VERSION,
+      "Mcp-Protocol-Version": version,
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
     },
