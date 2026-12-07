@@ -11,6 +11,7 @@ import { MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE } from "@uti
 import { isValidEventSlug } from "@utils/event-helpers";
 import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
 import { madridTodayYmd } from "@lib/dates";
+import { CARD_RESOURCES, readCardResource } from "@lib/mcp/cards";
 import { getEventForMcp, searchEvents } from "@lib/mcp/events";
 import { parseSearchArgs } from "@lib/mcp/search-args";
 import { buildInstructions, formatDetailText, formatSearchText } from "@lib/mcp/text";
@@ -72,18 +73,7 @@ const RESOURCES = [
     description: "OpenAPI 3.1.0 spec for all public API endpoints",
     mimeType: "application/json",
   },
-  {
-    uri: "ui://esdeveniments-cat/events-search",
-    name: "Events Search UI",
-    description: "Interactive search interface for cultural events in Catalonia",
-    mimeType: "text/html",
-  },
-  {
-    uri: "ui://esdeveniments-cat/event-detail",
-    name: "Event Detail UI",
-    description: "Interactive event detail view with map and calendar integration",
-    mimeType: "text/html",
-  },
+  ...CARD_RESOURCES,
 ];
 
 function jsonRpcSuccess(id: string | number | null, result: unknown): JsonRpcResponse {
@@ -173,120 +163,6 @@ async function handleToolCall(
   }
 }
 
-function generateAppHtml(uri: string): string | null {
-  if (uri === "ui://esdeveniments-cat/events-search") {
-    return `<!DOCTYPE html>
-<html lang="ca">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Esdeveniments.cat — Events Search</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,sans-serif;padding:16px;color:#1a1a1a;background:#fff}
-h1{font-size:1.25rem;margin-bottom:12px}
-.field{margin-bottom:8px}
-label{display:block;font-size:.85rem;font-weight:600;margin-bottom:2px}
-input,select{width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:.9rem}
-button{background:#e63946;color:#fff;border:none;padding:10px 20px;border-radius:6px;font-size:.9rem;cursor:pointer;margin-top:8px}
-button:hover{background:#c1121f}
-#results{margin-top:16px}
-.event{border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:8px}
-.event h3{font-size:1rem;margin-bottom:4px}
-.event p{font-size:.85rem;color:#4b5563}
-</style>
-</head>
-<body>
-<h1>Cerca esdeveniments culturals</h1>
-<div class="field"><label>Lloc</label><input id="place" placeholder="barcelona, girona..."/></div>
-<div class="field"><label>Categoria</label><input id="category" placeholder="concerts, teatre..."/></div>
-<div class="field"><label>Data</label><select id="byDate"><option value="">Tots</option><option value="avui">Avui</option><option value="dema">Demà</option><option value="setmana">Aquesta setmana</option><option value="cap-de-setmana">Cap de setmana</option></select></div>
-<div class="field"><label>Cerca</label><input id="term" placeholder="Paraula clau..."/></div>
-<button onclick="search()">Cercar</button>
-<div id="results"></div>
-<script>
-function search(){
-  const args={};
-  ['place','category','byDate','term'].forEach(k=>{const v=document.getElementById(k).value;if(v)args[k]=v});
-  window.parent.postMessage({type:'mcp:tool_call',tool:'listEvents',arguments:args},'*');
-}
-window.addEventListener('message',e=>{
-  if(e.source!==window.parent)return;
-  if(e.data?.type==='mcp:tool_result'){
-    try{
-      const d=JSON.parse(e.data.content);
-      const el=document.getElementById('results');
-      el.replaceChildren();
-      if(!d.events?.length){const p=document.createElement('p');p.textContent='Cap resultat';el.appendChild(p);return}
-      d.events.forEach(ev=>{
-        const item=document.createElement('div');item.className='event';
-        const title=document.createElement('h3');title.textContent=ev.title||'';
-        const meta=document.createElement('p');meta.textContent=[ev.startDate||'',ev.location||ev.city?.name||''].filter(Boolean).join(' · ');
-        item.append(title,meta);el.appendChild(item);
-      });
-    }catch{}
-  }
-});
-</script>
-</body>
-</html>`;
-  }
-
-  if (uri === "ui://esdeveniments-cat/event-detail") {
-    return `<!DOCTYPE html>
-<html lang="ca">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Esdeveniments.cat — Event Detail</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,sans-serif;padding:16px;color:#1a1a1a;background:#fff}
-h1{font-size:1.25rem;margin-bottom:8px}
-.meta{font-size:.85rem;color:#4b5563;margin-bottom:12px}
-.desc{font-size:.9rem;line-height:1.5}
-.tags{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
-.tag{background:#fee2e2;color:#991b1b;padding:4px 10px;border-radius:12px;font-size:.8rem}
-a{color:#e63946}
-#event{display:none}
-#loading{text-align:center;padding:20px;color:#6b7280}
-</style>
-</head>
-<body>
-<div id="loading">Carregant...</div>
-<div id="event">
-<h1 id="title"></h1>
-<div class="meta"><span id="dates"></span> · <span id="location"></span></div>
-<div class="desc" id="description"></div>
-<div class="tags" id="categories"></div>
-<p style="margin-top:12px"><a id="link" href="#" target="_blank">Veure a Esdeveniments.cat →</a></p>
-</div>
-<script>
-window.addEventListener('message',e=>{
-  if(e.source!==window.parent)return;
-  if(e.data?.type==='mcp:tool_result'){
-    try{
-      const ev=JSON.parse(e.data.content);
-      document.getElementById('loading').style.display='none';
-      document.getElementById('event').style.display='block';
-      document.getElementById('title').textContent=ev.title||'';
-      document.getElementById('dates').textContent=[ev.startDate,ev.endDate].filter(Boolean).join(' – ');
-      document.getElementById('location').textContent=ev.location||ev.city?.name||'';
-      document.getElementById('description').textContent=(ev.description||'').slice(0,500);
-      const categories=document.getElementById('categories');categories.replaceChildren();
-      if(ev.categories?.length){ev.categories.forEach(c=>{const tag=document.createElement('span');tag.className='tag';tag.textContent=typeof c==='string'?c:(c.name||'');categories.appendChild(tag);})}
-      if(ev.url){const a=document.getElementById('link');a.href=ev.url;a.style.display='inline'}
-    }catch{}
-  }
-});
-</script>
-</body>
-</html>`;
-  }
-
-  return null;
-}
-
 async function handleRequest(req: JsonRpcRequest, version: string): Promise<JsonRpcResponse> {
   const id = req.id ?? null;
 
@@ -350,13 +226,11 @@ async function handleRequest(req: JsonRpcRequest, version: string): Promise<Json
 
       // Handle ui:// resources for MCP Apps
       if (uri.startsWith("ui://")) {
-        const html = generateAppHtml(uri);
-        if (!html) {
+        const card = readCardResource(uri);
+        if (!card) {
           return jsonRpcError(id, -32602, `Unknown UI resource: ${uri}`);
         }
-        return jsonRpcSuccess(id, {
-          contents: [{ uri, mimeType: "text/html", text: html }],
-        });
+        return jsonRpcSuccess(id, { contents: [card] });
       }
 
       try {

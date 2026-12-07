@@ -73,3 +73,10 @@ export interface McpSearchResult {
   hasMore: boolean;
   events: McpEventSummary[];
 }
+
+export interface McpCardResource {
+  uri: string;
+  mimeType: string;
+  text: string;
+  _meta: Record<string, unknown>;
+}

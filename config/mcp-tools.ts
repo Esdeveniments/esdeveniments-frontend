@@ -1,3 +1,4 @@
+import { MCP_CARD_DETAIL_URI, MCP_CARD_SEARCH_URI } from "@utils/constants";
 import { BY_DATE_VALUES } from "types/mcp";
 
 /**
@@ -68,7 +69,7 @@ export const MCP_TOOLS = [
       required: ["today", "range", "total", "complete", "page", "size", "hasMore", "events"],
     },
     annotations: { title: "List Events", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-    _meta: { ui: { resourceUri: "ui://esdeveniments-cat/events-search" } },
+    _meta: { ui: { resourceUri: MCP_CARD_SEARCH_URI } },
   },
   {
     name: "getEvent",
@@ -116,7 +117,7 @@ export const MCP_TOOLS = [
       ],
     },
     annotations: { title: "Get Event Details", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-    _meta: { ui: { resourceUri: "ui://esdeveniments-cat/event-detail" } },
+    _meta: { ui: { resourceUri: MCP_CARD_DETAIL_URI } },
   },
   {
     name: "listNews",

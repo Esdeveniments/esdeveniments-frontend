@@ -1,0 +1,147 @@
+import { execFileSync } from "node:child_process";
+import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
+import { siteUrl } from "@config/index";
+import { CARD_RESOURCES, claudeSandboxDomain, readCardResource } from "@lib/mcp/cards";
+import { POST } from "../app/mcp/route";
+import {
+  MCP_APP_BUNDLE_PATH,
+  MCP_CARD_DETAIL_URI,
+  MCP_CARD_MIME_TYPE,
+  MCP_CARD_SEARCH_URI,
+} from "@utils/constants";
+
+vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
+vi.mock("@sentry/nextjs", () => ({
+  captureException: vi.fn(),
+  captureMessage: vi.fn(),
+}));
+
+function buildRequest(body: object, clientIp: string): NextRequest {
+  return new NextRequest("http://localhost:3000/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": clientIp },
+    body: JSON.stringify(body),
+  });
+}
+
+async function call(method: string, params: object, clientIp: string) {
+  const response = await POST(
+    buildRequest({ jsonrpc: "2.0", id: 1, method, params }, clientIp),
+  );
+  return response.json();
+}
+
+function moduleScriptOf(html: string): string {
+  const open = '<script type="module">';
+  const start = html.indexOf(open) + open.length;
+  return html.slice(start, html.indexOf("</script>", start));
+}
+
+function checkModuleScript(source: string): void {
+  execFileSync("node", ["--input-type=module", "--check"], {
+    input: source,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+}
+
+describe("MCP App cards", () => {
+  it("lists both cards with the MCP App MIME type", async () => {
+    expect(CARD_RESOURCES.every((resource) => resource.mimeType === MCP_CARD_MIME_TYPE)).toBe(
+      true,
+    );
+
+    const body = await call("resources/list", {}, "203.0.113.110");
+    const uris = body.result.resources.map((resource: { uri: string }) => resource.uri);
+
+    expect(uris).toContain(MCP_CARD_SEARCH_URI);
+    expect(uris).toContain(MCP_CARD_DETAIL_URI);
+  });
+
+  it("returns the search card with CSP, domain and no border", () => {
+    const origin = new URL(siteUrl).origin;
+
+    expect(readCardResource(MCP_CARD_SEARCH_URI)?._meta).toEqual({
+      ui: {
+        prefersBorder: false,
+        csp: { resourceDomains: [origin] },
+        domain: claudeSandboxDomain(`${siteUrl}/mcp`),
+      },
+      "openai/widgetDomain": siteUrl,
+    });
+  });
+
+  it("asks for a border on the detail card", () => {
+    expect(readCardResource(MCP_CARD_DETAIL_URI)?._meta).toMatchObject({
+      ui: { prefersBorder: true },
+    });
+  });
+
+  it("derives the Claude sandbox domain from the server URL", () => {
+    expect(claudeSandboxDomain("https://example.com/mcp")).toMatch(
+      /^[0-9a-f]{32}\.claudemcpcontent\.com$/,
+    );
+  });
+
+  it("returns null for a URI that is not a card", () => {
+    expect(readCardResource("ui://esdeveniments-cat/other")).toBeNull();
+  });
+
+  it("builds the cards without innerHTML, fetch or storage", () => {
+    for (const uri of [MCP_CARD_SEARCH_URI, MCP_CARD_DETAIL_URI]) {
+      const html = readCardResource(uri)?.text ?? "";
+
+      expect(html).toContain(MCP_APP_BUNDLE_PATH);
+      expect(html).not.toContain("innerHTML");
+      expect(html).not.toContain("fetch(");
+      expect(html).not.toContain("document.cookie");
+      expect(html).not.toContain("localStorage");
+      expect(html).not.toContain("sessionStorage");
+    }
+  });
+
+  it("has a module script that parses", () => {
+    expect(() => checkModuleScript("const = ;")).toThrow();
+
+    for (const uri of [MCP_CARD_SEARCH_URI, MCP_CARD_DETAIL_URI]) {
+      const html = readCardResource(uri)?.text ?? "";
+
+      expect(() => checkModuleScript(moduleScriptOf(html))).not.toThrow();
+    }
+  });
+
+  it("points the two event tools at the versioned cards", async () => {
+    const body = await call("tools/list", {}, "203.0.113.111");
+    const tools = body.result.tools as {
+      name: string;
+      _meta?: { ui?: { resourceUri: string } };
+    }[];
+
+    expect(tools.find((tool) => tool.name === "listEvents")?._meta?.ui?.resourceUri).toBe(
+      MCP_CARD_SEARCH_URI,
+    );
+    expect(tools.find((tool) => tool.name === "getEvent")?._meta?.ui?.resourceUri).toBe(
+      MCP_CARD_DETAIL_URI,
+    );
+    for (const name of ["listNews", "listCategories", "listPlaces"]) {
+      expect(tools.find((tool) => tool.name === name)?._meta?.ui).toBeUndefined();
+    }
+  });
+
+  it("answers resources/read for a card with the card HTML", async () => {
+    const body = await call("resources/read", { uri: MCP_CARD_SEARCH_URI }, "203.0.113.112");
+
+    expect(body.result.contents[0].mimeType).toBe(MCP_CARD_MIME_TYPE);
+    expect(body.result.contents[0].text).toContain(MCP_APP_BUNDLE_PATH);
+  });
+
+  it("returns an error for an unknown ui:// URI", async () => {
+    const body = await call(
+      "resources/read",
+      { uri: "ui://esdeveniments-cat/unknown" },
+      "203.0.113.113",
+    );
+
+    expect(body.error.code).toBe(-32602);
+  });
+});

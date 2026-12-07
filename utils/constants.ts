@@ -494,3 +494,6 @@ export const MCP_RATE_LIMIT_TEXT = `Fair use: stay under ${MCP_RATE_LIMIT_PER_MI
 
 export const MCP_APP_SDK_VERSION = "2.0.4";
 export const MCP_APP_BUNDLE_PATH = `/static/ext-apps-v${MCP_APP_SDK_VERSION}/app-with-deps.js`;
+export const MCP_CARD_SEARCH_URI = "ui://esdeveniments-cat/events-search/v1";
+export const MCP_CARD_DETAIL_URI = "ui://esdeveniments-cat/event-detail/v1";
+export const MCP_CARD_MIME_TYPE = "text/html;profile=mcp-app";
