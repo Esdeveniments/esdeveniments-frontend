@@ -53,6 +53,7 @@ export const PublishDraftMetadataSchema = z.object({
 export const PublishDraftRecordSchema = z.object({
   version: z.literal(PUBLISH_DRAFT_VERSION),
   owner: PublishDraftOwnerSchema,
+  draftId: z.string().uuid().optional().catch(undefined),
   revision: z.string().uuid(),
   updatedAt: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   form: PublishDraftFormSchema,

@@ -63,6 +63,7 @@ export async function loadPublishDraft(
         status: "found",
         revision,
         draft: {
+          ...(record.draftId ? { draftId: record.draftId } : {}),
           form: record.form,
           ...(record.step !== undefined ? { step: record.step } : {}),
           updatedAt: record.updatedAt,
@@ -112,6 +113,7 @@ export async function savePublishDraft(
     const record = PublishDraftRecordSchema.safeParse({
       version: PUBLISH_DRAFT_VERSION,
       owner: parsedOwner.data,
+      draftId: input.draftId,
       revision: crypto.randomUUID(),
       updatedAt: Date.now(),
       form: form.data,

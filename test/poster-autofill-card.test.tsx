@@ -106,6 +106,7 @@ describe("PosterAutofillCard", () => {
       );
     vi.stubGlobal("fetch", fetchSpy);
 
+    const draftId = crypto.randomUUID();
     const onPosterPrepared = vi.fn();
     const onExtractionApplied = vi.fn().mockResolvedValue({
       filledFields: ["title", "description", "town", "dates"],
@@ -120,6 +121,7 @@ describe("PosterAutofillCard", () => {
     render(
       <PosterAutofillCard
         currentImageFile={sampleFile}
+        getDraftId={() => draftId}
         currentImagePreview="data:image/jpeg;base64,abc"
         isAuthenticated={true}
         isAuthLoading={false}
@@ -141,6 +143,10 @@ describe("PosterAutofillCard", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("poster-autofill-success")).toBeInTheDocument(),
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/events/extract-poster",
+      expect.objectContaining({ method: "POST", headers: { "X-Publish-Draft-Id": draftId } }),
     );
     expect(onPosterPrepared).toHaveBeenCalledWith(sampleFile);
     expect(onExtractionApplied).toHaveBeenCalledWith(

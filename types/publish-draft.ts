@@ -1,5 +1,5 @@
 import type { AuthUser } from "./auth";
-import type { EventFormStep, FormData } from "./event";
+import type { CreateEventFailureReason, EventFormStep, FormData } from "./event";
 import type { z } from "zod";
 import type { PublishDraftRecordSchema, PublishResumeIntentSchema } from "@lib/validation/publish-draft";
 
@@ -9,6 +9,16 @@ export type PublishDraftOwner =
 
 export type PublishDraftForm = Partial<Omit<FormData, "id">>;
 export type PublishDraftRevision = string | null;
+export type PublishDraftLog =
+  | { step: "poster_scan"; result: "completed" | "failed"; status: number }
+  | { step: "publish"; result: "started" }
+  | {
+      step: "publish";
+      result: "rejected" | "unconfirmed";
+      status?: number;
+      reason?: CreateEventFailureReason | "missing-payload" | "invalid-payload-json" | "missing-event-id";
+    }
+  | { step: "publish"; result: "created"; event_id: string };
 export type PublishResumeIntent = z.infer<typeof PublishResumeIntentSchema>;
 export type PublishDraftRecord = z.infer<typeof PublishDraftRecordSchema>;
 export type PublishResumeStage = PublishResumeIntent["stage"];
@@ -18,6 +28,7 @@ export type PublishResumeReadResult =
   | { ok: false; reason: "missing" | "invalid" | "unavailable" };
 
 export interface PublishDraftInput {
+  draftId?: string;
   form: PublishDraftForm;
   imageFile: File | null;
   step?: EventFormStep;

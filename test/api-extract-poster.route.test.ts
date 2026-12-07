@@ -7,6 +7,12 @@ const mocks = vi.hoisted(() => ({
   resolveSession: vi.fn(),
   fetchCategories: vi.fn(),
   completeWithAiGateway: vi.fn(),
+  logDraft: vi.fn(),
+}));
+
+vi.mock("@sentry/nextjs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@sentry/nextjs")>()),
+  logger: { info: mocks.logDraft },
 }));
 
 vi.mock("@lib/auth/session", () => ({
@@ -54,6 +60,7 @@ function makeMultipartRequest(
     locale?: string;
     contentLengthOverride?: string;
     transferEncoding?: string;
+    draftId?: string;
   },
 ): NextRequest {
   const form = new FormData();
@@ -82,6 +89,9 @@ function makeMultipartRequest(
     if (options?.transferEncoding) {
       headers.set("transfer-encoding", options.transferEncoding);
     }
+    if (options?.draftId) {
+      headers.set("X-Publish-Draft-Id", options.draftId);
+    }
     return new NextRequest("http://localhost:3000/api/events/extract-poster", {
       method: "POST",
       headers,
@@ -91,6 +101,7 @@ function makeMultipartRequest(
 }
 
 const originalToken = process.env.GATEWAY_TOKEN;
+const DRAFT_ID = "bb227dda-9010-4bbb-8a8e-68ce39978c4a";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -152,6 +163,40 @@ describe("GET /api/events/extract-poster", () => {
 });
 
 describe("POST /api/events/extract-poster", () => {
+  it("correlates a failed gateway request and a successful retry to one draft", async () => {
+    mocks.completeWithAiGateway.mockResolvedValueOnce({
+      ok: false,
+      reason: "upstream_error",
+      status: 502,
+      message: "private gateway response",
+    });
+    const bytes = await makeJpegBytes(300, 300);
+    const file = new File([bytes], "poster.jpg", { type: "image/jpeg" });
+    const failed = await makeMultipartRequest(file, { draftId: DRAFT_ID, sequence: 1 });
+    const retry = await makeMultipartRequest(file, { draftId: DRAFT_ID, sequence: 2 });
+
+    expect((await POST(failed)).status).toBe(502);
+    expect((await POST(retry)).status).toBe(200);
+    expect(mocks.logDraft).toHaveBeenCalledWith(
+      "Publish draft",
+      expect.objectContaining({ draft_id: DRAFT_ID, step: "poster_scan", result: "failed", status: 502 }),
+    );
+    expect(mocks.logDraft).toHaveBeenCalledWith(
+      "Publish draft",
+      expect.objectContaining({ draft_id: DRAFT_ID, step: "poster_scan", result: "completed", status: 200 }),
+    );
+    expect(JSON.stringify(mocks.logDraft.mock.calls)).not.toContain("private gateway response");
+  });
+
+  it("ignores a malformed draft ID and still processes the poster", async () => {
+    const bytes = await makeJpegBytes(300, 300);
+    const file = new File([bytes], "poster.jpg", { type: "image/jpeg" });
+    const request = await makeMultipartRequest(file, { draftId: "owner@example.com" });
+
+    expect((await POST(request)).status).toBe(200);
+    expect(mocks.logDraft).not.toHaveBeenCalled();
+  });
+
   it("rejects unauthenticated requests with 401 before touching ai-gateway", async () => {
     mocks.resolveSession.mockResolvedValueOnce({
       kind: "unauthorized",

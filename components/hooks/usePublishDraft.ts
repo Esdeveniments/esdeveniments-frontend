@@ -29,6 +29,16 @@ export function usePublishDraft({
   const session = useRef<PublishDraftSession | null>(null);
   const edited = useRef(false);
   const latestInput = useRef({ form, imageFile, step });
+  const currentDraftId = useRef<string | undefined>(undefined);
+  const ensureDraftId = useCallback(() => (
+    currentDraftId.current ??= globalThis.crypto?.randomUUID?.()
+  ), []);
+  const getDraftId = useCallback(() => {
+    if (currentDraftId.current) return currentDraftId.current;
+    const draftId = ensureDraftId();
+    if (draftId) session.current?.edit({ ...latestInput.current, draftId });
+    return draftId;
+  }, [ensureDraftId]);
   const restoringBuffer = useSyncExternalStore(subscribeBuffer, hasBufferedDraft, hasBufferedDraft);
   const completed = useRef(false);
   // Owner of the open session: the ref is for the effect (it needs the previous
@@ -45,6 +55,10 @@ export function usePublishDraft({
   const restoreCallback = useRef(onRestore);
   const resetCallback = useRef(onReset);
   useEffect(() => { restoreCallback.current = onRestore; resetCallback.current = onReset; }, [onRestore, onReset]);
+  const applyRestore = useCallback((...args: Parameters<typeof onRestore>) => {
+    currentDraftId.current = args[0].draftId;
+    restoreCallback.current(...args);
+  }, []);
 
   useEffect(() => { latestInput.current = { form, imageFile, step }; }, [form, imageFile, step]);
   useEffect(() => {
@@ -53,6 +67,7 @@ export function usePublishDraft({
     pendingHydrationDraft = null;
     window.removeEventListener("beforeunload", warnPendingHydration);
     edited.current = true;
+    currentDraftId.current = buffered.draftId;
     if (buffered.form !== latestInput.current.form || buffered.imageFile !== latestInput.current.imageFile ||
         buffered.step !== latestInput.current.step) {
       restoreCallback.current({ ...buffered, updatedAt: Date.now() });
@@ -64,7 +79,7 @@ export function usePublishDraft({
     if (!isAuthLoading) return;
     return () => {
       if (generation !== hydrationGeneration || !edited.current) return;
-      pendingHydrationDraft = latestInput.current;
+      pendingHydrationDraft = { ...latestInput.current, draftId: currentDraftId.current };
       window.addEventListener("beforeunload", warnPendingHydration);
     };
   }, [isAuthLoading]);
@@ -74,6 +89,7 @@ export function usePublishDraft({
     if (ownerKey.current !== null && ownerKey.current !== resolvedOwnerKey) {
       edited.current = false;
       completed.current = false;
+      currentDraftId.current = undefined;
       resetCallback.current();
     }
     ownerKey.current = resolvedOwnerKey;
@@ -103,7 +119,7 @@ export function usePublishDraft({
       if (result?.matchesResume) {
         setResumeFailed(false);
         if (result.resumed && result.status === "found") {
-          restoreCallback.current(result.draft, true, request?.ok ? request.intent : undefined);
+          applyRestore(result.draft, true, request?.ok ? request.intent : undefined);
         }
       } else if (request?.ok || request?.reason !== "missing") {
         setResumeFailed(true);
@@ -115,13 +131,13 @@ export function usePublishDraft({
       if (completed.current) current.dispose();
       else void current.flush().finally(() => current.dispose());
     };
-  }, [accountId, isAuthLoading, restoringBuffer, ownerChanged, resolvedOwnerKey]);
+  }, [accountId, isAuthLoading, restoringBuffer, ownerChanged, resolvedOwnerKey, applyRestore]);
 
   useEffect(() => {
     if (!edited.current || completed.current || !session.current) return;
     edited.current = false;
-    session.current?.edit({ form, imageFile, step });
-  }, [form, imageFile, step, accountId, isAuthLoading, restoringBuffer]);
+    session.current.edit({ form, imageFile, step, draftId: ensureDraftId() });
+  }, [form, imageFile, step, accountId, isAuthLoading, restoringBuffer, ensureDraftId]);
 
   // No deps: `edited` is a ref, so re-check after every render.
   useEffect(() => {
@@ -142,7 +158,7 @@ export function usePublishDraft({
   };
   const restore = () => {
     const draft = session.current?.restore();
-    if (draft) { clearGuestReturn(); edited.current = false; setResumeFailed(false); onRestore(draft); }
+    if (draft) { clearGuestReturn(); edited.current = false; setResumeFailed(false); applyRestore(draft); }
   };
   const finishGuestReturn = (current: PublishDraftSession | null, draft: PublishDraft | null = null) => {
     if (!current || current !== session.current) return;
@@ -151,7 +167,7 @@ export function usePublishDraft({
     if (draft) {
       edited.current = false;
       setResumeFailed(false);
-      onRestore(draft, true, intent);
+      applyRestore(draft, true, intent);
     }
   };
   const restoreGuest = async () => {
@@ -165,20 +181,27 @@ export function usePublishDraft({
   };
   const discard = async () => {
     edited.current = false;
-    const result = await session.current?.discard();
-    if (result?.ok) { clearGuestReturn(); setResumeFailed(false); onReset(); }
+    const current = session.current;
+    const result = await current?.discard();
+    if (result?.ok && session.current === current) {
+      currentDraftId.current = undefined;
+      clearGuestReturn();
+      setResumeFailed(false);
+      onReset();
+    }
     return result;
   };
   const flush = async (override?: Partial<PublishDraftInput>): Promise<PublishDraftFlushResult> => {
     if (edited.current || override) {
       edited.current = false;
-      session.current?.edit({ form, imageFile, step, ...override });
+      session.current?.edit({ form, imageFile, step, ...override, draftId: ensureDraftId() });
     }
     return session.current?.flush() ?? { ok: false, reason: "unavailable" };
   };
   const complete = async () => {
     completed.current = true;
     edited.current = false;
+    currentDraftId.current = undefined;
     return session.current?.discard() ?? { ok: false, reason: "unavailable" };
   };
   const prepareResume = async (
@@ -202,6 +225,6 @@ export function usePublishDraft({
   const ownerState: PublishDraftSessionState = !ownerChanged ? state : {
     ...initialPublishDraftState, status: "error", dirty: state.dirty, failure: { ok: false, reason: "unavailable" },
   };
-  return { ...ownerState, markEdited, restore, restoreGuest, discard, flush, complete, prepareResume, resumeFailed, ownerChanged, retry,
+  return { ...ownerState, markEdited, restore, restoreGuest, discard, flush, complete, prepareResume, resumeFailed, ownerChanged, retry, getDraftId,
     claimPublication: () => session.current?.claimPublication() };
 }

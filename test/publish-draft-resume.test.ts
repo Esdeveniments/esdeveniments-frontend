@@ -87,13 +87,14 @@ describe("deliberate guest handoff boundary for guest editing", () => {
 
   it("moves real bytes and metadata atomically, fences the guest and leaves no implicit adoption", async () => {
     const file = new File([new Uint8Array([1, 2, 3])], "poster.png", { type: "image/png", lastModified: 123 });
-    const revision = savedRevision(await savePublishDraft(guest, { form: { title: "Guest" }, imageFile: file }, null));
+    const draftId = crypto.randomUUID();
+    const revision = savedRevision(await savePublishDraft(guest, { draftId, form: { title: "Guest" }, imageFile: file }, null));
     expect(await loadPublishDraft(accountA)).toMatchObject({ status: "empty" });
     const result = await preparePublishDraftResume(accountA, { ...intent(revision), owner: guest });
     expect(result.ok).toBe(true);
     expect(await rawDraft("guest")).toBeUndefined();
     const loaded = await loadPublishDraft(accountA);
-    expect(loaded).toMatchObject({ status: "found", draft: { form: { title: "Guest" }, imageFile: {
+    expect(loaded).toMatchObject({ status: "found", draft: { draftId, form: { title: "Guest" }, imageFile: {
       name: file.name, type: file.type, lastModified: file.lastModified, size: file.size,
     } } });
     if (!loaded.ok || loaded.status !== "found") throw new Error("Draft missing");

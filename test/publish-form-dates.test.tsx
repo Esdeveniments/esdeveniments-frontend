@@ -33,7 +33,7 @@ vi.mock("@components/hooks/usePublishDraft", () => ({
       status: "idle", pendingDraft: null, failure: null, dirty: false, canDiscard: false, guestConflict: false,
       ownerChanged: false, markEdited: vi.fn(), restore: vi.fn(), restoreGuest: vi.fn(), discard: vi.fn(),
       retry: vi.fn(), flush: vi.fn(), complete: vi.fn(), prepareResume: vi.fn(), resumeFailed: vi.fn(),
-      claimPublication: vi.fn(),
+      claimPublication: vi.fn(), getDraftId: vi.fn(),
     };
   },
 }));

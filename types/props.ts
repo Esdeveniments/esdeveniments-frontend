@@ -24,6 +24,7 @@ export interface PublishDraftPanelProps {
 export interface PosterAutofillCardProps {
   /** Existing poster already attached to the form, if any. */
   currentImageFile: File | null;
+  getDraftId?: () => string | undefined;
   /** Preview URL of the currently attached poster, if any. */
   currentImagePreview: string | null;
   /** Whether the user is authenticated (drives copy without extra redirects). */
