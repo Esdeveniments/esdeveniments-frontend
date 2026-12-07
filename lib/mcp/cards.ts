@@ -248,7 +248,7 @@ async function loadMore(button) {
     const events = data.events || [];
     for (const event of events) track.append(eventCard(event));
     lastPage = data.page;
-    if (!data.hasMore) button.hidden = true;
+    if (!data.hasMore) button.remove();
     if (lastResult && lastResult.structuredContent) {
       const loaded = lastResult.structuredContent;
       loaded.events = (loaded.events || []).concat(events);

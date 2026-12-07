@@ -259,4 +259,19 @@ describe("MCP App cards", () => {
     expect(document.querySelector(".card a")?.textContent).toBe("Ver el evento");
     expect(document.querySelector(".more")).toBeNull();
   });
+
+  it("removes the More button after the last page", async () => {
+    const second = { ...cardEvent, id: "e2", slug: "gota", title: "Gota" };
+    const handlers = runCard(MCP_CARD_SEARCH_URI, {}, {
+      structuredContent: { events: [second], page: 1, hasMore: false },
+    });
+    handlers.toolinput?.({ arguments: { place: "cardedeu" } });
+    showResult(handlers, true);
+
+    document.querySelector<HTMLButtonElement>(".more")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.querySelectorAll(".card").length).toBe(2);
+    expect(document.querySelector(".more")).toBeNull();
+  });
 });

@@ -49,15 +49,15 @@
             },
             {
               "description": "Open the first listing",
-              "prompt": "Obre la primera fitxa i digues'm on és i quan comença.",
-              "tools_triggered": "getEvent",
-              "expected_behavior": "Calls getEvent with the slug of a listing from the previous search and answers from its output: where it takes place, when it starts and the event link. A start time the listing does not have is reported as missing, not invented."
+              "prompt": "Cerca actes a Cardedeu aquest cap de setmana, obre la primera fitxa i digues'm on és i quan comença.",
+              "tools_triggered": "listEvents, getEvent",
+              "expected_behavior": "Calls listEvents for Cardedeu with the weekend range, then getEvent with the slug of the first listing and answers from its output: where it takes place, when it starts and the event link. A start time the listing does not have is reported as missing, not invented."
             },
             {
               "description": "Free plans with unverified conditions",
               "prompt": "Només vull plans gratuïts, a cobert i a menys de 20 minuts. Si l'agenda no ho indica, digues-m'ho.",
               "tools_triggered": "listEvents",
-              "expected_behavior": "Calls listEvents with the free filter and the requested dates. Every plan falls inside the range. The tool has no indoor or travel-time data, so those conditions are reported as not verified instead of assumed."
+              "expected_behavior": "Calls listEvents with the free filter and the requested dates. Every plan falls inside the range. The search results carry no price, so a listing is not called free unless getEvent shows a free price. The tool has no indoor or travel-time data, so those conditions are reported as not verified instead of assumed."
             },
             {
               "description": "Find categories",

@@ -35,8 +35,8 @@ export function formatSearchText(result: McpSearchResult): string {
 }
 
 export function formatDetailText(event: McpEventDetail): string {
-  const where =
-    event.city && event.region ? `${event.place} (${event.city}, ${event.region})` : event.place;
+  const area = [event.city, event.region].filter(Boolean).join(", ");
+  const where = area ? `${event.place} (${area})` : event.place;
   const description = event.description.trim();
   return [
     event.title,

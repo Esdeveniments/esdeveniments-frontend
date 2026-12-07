@@ -78,8 +78,20 @@ export function createRateLimiter({
     prune(now);
 
     const key = getClientIp(request);
-    const entry = map.get(key);
 
+    // The total cap comes first: while it is full no key is created or counted,
+    // so a client retrying during a shared block keeps its own allowance.
+    if (maxTotal !== undefined) {
+      if (now >= totalResetAt) {
+        windowTotal = 0;
+        totalResetAt = now + windowMs;
+      }
+      if (windowTotal >= maxTotal) {
+        return { blocked: tooMany(totalResetAt, now), key };
+      }
+    }
+
+    const entry = map.get(key);
     if (entry && now < entry.resetAt) {
       entry.count += 1;
       if (entry.count > maxRequests) {
@@ -92,13 +104,6 @@ export function createRateLimiter({
     // Only requests that passed their own key's limit count, so one abusive
     // IP cannot fill the shared window and lock everyone else out.
     if (maxTotal !== undefined) {
-      if (now >= totalResetAt) {
-        windowTotal = 0;
-        totalResetAt = now + windowMs;
-      }
-      if (windowTotal >= maxTotal) {
-        return { blocked: tooMany(totalResetAt, now), key };
-      }
       windowTotal += 1;
     }
 

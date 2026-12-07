@@ -217,9 +217,19 @@ export const MCP_TOOL_SUMMARY = MCP_TOOLS.map((tool) => {
 }).join(", ");
 
 /** Tool list for the .well-known discovery documents. */
-export const MCP_TOOL_CARDS = MCP_TOOLS.map((tool) => ({
-  name: tool.name,
-  description: tool.description,
-  parameters: tool.inputSchema.properties,
-  required: "required" in tool.inputSchema ? tool.inputSchema.required : [],
-}));
+export const MCP_TOOL_CARDS = MCP_TOOLS.map((tool) => {
+  const required = ("required" in tool.inputSchema && tool.inputSchema.required) || [];
+  return {
+    name: tool.name,
+    description: tool.description,
+    // The flag inside each parameter is what the documents carried before the
+    // sibling `required` array was added; both stay so old consumers keep working.
+    parameters: Object.fromEntries(
+      Object.entries(tool.inputSchema.properties).map(([name, schema]) => [
+        name,
+        { ...schema, required: required.includes(name) },
+      ]),
+    ),
+    required,
+  };
+});

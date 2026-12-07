@@ -184,4 +184,10 @@ describe("formatDetailText", () => {
 
     expect(text).not.toMatch(/null|undefined/);
   });
+
+  it("shows the city in the detail when the region is missing", () => {
+    const text = formatDetailText(detail({ region: null }));
+
+    expect(text).toContain("Where: Teatre Auditori Cardedeu (Cardedeu)");
+  });
 });

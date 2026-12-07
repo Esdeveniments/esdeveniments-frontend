@@ -1,11 +1,10 @@
-import { createHash } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import { siteUrl } from "@config/index";
 import { captureException, captureMessage } from "@sentry/nextjs";
 import { fetchNews } from "@lib/api/news";
 import { fetchCategories } from "@lib/api/categories";
 import { fetchPlaces } from "@lib/api/places";
-import { fetchPlacesAggregatedExternal } from "lib/api/places-external";
 import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
 import { createRateLimiter } from "@utils/rate-limit";
 import { MCP_PROTOCOL_VERSION, MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE } from "@utils/constants";
@@ -28,12 +27,18 @@ import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
  */
 
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18"] as const;
+// What the Streamable HTTP spec says to assume when a request carries no version header.
+const ASSUMED_PROTOCOL_VERSION = "2025-03-26";
 
-function pickProtocolVersion(value: unknown): string {
+function isSupportedProtocolVersion(value: string): boolean {
   return SUPPORTED_PROTOCOL_VERSIONS.includes(
     value as (typeof SUPPORTED_PROTOCOL_VERSIONS)[number],
-  )
-    ? (value as string)
+  );
+}
+
+function pickProtocolVersion(value: unknown): string {
+  return typeof value === "string" && isSupportedProtocolVersion(value)
+    ? value
     : MCP_PROTOCOL_VERSION;
 }
 const MAX_MCP_BODY_BYTES = 100_000;
@@ -47,15 +52,15 @@ const mcpLimiter = createRateLimiter({
 });
 const LOGGED_BUCKET_LIMIT = 20;
 const loggedBuckets = new Set<string>();
+// The key never leaves memory, so the logged value cannot be turned back into an IP.
+const bucketLogKey = randomBytes(32);
 
 function logNewBucket(ip: string): void {
-  const hash = createHash("sha256").update(ip).digest("hex").slice(0, 12);
-  if (loggedBuckets.has(hash)) return;
-  if (loggedBuckets.size >= LOGGED_BUCKET_LIMIT) {
-    loggedBuckets.delete(loggedBuckets.values().next().value!);
-  }
-  loggedBuckets.add(hash);
-  console.info("[mcp] rate-limit bucket", hash);
+  if (loggedBuckets.size >= LOGGED_BUCKET_LIMIT) return;
+  const key = createHmac("sha256", bucketLogKey).update(ip).digest("hex").slice(0, 12);
+  if (loggedBuckets.has(key)) return;
+  loggedBuckets.add(key);
+  console.info("[mcp] rate-limit bucket", key);
 }
 const SERVER_INFO = {
   name: "esdeveniments-cat",
@@ -141,7 +146,9 @@ async function handleToolCall(
         news: data.content.map((n) => ({
           title: n.title,
           slug: n.slug,
-          url: n.slug ? `${siteUrl}/noticies/${n.slug}` : undefined,
+          url: n.slug
+            ? `${siteUrl}/noticies/${n.city?.slug || n.region?.slug || "catalunya"}/${n.slug}`
+            : undefined,
           description: n.description?.slice(0, 300),
           imageUrl: n.imageUrl,
         })),
@@ -164,8 +171,7 @@ async function handleToolCall(
     }
 
     case "listPlaces": {
-      const cached = await fetchPlaces();
-      const places = cached.length > 0 ? cached : await fetchPlacesAggregatedExternal();
+      const places = await fetchPlaces();
       const result = {
         places: places.map((p) => ({ name: p.name, slug: p.slug, type: p.type })),
       };
@@ -301,6 +307,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const protocolHeader = request.headers.get("mcp-protocol-version");
+  if (protocolHeader !== null && !isSupportedProtocolVersion(protocolHeader)) {
+    return jsonRpcErrorResponse(400, -32600, "Unsupported MCP-Protocol-Version");
+  }
+
   const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
   const mediaType = contentType.split(";")[0]?.trim();
   if (mediaType !== "application/json") {
@@ -332,7 +343,7 @@ export async function POST(request: NextRequest) {
 
   const accept = request.headers.get("accept") ?? "";
   const wantsSse = accept.includes("text/event-stream");
-  const headerVersion = pickProtocolVersion(request.headers.get("mcp-protocol-version"));
+  const headerVersion = protocolHeader ?? ASSUMED_PROTOCOL_VERSION;
 
   // Handle batch requests
   if (Array.isArray(body)) {
@@ -346,19 +357,17 @@ export async function POST(request: NextRequest) {
 
     const responses: JsonRpcResponse[] = [];
     for (const req of body) {
-      responses.push(
-        isJsonRpcRequest(req)
-          ? await handleRequest(req, headerVersion)
-          : jsonRpcError(null, -32600, "Invalid JSON-RPC request"),
-      );
+      if (!isJsonRpcRequest(req)) {
+        responses.push(jsonRpcError(null, -32600, "Invalid JSON-RPC request"));
+      } else if ("id" in req) {
+        responses.push(await handleRequest(req, headerVersion));
+      }
     }
-    // Filter out notification responses (id === null and no error)
-    const filtered = responses.filter((r) => r.id !== null || r.error);
 
     if (wantsSse) {
-      return sseResponse(filtered, headerVersion);
+      return sseResponse(responses, headerVersion);
     }
-    return new Response(JSON.stringify(filtered), {
+    return new Response(JSON.stringify(responses), {
       status: 200,
       headers: mcpHeaders(headerVersion),
     });
@@ -374,7 +383,8 @@ export async function POST(request: NextRequest) {
       ? pickProtocolVersion(body.params?.protocolVersion)
       : headerVersion;
 
-  if (body.method === "notifications/initialized") {
+  // A request without an id is a notification: the server accepts it and answers nothing.
+  if (!("id" in body)) {
     return new Response(null, { status: 202, headers: mcpHeaders(version) });
   }
 

@@ -73,7 +73,7 @@ beforeEach(() => {
 });
 
 describe("searchEvents", () => {
-  it("reads a dated search as day windows and sorts by date and time", async () => {
+  it("sorts a dated search by date and time", async () => {
     respondWith(
       [
         summary({ id: "e2", slug: "e2", startDate: "2026-12-12", startTime: "19:00" }),
@@ -128,6 +128,7 @@ describe("searchEvents", () => {
     );
 
     expect(result.complete).toBe(false);
+    expect(fetchWithHmac).toHaveBeenCalledTimes(4);
   });
 
   it("caps a dated result at 1000 events and marks it partial", async () => {

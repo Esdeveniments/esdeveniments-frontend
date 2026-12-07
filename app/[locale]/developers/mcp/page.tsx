@@ -10,7 +10,11 @@ import {
   DocsCodeBlock,
   DocsLink,
 } from "@components/ui/developers/DocsPrimitives";
-import { MCP_PROTOCOL_VERSION, MCP_RATE_LIMIT_TEXT } from "@utils/constants";
+import {
+  MCP_PROTOCOL_VERSION,
+  MCP_RATE_LIMIT_PER_MINUTE,
+  MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
+} from "@utils/constants";
 import { toLocalizedUrl } from "@utils/i18n-seo";
 import type { AppLocale } from "types/i18n";
 
@@ -113,7 +117,10 @@ const DevelopersMcpPage: NextPage = async () => {
           <section className="stack gap-2">
             <h2 className="heading-3">{t("rateLimitTitle")}</h2>
             <p className="body-normal text-foreground/80">
-              {MCP_RATE_LIMIT_TEXT}
+              {t("rateLimitBody", {
+                perIp: MCP_RATE_LIMIT_PER_MINUTE,
+                total: MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
+              })}
             </p>
           </section>
 

@@ -32,7 +32,7 @@ describe("MCP Apps bundle", () => {
   it("copies the browser bundle to the versioned static folder", () => {
     const bundle = fs.readFileSync(path.join("public", MCP_APP_BUNDLE_PATH), "utf8");
 
-    expect(bundle).toContain("App");
+    expect(bundle).toMatch(/export\s*\{[^}]*\bApp\b/);
     expect(bundle).toContain("applyDocumentTheme");
     expect(bundle).toContain("applyHostStyleVariables");
   });

@@ -113,6 +113,26 @@ describe("createRateLimiter", () => {
     vi.useRealTimers();
   });
 
+  it("does not count a request blocked by the total against its own key", () => {
+    vi.useFakeTimers();
+
+    const limiter = createRateLimiter({ maxRequests: 2, maxTotal: 2, windowMs: 60_000 });
+    const reqA = makeRequest({ "x-real-ip": "1.2.3.4" });
+    const reqB = makeRequest({ "x-real-ip": "5.6.7.8" });
+
+    limiter.check(reqA);
+    limiter.check(reqA);
+    vi.advanceTimersByTime(50_000);
+    expect(limiter.check(reqB)).not.toBeNull();
+    expect(limiter.check(reqB)).not.toBeNull();
+    vi.advanceTimersByTime(11_000);
+
+    // The shared window is open again and B never used its own allowance.
+    expect(limiter.check(reqB)).toBeNull();
+
+    vi.useRealTimers();
+  });
+
   it("extracts IP from x-forwarded-for (last entry)", () => {
     const limiter = createRateLimiter({ maxRequests: 1, windowMs: 60_000 });
 

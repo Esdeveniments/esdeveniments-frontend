@@ -14,6 +14,17 @@ const get = (path: string) =>
   });
 
 describe(".well-known agent discovery", () => {
+  it("keeps the per-parameter required flag in the MCP discovery documents", async () => {
+    for (const path of ["mcp.json", "mcp/server-card.json"]) {
+      const document = await (await get(path)).json();
+      const getEvent = document.tools.find((tool: { name: string }) => tool.name === "getEvent");
+
+      expect(getEvent.required, path).toEqual(["slug"]);
+      expect(getEvent.parameters.slug.required, path).toBe(true);
+      expect(getEvent.parameters.place, path).toBeUndefined();
+    }
+  });
+
   it("lists a skill whose digest matches the served SKILL.md", async () => {
     const index = await (await get("agent-skills/index.json")).json();
     const [skill] = index.skills;
