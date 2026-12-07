@@ -156,4 +156,30 @@ describe("parseSearchArgs", () => {
       value: { place: "cardedeu", term: undefined, page: 0, size: 8 },
     });
   });
+
+  it("treats null and empty values as not given", () => {
+    expect(
+      parseSearchArgs({
+        place: "cardedeu",
+        category: null,
+        term: null,
+        from: null,
+        to: null,
+        byDate: null,
+        free: null,
+        lat: null,
+        lon: null,
+        radiusKm: null,
+        page: null,
+        size: null,
+      }),
+    ).toEqual({
+      ok: true,
+      value: { place: "cardedeu", page: 0, size: 8 },
+    });
+    expect(parseSearchArgs({ from: "", to: "", byDate: "" })).toEqual({
+      ok: true,
+      value: { page: 0, size: 8 },
+    });
+  });
 });

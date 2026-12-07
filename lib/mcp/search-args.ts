@@ -106,7 +106,11 @@ function isInRange(value: unknown, min: number, max: number): value is number {
 export function parseSearchArgs(
   args: Record<string, unknown>,
 ): ParseResult<McpSearchArgs> {
-  const unknownKey = Object.keys(args).find((key) => !SEARCH_ARG_KEYS.includes(key));
+  // A host sends null for a field the reader left unset, so null and "" count as not given.
+  const given = Object.fromEntries(
+    Object.entries(args).filter(([, value]) => value !== null && value !== ""),
+  );
+  const unknownKey = Object.keys(given).find((key) => !SEARCH_ARG_KEYS.includes(key));
   if (unknownKey) {
     return fail(
       `Unknown parameter: ${unknownKey}. Valid parameters: ${SEARCH_ARG_KEYS.join(", ")}.`,
@@ -115,20 +119,20 @@ export function parseSearchArgs(
 
   const text: Partial<Pick<McpSearchArgs, "place" | "category" | "term">> = {};
   for (const key of TEXT_KEYS) {
-    const parsed = parseText(key, args[key]);
+    const parsed = parseText(key, given[key]);
     if (!parsed.ok) return parsed;
     if (parsed.value !== undefined) text[key] = parsed.value;
   }
 
-  const dates = parseDates(args);
+  const dates = parseDates(given);
   if (!dates.ok) return dates;
 
-  const free = args.free;
+  const free = given.free;
   if (free !== undefined && typeof free !== "boolean") {
     return fail("free must be true or false.");
   }
 
-  const { lat, lon, radiusKm } = args;
+  const { lat, lon, radiusKm } = given;
   let coords: Pick<McpSearchArgs, "lat" | "lon" | "radiusKm"> | undefined;
   if (lat !== undefined || lon !== undefined || radiusKm !== undefined) {
     if (lat === undefined || lon === undefined) {
@@ -141,11 +145,11 @@ export function parseSearchArgs(
     coords = { lat, lon, radiusKm: radius };
   }
 
-  const page = args.page === undefined ? 0 : args.page;
+  const page = given.page === undefined ? 0 : given.page;
   if (typeof page !== "number" || !Number.isInteger(page) || page < 0) {
     return fail("page must be 0 or more.");
   }
-  const size = args.size === undefined ? DEFAULT_SIZE : args.size;
+  const size = given.size === undefined ? DEFAULT_SIZE : given.size;
   if (typeof size !== "number" || !Number.isInteger(size) || size < 1 || size > MAX_SIZE) {
     return fail(`size must be between 1 and ${MAX_SIZE}.`);
   }
