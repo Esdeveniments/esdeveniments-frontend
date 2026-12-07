@@ -337,6 +337,8 @@ export interface EventWeatherProps {
 export interface EventImageProps {
   image: string | undefined;
   title: string;
+  eventId: string;
+  eventSlug: string;
 }
 
 export interface EventLocationProps {

@@ -167,6 +167,7 @@ export default function ShareKit({ event, source, description }: ShareKitProps) 
             rel="noopener noreferrer"
             className={TILE_CLASS}
             aria-label={t(channel)}
+            data-analytics-link-type="share"
             onClick={() => track(channel)}
             data-testid={`share-kit-${channel}`}
           >
