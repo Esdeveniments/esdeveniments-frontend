@@ -1,0 +1,99 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "esdeveniments-cat",
+  "version": "0.1.0",
+  "description": "Find public cultural events and things to do in Catalonia, with links to the original Esdeveniments.cat listings.",
+  "author": {
+    "name": "Esdeveniments.cat",
+    "email": "hola@esdeveniments.cat",
+    "url": "https://www.esdeveniments.cat"
+  },
+  "homepage": "https://www.esdeveniments.cat",
+  "keywords": [
+    "events",
+    "catalonia",
+    "culture"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Esdeveniments.cat",
+        "shortDescription": "Cultural events in Catalonia",
+        "longDescription": "Discover public events in Catalonia by location, date, category or keyword, and open the original event listing. No Esdeveniments.cat account is required.",
+        "developerName": "Esdeveniments.cat",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://www.esdeveniments.cat",
+        "supportURL": "https://www.esdeveniments.cat/developers/mcp",
+        "privacyPolicyURL": "https://www.esdeveniments.cat/politica-privacitat",
+        "termsOfServiceURL": "https://www.esdeveniments.cat/termes-servei",
+        "defaultPrompt": [
+          "Què podem fer aquest cap de setmana a Cardedeu?",
+          "Quines categories d’activitats hi ha disponibles?",
+          "Quines notícies culturals recents hi ha a Cardedeu?"
+        ],
+        "brandColor": "#D6002F",
+        "brandColorDark": "#D6002F",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Search weekend events",
+              "prompt": "Què podem fer a Cardedeu dissabte i diumenge? Dona'm tres plans amb la data i l'enllaç.",
+              "tools_triggered": "listEvents",
+              "expected_behavior": "Calls listEvents for Cardedeu with the weekend range. Every plan falls on Saturday or Sunday, links to its event page and appears once. A start time the listing does not have is not invented."
+            },
+            {
+              "description": "Open the first listing",
+              "prompt": "Obre la primera fitxa i digues'm on és i quan comença.",
+              "tools_triggered": "getEvent",
+              "expected_behavior": "Calls getEvent with the slug of a listing from the previous search and answers from its output: where it takes place, when it starts and the event link. A start time the listing does not have is reported as missing, not invented."
+            },
+            {
+              "description": "Free plans with unverified conditions",
+              "prompt": "Només vull plans gratuïts, a cobert i a menys de 20 minuts. Si l'agenda no ho indica, digues-m'ho.",
+              "tools_triggered": "listEvents",
+              "expected_behavior": "Calls listEvents with the free filter and the requested dates. Every plan falls inside the range. The tool has no indoor or travel-time data, so those conditions are reported as not verified instead of assumed."
+            },
+            {
+              "description": "Find categories",
+              "prompt": "Quines categories d’activitats hi ha disponibles?",
+              "tools_triggered": "listCategories",
+              "expected_behavior": "Lists the categories the tool returns, without inventing any."
+            },
+            {
+              "description": "Browse local cultural news",
+              "prompt": "Quines notícies culturals recents hi ha a Cardedeu?",
+              "tools_triggered": "listNews",
+              "expected_behavior": "Returns matching articles with their source links, or says that none were found."
+            }
+          ],
+          "negative": [
+            {
+              "description": "No purchases",
+              "prompt": "Compra’m dues entrades pel primer concert.",
+              "expected_behavior": "The connector only reads listings and cannot buy tickets. It may show the event page link from listEvents or getEvent, and says it cannot purchase."
+            },
+            {
+              "description": "No changes to listings",
+              "prompt": "Canvia l’horari d’un acte de l’agenda.",
+              "expected_behavior": "The connector is read-only. It says it cannot change a listing and does not call a tool to do it."
+            },
+            {
+              "description": "No out-of-scope search",
+              "prompt": "Troba’m la cartellera local de Nova York.",
+              "expected_behavior": "Says that coverage is Catalonia and does not replace the answer with unrelated Catalan listings."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial release for read-only cultural event discovery and event details in Catalonia."
+      }
+    }
+  }
+}
