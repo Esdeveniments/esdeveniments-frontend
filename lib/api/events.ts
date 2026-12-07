@@ -336,6 +336,7 @@ export async function createEvent(
   data: EventCreateRequestDTO,
   imageFile?: File | null,
   e2eExtras?: E2EEventExtras,
+  draftId?: string,
 ): Promise<EventDetailResponseDTO> {
   if (imageFile) {
     ensureImageWithinLimit(imageFile);
@@ -352,6 +353,7 @@ export async function createEvent(
         endpoint: "createEvent",
         failureKind,
         [PUBLISH_ALERT_TAG]: PUBLISH_ALERT_IMMEDIATE,
+        ...(draftId ? { draft_id: draftId } : {}),
       },
     });
 
@@ -401,6 +403,7 @@ export async function createEvent(
           section: "events-mutation",
           endpoint: "createEvent",
           httpStatus: String(response.status),
+          ...(draftId ? { draft_id: draftId } : {}),
           ...(publishAlert ? { [PUBLISH_ALERT_TAG]: publishAlert } : {}),
         },
         extra: {

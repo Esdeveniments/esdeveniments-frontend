@@ -97,6 +97,30 @@ describe("createEvent Sentry publish_alert tagging", () => {
     );
   });
 
+  it("adds the draft ID to failure reports without changing the alert level", async () => {
+    const draftId = "bb227dda-9010-4bbb-8a8e-68ce39978c4a";
+    mockFetchWithHmac.mockResolvedValueOnce(
+      new Response("internal failure", { status: 500 }),
+    );
+    await expect(createEvent(data, null, undefined, draftId)).rejects.toMatchObject({ status: 500 });
+    expect(mockCaptureException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({
+        tags: expect.objectContaining({ publish_alert: "immediate", draft_id: draftId }),
+      }),
+    );
+
+    mockCaptureException.mockClear();
+    mockFetchWithHmac.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
+    await expect(createEvent(data, null, undefined, draftId)).rejects.toThrow("connect ECONNREFUSED");
+    expect(mockCaptureException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({
+        tags: expect.objectContaining({ failureKind: "network", draft_id: draftId }),
+      }),
+    );
+  });
+
   it("omits publish_alert on 401/403 so createEventAction is the single immediate alert", async () => {
     mockFetchWithHmac.mockResolvedValueOnce(
       new Response("forbidden", { status: 403 }),

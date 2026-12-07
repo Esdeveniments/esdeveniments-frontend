@@ -194,7 +194,7 @@ test.describe("Publica AI poster autofill", () => {
     );
     await page.getByTestId("poster-autofill-input").setInputFiles(DEFAULT_IMAGE);
     const draftId = (await scanRequest).headers()["x-publish-draft-id"];
-    expect(draftId).toMatch(/^[a-f0-9-]{36}$/);
+    expect(draftId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
     await expect(page.getByTestId("poster-autofill-error")).toBeVisible();
 
     await page.locator("#title").fill("Concert after a failed poster scan");

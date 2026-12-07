@@ -42,8 +42,8 @@ const mockDeleteEventImage = vi.fn();
 
 vi.mock("@lib/api/events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/api/events")>()),
-  createEvent: (data: EventCreateRequestDTO, imageFile?: File) =>
-    mockCreateEvent(data, imageFile),
+  createEvent: (...args: Parameters<(typeof import("@lib/api/events"))["createEvent"]>) =>
+    mockCreateEvent(...args),
   updateEventById: (uuid: string, data: EventUpdateRequestDTO) =>
     mockUpdateEventById(uuid, data),
   fetchEventBySlug: (slug: string) => mockFetchEventBySlug(slug),
@@ -200,7 +200,7 @@ describe("Server Actions - Next.js 16 caching", () => {
 
       const result = await createEventAction(toFormData(eventData, DRAFT_ID));
 
-      expect(mockCreateEvent).toHaveBeenCalledWith(eventData, null);
+      expect(mockCreateEvent).toHaveBeenCalledWith(eventData, null, undefined, DRAFT_ID);
       expect(mockUpdateTag).toHaveBeenCalledWith("events");
       expect(mockUpdateTag).toHaveBeenCalledWith("events:categorized");
       expect(mockUpdateTag).toHaveBeenCalledWith("event:test-event");
@@ -246,6 +246,8 @@ describe("Server Actions - Next.js 16 caching", () => {
       expect(mockCreateEvent).toHaveBeenCalledWith(
         buildEventData("With image"),
         expect.any(File),
+        undefined,
+        undefined,
       );
     });
 

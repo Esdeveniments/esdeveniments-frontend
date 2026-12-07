@@ -4,7 +4,7 @@
 
 import { init } from "@sentry/nextjs";
 import type { NodeOptions } from "@sentry/nextjs";
-import { PUBLISH_DRAFT_LOG_ATTRIBUTES, PUBLISH_DRAFT_LOG_MESSAGE } from "@lib/publish-draft-log";
+import { filterPublishDraftLog } from "@lib/publish-draft-log";
 import {
   beforeSendServer,
   SENTRY_DATA_COLLECTION,
@@ -37,18 +37,7 @@ if (process.env.NODE_ENV === "production" && environment !== "preview") {
     ignoreErrors: SENTRY_IGNORE_ERRORS,
     // Filter and sanitize events before sending (removes sensitive data, filters non-critical errors)
     beforeSend: beforeSendServer,
-    // The SDK re-adds scope attributes after this callback; nothing here sets any.
-    beforeSendLog(log) {
-      if (log.message !== PUBLISH_DRAFT_LOG_MESSAGE) return log;
-      return {
-        ...log,
-        attributes: Object.fromEntries(
-          Object.entries(log.attributes ?? {}).filter(([key]) =>
-            PUBLISH_DRAFT_LOG_ATTRIBUTES.has(key),
-          ),
-        ),
-      };
-    },
+    beforeSendLog: filterPublishDraftLog,
   };
 
   init(config);

@@ -79,7 +79,7 @@ export async function createEventAction(
   let created;
   try {
     // 1. Create the event in your backend
-    created = await createEvent(data, imageFile, e2eExtras);
+    created = await createEvent(data, imageFile, e2eExtras, draftId);
   } catch (err) {
     const status = getErrorStatus(err);
     const message = err instanceof Error ? err.message : String(err);

@@ -197,6 +197,33 @@ describe("POST /api/events/extract-poster", () => {
     expect(mocks.logDraft).not.toHaveBeenCalled();
   });
 
+  it("logs a failed scan when the session check rejects the request", async () => {
+    mocks.resolveSession.mockResolvedValueOnce({ kind: "unauthorized", clearCookies: false });
+    const unauthorized = new NextRequest("http://localhost:3000/api/events/extract-poster", {
+      method: "POST",
+      headers: { "X-Publish-Draft-Id": DRAFT_ID },
+    });
+    expect((await POST(unauthorized)).status).toBe(401);
+
+    mocks.resolveSession.mockResolvedValueOnce({ kind: "transient" });
+    const transient = new NextRequest("http://localhost:3000/api/events/extract-poster", {
+      method: "POST",
+      headers: { "X-Publish-Draft-Id": DRAFT_ID },
+    });
+    expect((await POST(transient)).status).toBe(503);
+
+    expect(mocks.logDraft).toHaveBeenNthCalledWith(
+      1,
+      "Publish draft",
+      expect.objectContaining({ draft_id: DRAFT_ID, step: "poster_scan", result: "failed", status: 401 }),
+    );
+    expect(mocks.logDraft).toHaveBeenNthCalledWith(
+      2,
+      "Publish draft",
+      expect.objectContaining({ draft_id: DRAFT_ID, step: "poster_scan", result: "failed", status: 503 }),
+    );
+  });
+
   it("rejects unauthenticated requests with 401 before touching ai-gateway", async () => {
     mocks.resolveSession.mockResolvedValueOnce({
       kind: "unauthorized",

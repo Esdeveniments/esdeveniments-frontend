@@ -1,5 +1,6 @@
 import "server-only";
 import { logger } from "@sentry/nextjs";
+import type { NodeOptions } from "@sentry/nextjs";
 import { isUuid } from "@utils/user-helpers";
 import type { PublishDraftLog } from "types/publish-draft";
 
@@ -22,3 +23,16 @@ export function parsePublishLogId(value: unknown): string | undefined {
 export function logPublishDraft(draftId: string | undefined, entry: PublishDraftLog) {
   if (draftId) logger.info(PUBLISH_DRAFT_LOG_MESSAGE, { draft_id: draftId, ...entry });
 }
+
+// The SDK re-adds scope attributes after this callback; nothing here sets any.
+export const filterPublishDraftLog: NonNullable<NodeOptions["beforeSendLog"]> = (log) => {
+  if (log.message !== PUBLISH_DRAFT_LOG_MESSAGE) return log;
+  return {
+    ...log,
+    attributes: Object.fromEntries(
+      Object.entries(log.attributes ?? {}).filter(([key]) =>
+        PUBLISH_DRAFT_LOG_ATTRIBUTES.has(key),
+      ),
+    ),
+  };
+};

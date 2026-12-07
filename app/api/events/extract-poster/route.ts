@@ -183,6 +183,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 export async function POST(request: NextRequest): Promise<Response> {
   await connection();
 
+  const draftId = parsePublishLogId(request.headers.get("x-publish-draft-id"));
   const session = await readAuthenticatedSession(request);
   if (session.kind !== "ok") {
     const response = errorResponse(
@@ -195,6 +196,11 @@ export async function POST(request: NextRequest): Promise<Response> {
         code: session.kind === "transient" ? "upstream_error" : "unauthorized",
       },
     );
+    logPublishDraft(draftId, {
+      step: "poster_scan",
+      result: "failed",
+      status: response.status,
+    });
     if (session.kind === "unauthorized" && session.clearCookies) {
       clearTokenCookies(response);
     }
@@ -202,7 +208,6 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   const accountId = session.user.logtoId ?? session.user.id;
-  const draftId = parsePublishLogId(request.headers.get("x-publish-draft-id"));
   const finishScan = (response: NextResponse) => {
     logPublishDraft(draftId, {
       step: "poster_scan",
