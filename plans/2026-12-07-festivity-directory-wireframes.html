@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festivity directory wireframes</title>
+<style>
+  :root {
+    --primary: #D6002F;
+    --primary-press: #A80025;
+    --primary-soft: rgba(214, 0, 47, 0.10);
+    --canvas: #FFFFFF;
+    --muted: #F7F7F7;
+    --fg: #454545;
+    --fg-strong: #000000;
+    --muted-fg: #666666;
+    --border: #CCCCCC;
+    --hair: rgba(204, 204, 204, 0.45);
+    --radius: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body { margin: 0; font-family: var(--font); font-size: 16px; line-height: 1.45; color: var(--fg); background: var(--muted); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; cursor: pointer; }
+  svg.ico { width: 16px; height: 16px; flex: none; }
+
+  .page-head { max-width: 1280px; margin: 0 auto; padding: 32px 16px 8px; }
+  .eyebrow { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-fg); }
+  .page-head h1 { margin: 6px 0 8px; font-size: 28px; line-height: 1.2; font-weight: 700; color: var(--fg-strong); }
+  .lede { margin: 0; max-width: 760px; font-size: 16px; }
+
+  .tabs { max-width: 1280px; margin: 0 auto; padding: 16px 16px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg); font-size: 14px; font-weight: 500; }
+  .tab[aria-pressed="true"] { background: var(--fg-strong); border-color: var(--fg-strong); color: #fff; }
+
+  .screen { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  .screen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .screen-head h2 { margin: 0; font-size: 20px; font-weight: 600; color: var(--fg-strong); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; background: var(--canvas); padding: 3px; }
+  .seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--fg); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+
+  .stage { display: grid; grid-template-columns: minmax(0, auto) minmax(260px, 380px); gap: 32px; align-items: start; }
+  .notes { margin: 0; padding: 0; list-style: none; counter-reset: note; display: grid; gap: 14px; }
+  .notes li { counter-increment: note; display: grid; grid-template-columns: 24px 1fr; gap: 10px; font-size: 14px; }
+  .notes li::before { content: counter(note); width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--primary); color: var(--primary); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+  .notes b { color: var(--fg-strong); font-weight: 600; }
+  .n { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+
+  .phone { width: 390px; max-width: 100%; height: 820px; display: flex; flex-direction: column; background: var(--canvas); border: 1px solid var(--border); border-radius: 28px; overflow: hidden; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: relative; scrollbar-width: thin; }
+  .topbar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--hair); }
+  .logo { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--fg-strong); }
+  .logo span { color: var(--primary); }
+  .lang { font-size: 13px; }
+  .entra { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); border: 1.5px solid var(--primary); border-radius: 999px; padding: 6px 12px; }
+  .tabbar { flex: none; display: flex; justify-content: space-around; align-items: center; height: 64px; border-top: 1px solid var(--hair); }
+  .tabbar span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); }
+  .tabbar span.on { background: var(--primary-soft); color: var(--primary); }
+  .tabbar svg { width: 22px; height: 22px; }
+
+  .crumbs { padding: 12px 16px 0; font-size: 12px; color: var(--muted-fg); }
+  .crumbs b { color: var(--fg); font-weight: 500; }
+  .h1 { margin: 8px 16px 0; font-size: 24px; line-height: 1.2; font-weight: 700; color: var(--fg-strong); }
+  .sub { margin: 6px 16px 0; font-size: 14px; color: var(--muted-fg); }
+  .statline { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 16px 0; font-size: 13px; color: var(--muted-fg); }
+  .statline b { color: var(--fg-strong); font-weight: 600; }
+  .statline .live i { width: 7px; height: 7px; }
+  .live { display: inline-flex; align-items: center; gap: 5px; color: var(--primary-press); font-size: 13px; font-weight: 600; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+
+  .filterbar { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 10px 16px; margin-top: 12px; background: var(--canvas); border-bottom: 1px solid var(--hair); }
+  .frow { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .frow::-webkit-scrollbar { display: none; }
+  .flabel { flex: none; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-fg); }
+  .fpill { flex: none; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  @media (pointer: coarse) { .fpill { min-height: 44px; } }
+  .fpill.is-active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-press); }
+  .fselect { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--canvas); color: var(--fg); font-size: 13px; }
+  .fsearch { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 16px; color: var(--fg-strong); background: var(--canvas); }
+  .fsearch::placeholder { color: var(--muted-fg); }
+  .fcount { font-size: 12px; color: var(--muted-fg); white-space: nowrap; }
+  .fcount-line { padding: 8px 16px 0; font-size: 12px; color: var(--muted-fg); }
+
+  .cards { display: grid; gap: 16px; padding: 16px; }
+  .desktop .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 20px 0 0; }
+  .ev-card { border: 1px solid var(--hair); border-radius: var(--radius); overflow: hidden; background: var(--canvas); }
+  .ev-card[hidden] { display: none; }
+  .ev-img { aspect-ratio: 3 / 2; display: grid; place-items: center; font-size: 12px; color: var(--muted-fg); background: repeating-linear-gradient(135deg, #EFEFEF 0 12px, #E7E7E7 12px 24px); }
+  .ev-img.noimg { background: var(--muted); }
+  .ev-img.noimg .mark { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--border); }
+  .ev-body { padding: 10px 12px 12px; }
+  .ev-when { margin: 0 0 3px; font-size: 13px; color: var(--muted-fg); }
+  .ev-when.urgent { color: var(--primary); font-weight: 600; }
+  .ev-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--fg-strong); }
+  .ev-where { display: flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 13px; color: var(--muted-fg); }
+  .ev-where svg { color: var(--muted-fg); }
+
+  .spot { margin: 16px 16px 0; padding: 10px 14px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--muted); }
+  .spot h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--fg-strong); }
+  .spot p { margin: 3px 0 0; font-size: 13px; color: var(--muted-fg); }
+
+  .empty { padding: 28px 16px; text-align: center; font-size: 14px; color: var(--muted-fg); }
+  .empty[hidden] { display: none; }
+  .empty button { margin-top: 10px; height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg-strong); font-size: 13px; font-weight: 500; }
+
+  .sect { padding: 20px 16px 0; }
+  .sect h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--fg-strong); }
+  .sect .hint { margin: 0 0 10px; font-size: 13px; color: var(--muted-fg); }
+  .pend { display: grid; gap: 0; border: 1px solid var(--hair); border-radius: var(--radius); overflow: hidden; }
+  .pend .prow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--canvas); border-bottom: 1px solid var(--hair); font-size: 14px; }
+  .pend .prow:last-child { border-bottom: 0; }
+  .pend .prow b { color: var(--fg-strong); font-weight: 500; }
+  .pend .prow span { color: var(--muted-fg); font-size: 12px; white-space: nowrap; }
+  .desktop .pend { grid-template-columns: repeat(3, 1fr); }
+  .desktop .pend .prow { border-bottom: 0; border-right: 1px solid var(--hair); }
+  .desktop .pend .prow:nth-child(3n) { border-right: 0; }
+
+  details.pastbox { margin: 20px 16px 0; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--canvas); overflow: hidden; }
+  details.pastbox summary { padding: 12px 14px; font-size: 15px; font-weight: 600; color: var(--fg-strong); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.pastbox summary::after { content: "＋"; color: var(--muted-fg); font-weight: 400; }
+  details.pastbox[open] summary::after { content: "－"; }
+  details.pastbox .prow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--hair); font-size: 14px; color: var(--muted-fg); }
+  details.pastbox .prow b { color: var(--fg); font-weight: 500; }
+  .desktop details.pastbox { margin: 24px 0 0; }
+
+  .mrail { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; padding: 10px 16px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; background: var(--canvas); border-bottom: 1px solid var(--hair); }
+  .mrail::-webkit-scrollbar { display: none; }
+  .mchip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--fg-strong); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .mchip .nacts { font-size: 12px; color: var(--muted-fg); }
+  .mchip.now { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .mchip.now .nacts { color: #fff; }
+
+  .towns { display: grid; gap: 10px; padding: 8px 16px 0; }
+  .desktop .towns { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 0 0; }
+  .town-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--canvas); }
+  .town-card[hidden] { display: none; }
+  .thumb { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; font-weight: 700; color: var(--fg); background: var(--muted); }
+  .thumb.img { color: var(--muted-fg); background: repeating-linear-gradient(135deg, #EFEFEF 0 8px, #E7E7E7 8px 16px); font-size: 9px; }
+  .town-card .tc-name { font-size: 15px; font-weight: 600; color: var(--fg-strong); }
+  .town-card .tc-meta { font-size: 12px; color: var(--muted-fg); }
+  .town-card .tc-acts { margin-left: auto; flex: none; font-size: 12px; font-weight: 600; color: var(--fg); background: var(--muted); border-radius: 999px; padding: 2px 9px; }
+  .mhead { padding: 18px 16px 0; font-size: 16px; font-weight: 600; color: var(--fg-strong); scroll-margin-top: 60px; }
+  .desktop .mhead { padding: 20px 0 0; }
+
+  .feat { display: grid; gap: 10px; padding: 16px 16px 0; }
+  .desktop .feat { grid-template-columns: repeat(3, 1fr); padding: 20px 0 0; }
+  .feat-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; background: var(--canvas); }
+  .feat-card .fw { font-size: 12px; font-weight: 600; color: var(--primary); }
+  .feat-card .ft { margin: 3px 0 0; font-size: 15px; font-weight: 600; color: var(--fg-strong); }
+  .feat-card .fm { margin: 3px 0 0; font-size: 12px; color: var(--muted-fg); }
+
+  .prod-note { margin: 12px 16px 0; padding: 10px 12px; border-radius: var(--radius); background: var(--muted); font-size: 13px; color: var(--muted-fg); }
+  .center-head { text-align: center; padding: 16px 16px 0; }
+  .center-head .h1 { margin-top: 8px; }
+  .pillrows { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 12px 16px 0; }
+  .pillrows .fpill { height: 32px; font-size: 12px; }
+  .flatlist { margin-top: 12px; }
+  .flatlist .frow-item { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--hair); font-size: 14px; }
+  .flatlist .frow-item .thumb { width: 36px; height: 36px; border-radius: 8px; font-size: 12px; }
+  .flatlist .frow-item .fm2 { margin-left: auto; font-size: 12px; color: var(--muted-fg); }
+
+  .desktop-wrap { max-width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--canvas); }
+  .desktop { width: 1280px; height: 860px; display: flex; flex-direction: column; transform-origin: top left; }
+  .desktop .scroll { padding: 0 32px 40px; }
+  .desktop .crumbs { padding: 16px 0 0; }
+  .desktop .h1 { margin: 8px 0 0; font-size: 36px; }
+  .desktop .sub { margin: 6px 0 0; font-size: 16px; }
+  .desktop .statline { margin: 10px 0 0; font-size: 14px; }
+  .desktop .filterbar { display: flex; align-items: center; gap: 10px; padding: 12px 0; margin-top: 16px; }
+  .desktop .filterbar .frow { overflow: visible; }
+  .desktop .fselect { flex: none; width: 190px; }
+  .desktop .fsearch { flex: none; width: 240px; }
+  .desktop .sect { padding: 28px 0 0; }
+  .desktop .mrail { padding: 10px 0; }
+
+  .arch { display: grid; gap: 24px; max-width: 980px; }
+  .arch h3 { margin: 0 0 10px; font-size: 17px; font-weight: 600; color: var(--fg-strong); }
+  .arch .layer { display: grid; gap: 12px; }
+  .arch .layer > .lbl { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-fg); }
+  .arch .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .abox { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--canvas); }
+  .abox .t { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 600; color: var(--fg-strong); }
+  .abox .d { margin: 5px 0 0; font-size: 13px; }
+  .abox.vm { border-color: var(--primary); }
+  .abox.swap { border-style: dashed; }
+  .abox.swap .t { color: var(--primary-press); }
+  .conn { text-align: center; font-size: 12px; color: var(--muted-fg); padding: 2px 0; }
+  .conn b { color: var(--primary-press); font-weight: 600; }
+  .arch .note-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+  .arch .note-list li { padding: 10px 12px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--canvas); }
+  .arch code { font-size: 12.5px; }
+
+  [data-variant="A"] .vf-b, [data-variant="B"] .vf-a { display: none; }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .screen { padding: 16px 0 48px; }
+    .screen-head { padding: 0 16px; }
+    .notes { padding: 0 16px; }
+    .phone { width: 100%; height: auto; min-height: 780px; border: 0; border-radius: 0; }
+    .scroll { max-height: 780px; }
+    .page-head h1 { font-size: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 21s6.5-6.2 6.5-11.2A6.5 6.5 0 0 0 5.5 9.8C5.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7"/></symbol>
+</svg>
+
+<header class="page-head">
+  <p class="eyebrow">Wireframes · 7 December 2026</p>
+  <h1>Festivity directory hubs</h1>
+  <p class="lede">One shared directory template for the six festivity hub routes. The data is real, from production on 7 December 2026. The seasonal hubs pretend it is Thursday 10 December 2026, so "Cap de setmana" is 11 to 13 December. The Festes majors screens pretend it is Friday 5 December 2026 (Pont de la Puríssima), so all three "Aquests dies" cards are genuinely running. Interface text is Catalan, as on the site. This file is a throwaway sketch for deciding the design.</p>
+</header>
+
+<nav class="tabs" aria-label="Screens">
+  <button class="tab" data-screen="fires-mobile" aria-pressed="true">Fires de Nadal · phone</button>
+  <button class="tab" data-screen="fires-desktop" aria-pressed="false">Fires de Nadal · desktop</button>
+  <button class="tab" data-screen="fm-mobile" aria-pressed="false">Festes majors · phone</button>
+  <button class="tab" data-screen="fm-desktop" aria-pressed="false">Festes majors · desktop</button>
+  <button class="tab" data-screen="arch" aria-pressed="false">Architecture &amp; backend swap</button>
+</nav>
+
+<main>
+  <section class="screen" id="fires-mobile" data-variant="A">
+    <div class="screen-head">
+      <h2>Fires de Nadal on a phone</h2>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · sticky bar + comarca select</button>
+        <button data-variant="B" aria-pressed="false">B · weekend spotlight + chips</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="phone" lang="ca" data-frame="fires-m">
+        <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+        <div class="scroll" data-scroll>
+          <div data-slot="fires-header"></div>
+
+          <div class="vf-a">
+            <div class="filterbar" data-fbar>
+              <div class="frow">
+                <button class="fpill is-active" data-quan="tots">Tots</button>
+                <button class="fpill" data-quan="weekend">Cap de setmana</button>
+                <button class="fpill" data-quan="properes">Properes</button>
+                <select class="fselect" data-region aria-label="Comarca"></select>
+              </div>
+              <div class="frow">
+                <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
+              </div>
+            </div>
+            <div class="fcount-line"><span class="fcount" data-count></span></div>
+            <div class="cards" data-cards></div>
+            <div class="empty" data-empty hidden>
+              <p>Cap resultat amb aquests filtres.</p>
+              <button data-reset>Treu els filtres</button>
+            </div>
+          </div>
+
+          <div class="vf-b">
+            <div class="spot" data-spot></div>
+            <div class="filterbar" data-fbar>
+              <div class="frow">
+                <button class="fpill is-active" data-quan="tots">Tots</button>
+                <button class="fpill" data-quan="weekend">Cap de setmana</button>
+                <button class="fpill" data-quan="properes">Properes</button>
+              </div>
+              <div class="frow" data-chips></div>
+              <div class="frow">
+                <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
+              </div>
+            </div>
+            <div class="fcount-line"><span class="fcount" data-count></span></div>
+            <div class="cards" data-cards></div>
+            <div class="empty" data-empty hidden>
+              <p>Cap resultat amb aquests filtres.</p>
+              <button data-reset>Treu els filtres</button>
+            </div>
+          </div>
+
+          <section class="sect">
+            <h2><span class="n">5</span>Pendents de confirmar</h2>
+            <p class="hint">De la temporada passada, encara sense data per al 2026.</p>
+            <div class="pend" data-pending></div>
+          </section>
+          <details class="pastbox">
+            <summary><span class="n">6</span>Ja han passat</summary>
+            <div data-past></div>
+          </details>
+          <div style="height:24px"></div>
+        </div>
+        <div class="tabbar"><span class="on"><svg><use href="#i-home"/></svg></span><span><svg><use href="#i-agenda"/></svg></span><span><svg><use href="#i-heart"/></svg></span><span><svg><use href="#i-plus"/></svg></span><span><svg><use href="#i-news"/></svg></span></div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Header.</b> Left-aligned, per "One left edge" in DESIGN.md. Breadcrumbs end at the parent. The stat line is live: towns announced, upcoming cards, this weekend's count.</span></li>
+        <li><span><b>Sticky filter bar.</b> One row at 44px targets. Quan filters by this weekend (11 to 13 December). Comarca is a native select in A, scrollable chips with counts in B. Nothing touches the URL, so the page keeps one CDN cache entry.</span></li>
+        <li><span><b>Town search.</b> 16px input, accent-insensitive. "cardedeu" and "lluca" both match.</span></li>
+        <li><span><b>Card (CardLayout).</b> 3:2 image or the subtle brand mark when there is none. The date line is red only for this weekend. Two-line title, then pin + town and comarca.</span></li>
+        <li><span><b>Pendents de confirmar.</b> Compact rows. Towns announced last season with no 2026 date yet.</span></li>
+        <li><span><b>Ja han passat.</b> Folded into &lt;details class="details-animated"&gt;, matching DESIGN.md. Full SSR HTML stays for SEO.</span></li>
+        <li><span><b>Live count + reset.</b> "Mostrant X de 19" under the bar. An empty filter result offers "Treu els filtres".</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="fires-desktop" hidden>
+    <div class="screen-head">
+      <h2>Seasonal hub on desktop</h2>
+      <div class="seg" role="group" aria-label="Dataset">
+        <button data-ds="fires" aria-pressed="true">Fires de Nadal (88 pobles)</button>
+        <button data-ds="pessebres" aria-pressed="false">Pessebres vivents (50 pobles)</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="desktop-wrap" lang="ca">
+        <div class="desktop" data-frame="fires-d">
+          <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+          <div class="scroll" data-scroll>
+            <div data-slot="fires-header"></div>
+            <div class="filterbar" data-fbar>
+              <div class="frow">
+                <button class="fpill is-active" data-quan="tots">Tots</button>
+                <button class="fpill" data-quan="weekend">Cap de setmana</button>
+                <button class="fpill" data-quan="properes">Properes</button>
+              </div>
+              <select class="fselect" data-region aria-label="Comarca"></select>
+              <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
+              <span class="fcount" data-count style="margin-left:auto"></span>
+            </div>
+            <div class="cards" data-cards></div>
+            <div class="empty" data-empty hidden>
+              <p>Cap resultat amb aquests filtres.</p>
+              <button data-reset>Treu els filtres</button>
+            </div>
+            <section class="sect">
+              <h2>Pendents de confirmar</h2>
+              <p class="hint">De la temporada passada, encara sense data per al 2026.</p>
+              <div class="pend" data-pending></div>
+            </section>
+            <details class="pastbox">
+              <summary>Ja han passat</summary>
+              <div data-past></div>
+            </details>
+          </div>
+        </div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Same template, second festivity.</b> The switcher swaps between Fires de Nadal and Pessebres vivents live. One template serves all four seasonal routes; only the view-model changes.</span></li>
+        <li><span><b>Single-row filter bar.</b> Sticky. Quan pills, comarca select, town search and a visible count. The bar never wraps to two rows at 1280px.</span></li>
+        <li><span><b>Three-column grid.</b> The same CardLayout cards as mobile, three across, hairline borders, zero shadow.</span></li>
+        <li><span><b>Pending and past.</b> Pending in a 3-column compact grid; past folded in &lt;details&gt;.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="fm-mobile" data-variant="A" hidden>
+    <div class="screen-head">
+      <h2>Festes majors on a phone</h2>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · redesigned directory</button>
+        <button data-variant="B" aria-pressed="false">B · today in prod</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="phone" lang="ca" data-frame="fm-m">
+        <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+        <div class="scroll" data-scroll>
+
+          <div class="vf-a">
+            <nav class="crumbs">Inici › <b>Festes majors</b></nav>
+            <h1 class="h1">Festes majors de Catalunya</h1>
+            <p class="sub">Totes les festes majors anunciades, poble a poble.</p>
+            <div class="statline"><span class="live"><i></i>3 en curs</span><span><b>154 pobles</b> anunciats</span><span><b>30</b> amb programa</span></div>
+            <section class="sect" style="padding-top:14px">
+              <h2><span class="n">1</span>Aquests dies</h2>
+            </section>
+            <div class="feat" data-feat></div>
+            <div class="mrail" data-mrail></div>
+            <div class="filterbar" data-fbar style="position:static;border-bottom:0;padding-bottom:0">
+              <div class="frow">
+                <select class="fselect" data-region aria-label="Comarca"></select>
+                <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
+              </div>
+              <div class="frow"><span class="fcount" data-count></span></div>
+            </div>
+            <div data-months></div>
+            <div class="empty" data-empty hidden>
+              <p>Cap resultat amb aquests filtres.</p>
+              <button data-reset>Treu els filtres</button>
+            </div>
+          </div>
+
+          <div class="vf-b">
+            <div class="center-head">
+              <nav class="crumbs" style="text-align:center">Inici › <b>Festes majors</b></nav>
+              <h1 class="h1">Festes Majors de Catalunya 2026</h1>
+              <p class="sub">Troba la festa major del teu poble</p>
+            </div>
+            <div class="pillrows">
+              <button class="fpill">Gen</button><button class="fpill">Feb</button><button class="fpill">Mar</button><button class="fpill">Abr</button><button class="fpill">Mai</button><button class="fpill">Jun</button><button class="fpill">Jul</button><button class="fpill">Ago</button><button class="fpill">Set</button><button class="fpill">Oct</button><button class="fpill">Nov</button><button class="fpill is-active">Des</button>
+            </div>
+            <div class="pillrows">
+              <button class="fpill">Barcelonès</button><button class="fpill">Maresme</button><button class="fpill">Osona</button><button class="fpill">Vallès Oriental</button><button class="fpill">+38</button>
+            </div>
+            <div class="prod-note">154+ pobles apilats en una sola columna. Sense cerca ni filtre de comarca.</div>
+            <div class="flatlist" data-prodlist></div>
+          </div>
+
+          <div style="height:24px"></div>
+        </div>
+        <div class="tabbar"><span class="on"><svg><use href="#i-home"/></svg></span><span><svg><use href="#i-agenda"/></svg></span><span><svg><use href="#i-heart"/></svg></span><span><svg><use href="#i-plus"/></svg></span><span><svg><use href="#i-news"/></svg></span></div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Aquests dies.</b> Spotlight cards for the festes running now. This screen pretends it is Friday 5 December 2026 (Pont de la Puríssima), so Lluçà (4 to 10 December), Malgrat de Mar and Barcelona Sant Andreu (4 to 8 December) are all genuinely "En curs". They come from the same FestaMajorCalendar view-model.</span></li>
+        <li><span><b>Sticky month rail.</b> Months with counts, jumping to #mes-MM anchors. Desembre is marked live.</span></li>
+        <li><span><b>Comarca + town search.</b> Same DirectoryFilterBar as the seasonal hubs. Region hubs omit the comarca filter.</span></li>
+        <li><span><b>Town cards.</b> FestaMajorTownGrid, 1 column on phone, replaces the flat FestaMajorTownList. Thumbnail or initial, town, festa name, dates, comarca, act-count pill.</span></li>
+        <li><span><b>Variant B.</b> Today's prod: centred header (breaks "One left edge"), flat month and region pills, a single column of 56px rows, no search.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="fm-desktop" hidden>
+    <div class="screen-head">
+      <h2>Festes majors on desktop</h2>
+      <div class="seg" role="group" aria-label="Scope">
+        <button data-scope="cat" aria-pressed="true">Catalunya (/festes-majors)</button>
+        <button data-scope="maresme" aria-pressed="false">Comarca (/festa-major/maresme)</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="desktop-wrap" lang="ca">
+        <div class="desktop" data-frame="fm-d">
+          <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+          <div class="scroll" data-scroll>
+            <div data-slot="fm-header"></div>
+            <div class="feat" data-feat></div>
+            <div class="mrail" data-mrail></div>
+            <div class="filterbar" data-fbar style="position:static;border-bottom:0;padding-bottom:0">
+              <select class="fselect" data-region aria-label="Comarca"></select>
+              <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
+              <span class="fcount" data-count></span>
+            </div>
+            <div data-months></div>
+            <div class="empty" data-empty hidden>
+              <p>Cap resultat amb aquests filtres.</p>
+              <button data-reset>Treu els filtres</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Comarca hubs reuse the template.</b> The switcher swaps Catalunya (/festes-majors, FestaMajorCalendar) for Maresme (/festa-major/maresme, FestaMajorPageData). Same header, month rail and 3-column town grid; the comarca filter disappears on a region hub because it is already scoped.</span></li>
+        <li><span><b>Aquest cap de setmana / Aquests dies.</b> Spotlight cards lead when something is running.</span></li>
+        <li><span><b>Three-column town grid.</b> The 154+ town single column becomes a scannable grid grouped by month.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="arch" hidden>
+    <div class="screen-head"><h2>Architecture &amp; backend swap</h2></div>
+    <div class="stage">
+      <div class="arch" lang="en">
+        <div class="layer">
+          <span class="lbl">Routes</span>
+          <div class="row">
+            <div class="abox"><p class="t">Directory Hub template</p><p class="d">/fires-de-nadal · /pessebres-vivents · /cavalcades-de-reis · /carnaval · /festes-majors · /festa-major/&lt;region&gt;</p></div>
+            <div class="abox"><p class="t">Single-Town Programme template</p><p class="d">/festa-major/&lt;town&gt;. Day rail, time filters, act block. See plans/2026-12-04-festa-major-page.md</p></div>
+          </div>
+        </div>
+        <div class="conn">▼ server components, zero searchParams</div>
+        <div class="layer">
+          <span class="lbl">View-models (unchanged)</span>
+          <div class="row">
+            <div class="abox vm"><p class="t">FestivityPageData</p><p class="d">upcoming · past · pending · towns. One per festivity slug and season.</p></div>
+            <div class="abox vm"><p class="t">FestaMajorCalendar / FestaMajorPageData</p><p class="d">Town summaries by month for Catalunya, or one region's towns.</p></div>
+          </div>
+        </div>
+        <div class="conn">▼ 2 derived fields only: <b>isThisWeekend</b> (weekend() in lib/dates.ts) · <b>regionSlug/regionName</b> on card wrappers</div>
+        <div class="layer">
+          <span class="lbl">Readers (the swap boundary)</span>
+          <div class="row">
+            <div class="abox"><p class="t">lib/api/festivities.ts</p><p class="d">Today: fetchSeason loops type.terms × fetchAllEventPagesExternal. Up to ~180 requests per rebuild.</p></div>
+            <div class="abox"><p class="t">lib/api/festes-majors.ts</p><p class="d">Today: up to ~150 requests for all of Catalonia, ~40 per place.</p></div>
+          </div>
+          <div class="row">
+            <div class="abox swap"><p class="t">GET /api/festivities</p><p class="d">Future backend endpoint. One call replaces the term fan-out.</p></div>
+            <div class="abox swap"><p class="t">GET /api/festes</p><p class="d">Future backend endpoint (festa + festa_edition tables). One call replaces the year scan.</p></div>
+          </div>
+        </div>
+        <div>
+          <h3>What the swap kills and keeps</h3>
+          <ul class="note-list">
+            <li><b>Kills:</b> the 180 to 300 request cold rebuild that timed out past 10s at the origin (vs ~0.18s on Cloudflare HIT).</li>
+            <li><b>Keeps:</b> every pixel of this template. The view-models stay the contract; only the reader internals change.</li>
+            <li><b>Out of scope:</b> a /nadal hub (term=nadal returns 768 noisy events; needs backend term work), new endpoints that fake backend data, new searchParams, a second brand colour.</li>
+          </ul>
+        </div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Two templates, six routes.</b> The Directory Hub covers directories of towns and editions. The single-town hourly programme is a separate template from the 4 December plan.</span></li>
+        <li><span><b>The view-model is the contract.</b> UI work now ships against FestivityPageData, FestaMajorCalendar and FestaMajorPageData. The backend endpoints only change how the readers fill them.</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<script>
+const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); // combining marks
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const FIRES = {
+  slug: "fires-de-nadal", title: "Fires de Nadal", towns: 88,
+  crumbs: "Inici › <b>Fires de Nadal</b>",
+  lead: "Totes les fires i mercats de Nadal i de Santa Llúcia anunciats a Catalunya.",
+  upcoming: [
+    { t: "Cardedeu", r: "Vallès Oriental", rs: "valles-oriental", d: "11–13 des.", wk: 1, title: "Fira de Nadal i del Torró Artesà de Cardedeu", img: 1 },
+    { t: "Molins de Rei", r: "Baix Llobregat", rs: "baix-llobregat", d: "12–13 des.", wk: 1, title: "21 Fira de Nadal de Molins de Rei", img: 1 },
+    { t: "Altafulla", r: "Tarragonès", rs: "tarragones", d: "11–13 des. · 17:00", wk: 1, title: "Fira de Nadal 2026", img: 1 },
+    { t: "Barcelona", r: "Barcelonès", rs: "barcelones", d: "11–12 des. · 16:00", wk: 1, title: "3a Fira del Regal de Nadal de CorEixample", img: 1 },
+    { t: "Dosrius", r: "Maresme", rs: "maresme", d: "12 des. · 16:00", wk: 1, title: "7a Fira Municipal de Santa Llúcia", img: 1 },
+    { t: "Bigues i Riells", r: "Vallès Oriental", rs: "valles-oriental", d: "12 des. · 10:00", wk: 1, title: "Fira de Santa Llúcia de Bigues", img: 1 },
+    { t: "Ullastrell", r: "Vallès Occidental", rs: "valles-occidental", d: "12 des.", wk: 1, title: "Fira de Santa Llúcia", img: 0 },
+    { t: "Moià", r: "Moianès", rs: "moianes", d: "12 des.", wk: 1, title: "Fira del Tió", img: 0 },
+    { t: "Vilassar de Dalt", r: "Maresme", rs: "maresme", d: "12 des. · 10:00", wk: 1, title: "Fira de Santa Llúcia", img: 0 },
+    { t: "Santa Susanna", r: "Maresme", rs: "maresme", d: "12 des. · 10:00", wk: 1, title: "Fira de Nadal de Santa Susanna 2026", img: 1 },
+    { t: "Sant Feliu de Pallerols", r: "Garrotxa", rs: "garrotxa", d: "13 des.", wk: 1, title: "Fira de Santa Llúcia de Sant Feliu de Pallerols", img: 1 },
+    { t: "Taradell", r: "Osona", rs: "osona", d: "13 des.", wk: 1, title: "Fira de Santa Llúcia", img: 1 },
+    { t: "Santa Eulàlia de Ronçana", r: "Vallès Oriental", rs: "valles-oriental", d: "13 des.", wk: 1, title: "Fira de Nadal", img: 0 },
+    { t: "Prats de Lluçanès", r: "Lluçanès", rs: "llucanes", d: "13 des.", wk: 1, title: "Fira de Santa Llúcia", img: 0 },
+    { t: "Dosrius", r: "Maresme", rs: "maresme", d: "13 des. · 14:00", wk: 1, title: "Fira Infantil de Nadal a Canyamars", img: 1 },
+    { t: "Rellinars", r: "Vallès Occidental", rs: "valles-occidental", d: "19 des. · 11:00", wk: 0, title: "Fira Artesana de Nadal", img: 1 },
+    { t: "L'Esquirol", r: "Osona", rs: "osona", d: "19 des. · 12:00", wk: 0, title: "Fira de Nadal", img: 1 },
+    { t: "Vilalba Sasserra", r: "Vallès Oriental", rs: "valles-oriental", d: "20 des. · 16:00", wk: 0, title: "Fira de Nadal", img: 1 },
+    { t: "Barcelona", r: "Barcelonès", rs: "barcelones", d: "27 des. – 4 gen. · 10:00", wk: 0, title: "Mercat gòtic d'antiguitats per Nadal i Reis", img: 0 }
+  ],
+  pending: [
+    { t: "Granollers", r: "Vallès Oriental" }, { t: "Terrassa", r: "Vallès Occidental" },
+    { t: "Caldes de Montbui", r: "Vallès Oriental" }, { t: "Sabadell", r: "Vallès Occidental" },
+    { t: "Girona", r: "Gironès" }, { t: "Reus", r: "Baix Camp" }
+  ],
+  past: [
+    { t: "Arenys de Mar", r: "Maresme", d: "7–8 des.", title: "Fira de Nadal 2026" },
+    { t: "Mataró", r: "Maresme", d: "5–8 des.", title: "Fira de Pessebres i Ornaments" },
+    { t: "Vic", r: "Osona", d: "6–8 des.", title: "Mercat Medieval i de Nadal" }
+  ]
+};
+
+const PESSEBRES = {
+  slug: "pessebres-vivents", title: "Pessebres vivents", towns: 50,
+  crumbs: "Inici › <b>Pessebres vivents</b>",
+  lead: "Tots els pessebres vivents anunciats a Catalunya, poble a poble.",
+  upcoming: [
+    { t: "Les Franqueses del Vallès", r: "Vallès Oriental", rs: "valles-oriental", d: "11–13 des.", wk: 1, title: "28è Pessebre Vivent de Corró d'Avall", img: 1 },
+    { t: "Sant Feliu de Codines", r: "Vallès Oriental", rs: "valles-oriental", d: "11 des. · 17:00", wk: 1, title: "Pessebre vivent de l'escola FEDAC Sant Feliu", img: 0 },
+    { t: "Sant Fost de Campsentelles", r: "Vallès Oriental", rs: "valles-oriental", d: "13 des. – 10 gen.", wk: 1, title: "Pessebre Vivent de Sant Fost", img: 0 },
+    { t: "Sant Guim de la Plana", r: "Segarra", rs: "segarra", d: "19 des. – 10 gen.", wk: 0, title: "Pessebre Vivent dels Oficis Perduts", img: 1 },
+    { t: "Martorelles", r: "Vallès Oriental", rs: "valles-oriental", d: "20 des. – 3 gen. · 18:15", wk: 0, title: "49è Pessebre vivent de Martorelles", img: 1 },
+    { t: "Llers", r: "Alt Empordà", rs: "alt-emporda", d: "20 des. – 3 gen.", wk: 0, title: "Pessebre Vivent de Llers", img: 1 },
+    { t: "Premià de Dalt", r: "Maresme", rs: "maresme", d: "20 des. · 18:30", wk: 0, title: "28è Pessebre Vivent de Premià de Dalt", img: 1 },
+    { t: "Sant Quintí de Mediona", r: "Alt Penedès", rs: "alt-penedes", d: "25–26 des.", wk: 0, title: "Pessebre Vivent de Sant Quintí de Mediona", img: 1 },
+    { t: "Pinós", r: "Solsonès", rs: "solsones", d: "26 des. – 9 gen.", wk: 0, title: "Pessebre Vivent d'Ardèvol", img: 1 },
+    { t: "Castellar del Vallès", r: "Vallès Occidental", rs: "valles-occidental", d: "27–28 des.", wk: 0, title: "Pessebre Vivent de Sant Feliu del Racó", img: 1 },
+    { t: "Rupit i Pruit", r: "Osona", rs: "osona", d: "2–3 gen.", wk: 0, title: "38è Pessebre Vivent de la vila de Rupit", img: 1 },
+    { t: "La Seu d'Urgell", r: "Alt Urgell", rs: "alt-urgell", d: "2–3 gen.", wk: 0, title: "Pessebre Vivent de la Seu d'Urgell", img: 1 },
+    { t: "Vila-sacra", r: "Alt Empordà", rs: "alt-emporda", d: "2–3 gen.", wk: 0, title: "XII Pessebre Vivent de Vila-sacra", img: 1 }
+  ],
+  pending: [
+    { t: "Corbera de Llobregat", r: "Baix Llobregat" }, { t: "Castell d'Aro", r: "Baix Empordà" },
+    { t: "Bàscara", r: "Alt Empordà" }, { t: "Pals", r: "Baix Empordà" }
+  ],
+  past: [
+    { t: "Santa Pau", r: "Garrotxa", d: "5–6 des.", title: "Pessebre Vivent de Santa Pau" }
+  ]
+};
+
+const MONTH_ORDER = [1, 5, 7, 8, 9, 12];
+const MONTH_NAME = { 1: "Gener", 5: "Maig", 7: "Juliol", 8: "Agost", 9: "Setembre", 12: "Desembre" };
+const MONTH_CHIP = { 1: "Gen", 5: "Mai", 7: "Jul", 8: "Ago", 9: "Set", 12: "Des" };
+const FESTES_TOWNS = [
+  { t: "Lluçà", r: "Lluçanès", rs: "llucanes", d: "4–10 des.", label: "Santa Eulàlia de Puig-oriol", acts: 7, m: 12, cur: 1 },
+  { t: "Malgrat de Mar", r: "Maresme", rs: "maresme", d: "4–8 des.", label: "Sant Nicolau", acts: 6, m: 12, cur: 1 },
+  { t: "Barcelona", r: "Barcelonès", rs: "barcelones", d: "4–8 des.", label: "Sant Andreu", acts: 4, m: 12, cur: 1 },
+  { t: "Parets del Vallès", r: "Vallès Oriental", rs: "valles-oriental", d: "19–29 gen.", acts: 11, m: 1 },
+  { t: "Begues", r: "Baix Llobregat", rs: "baix-llobregat", d: "16–20 gen.", label: "Festa Major d'Hivern", acts: 10, m: 1 },
+  { t: "Castellbisbal", r: "Vallès Occidental", rs: "valles-occidental", d: "16–25 gen.", acts: 8, m: 1 },
+  { t: "Polinyà", r: "Vallès Occidental", rs: "valles-occidental", d: "17–20 gen.", label: "Festa Major d'Hivern", acts: 6, m: 1 },
+  { t: "Sant Vicenç de Montalt", r: "Maresme", rs: "maresme", d: "18–22 gen.", acts: 3, m: 1 },
+  { t: "Monistrol de Montserrat", r: "Bages", rs: "bages", d: "16–17 gen.", label: "Sant Sebastià", acts: 3, m: 1 },
+  { t: "El Pont de Vilomara i Rocafort", r: "Bages", rs: "bages", d: "1–3 maig", acts: 6, m: 5 },
+  { t: "Cerdanyola del Vallès", r: "Vallès Occidental", rs: "valles-occidental", d: "3–4 maig", label: "Roser de Maig", acts: 2, m: 5 },
+  { t: "Badalona", r: "Barcelonès", rs: "barcelones", d: "7–17 maig", label: "Festes de Maig", acts: 27, m: 5 },
+  { t: "Barcelona", r: "Barcelonès", rs: "barcelones", d: "8–17 maig", label: "Gòtic", acts: 9, m: 5 },
+  { t: "Lleida", r: "Segrià", rs: "segria", d: "8–11 maig", acts: 2, m: 5 },
+  { t: "Arenys de Mar", r: "Maresme", rs: "maresme", d: "4–12 jul.", label: "Sant Zenon", acts: 12, m: 7 },
+  { t: "El Pont de Vilomara", r: "Bages", rs: "bages", d: "15–18 jul.", acts: 4, m: 7 },
+  { t: "Sant Julià de Vilatorta", r: "Osona", rs: "osona", d: "17–26 jul.", acts: 5, m: 7 },
+  { t: "Sant Esteve Sesrovires", r: "Baix Llobregat", rs: "baix-llobregat", d: "18–25 jul.", acts: 8, m: 7 },
+  { t: "Alella", r: "Maresme", rs: "maresme", d: "20 jul. – 2 ago.", acts: 48, m: 7 },
+  { t: "Begues", r: "Baix Llobregat", rs: "baix-llobregat", d: "24–26 jul.", acts: 5, m: 7 },
+  { t: "Seva", r: "Osona", rs: "osona", d: "10–14 ago.", acts: 4, m: 8 },
+  { t: "Malgrat de Mar", r: "Maresme", rs: "maresme", d: "11–16 ago.", label: "Sant Roc", acts: 64, m: 8 },
+  { t: "Tarragona", r: "Tarragonès", rs: "tarragones", d: "15–25 ago.", label: "Sant Bartomeu", acts: 10, m: 8 },
+  { t: "Sant Vicenç de Montalt", r: "Maresme", rs: "maresme", d: "15–22 ago.", acts: 8, m: 8 },
+  { t: "Castellbisbal", r: "Vallès Occidental", rs: "valles-occidental", d: "19–23 ago.", label: "Aigua i Llum", acts: 6, m: 8 },
+  { t: "Llinars del Vallès", r: "Vallès Oriental", rs: "valles-oriental", d: "28 ago. – 13 set.", acts: 100, m: 9 },
+  { t: "Sant Hipòlit de Voltregà", r: "Osona", rs: "osona", d: "1–7 set.", acts: 7, m: 9 },
+  { t: "Santa Perpètua de Mogoda", r: "Vallès Occidental", rs: "valles-occidental", d: "4–6 set.", acts: 11, m: 9 },
+  { t: "Cercs", r: "Berguedà", rs: "bergueda", d: "6–13 set.", label: "La Rodonella", acts: 5, m: 9 },
+  { t: "Sant Cebrià de Vallalta", r: "Maresme", rs: "maresme", d: "11–12 set.", acts: 4, m: 9 },
+  { t: "Caldes d'Estrac", r: "Maresme", rs: "maresme", d: "6 des.", label: "Festa Major d'hivern", acts: 1, m: 12 }
+];
+
+const DATASETS = { fires: FIRES, pessebres: PESSEBRES };
+
+function card(e) {
+  const img = e.img
+    ? '<div class="ev-img">imatge de l\'esdeveniment</div>'
+    : '<div class="ev-img noimg"><span class="mark">ESDEVENIMENTS.CAT</span></div>';
+  return `<article class="ev-card" data-region="${e.rs}" data-weekend="${e.wk}" data-search="${norm(e.t + " " + e.title)}">
+    ${img}
+    <div class="ev-body">
+      <p class="ev-when ${e.wk ? "urgent" : ""}">${e.d}${e.wk ? " · aquest cap de setmana" : ""}</p>
+      <h3 class="ev-title">${e.title}</h3>
+      <p class="ev-where"><svg class="ico"><use href="#i-pin"/></svg>${e.t} · ${e.r}</p>
+    </div>
+  </article>`;
+}
+
+function regionCounts(list) {
+  const m = new Map();
+  list.forEach((e) => m.set(e.rs, { name: e.r, n: (m.get(e.rs)?.n || 0) + 1 }));
+  return [...m.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, "ca"));
+}
+
+function fillRegionControls(scope, list, mode) {
+  const regions = regionCounts(list);
+  const sel = $("[data-region]", scope);
+  if (sel) sel.innerHTML = `<option value="">Totes les comarques</option>` +
+    regions.map(([rs, o]) => `<option value="${rs}">${o.name} (${o.n})</option>`).join("");
+  const chips = $("[data-chips]", scope);
+  if (chips) chips.innerHTML = `<span class="flabel">Comarca</span>` +
+    `<button class="fpill is-active" data-region="">Totes</button>` +
+    regions.map(([rs, o]) => `<button class="fpill" data-region="${rs}">${o.name} · ${o.n}</button>`).join("");
+  return mode;
+}
+
+function applyFilters(scope) {
+  const quan = $(".fpill.is-active[data-quan]", scope)?.dataset.quan || "tots";
+  const sel = $("[data-region]", scope);
+  const chip = $(".fpill.is-active[data-region]", scope);
+  const region = chip ? chip.dataset.region : (sel ? sel.value : "");
+  const q = norm(($("[data-searchbox]", scope)?.value || "").trim());
+  let shown = 0;
+  const cards = $$(".ev-card", scope);
+  cards.forEach((c) => {
+    const ok = (quan === "tots" || (quan === "weekend" ? c.dataset.weekend === "1" : c.dataset.weekend === "0"))
+      && (!region || c.dataset.region === region)
+      && (!q || c.dataset.search.includes(q));
+    c.hidden = !ok;
+    if (ok) shown++;
+  });
+  const count = $("[data-count]", scope);
+  if (count) count.textContent = `Mostrant ${shown} de ${cards.length}`;
+  const empty = $("[data-empty]", scope);
+  if (empty) empty.hidden = shown !== 0;
+}
+
+function wireFilters(scope) {
+  scope.addEventListener("click", (ev) => {
+    const q = ev.target.closest("[data-quan]");
+    if (q) {
+      $$("[data-quan]", scope).forEach((b) => b.classList.toggle("is-active", b === q));
+      applyFilters(scope);
+      return;
+    }
+    const rc = ev.target.closest(".fpill[data-region]");
+    if (rc) {
+      $$(".fpill[data-region]", scope).forEach((b) => b.classList.toggle("is-active", b === rc));
+      applyFilters(scope);
+      return;
+    }
+    if (ev.target.closest("[data-reset]")) {
+      $$("[data-quan]", scope).forEach((b) => b.classList.toggle("is-active", b.dataset.quan === "tots"));
+      $$(".fpill[data-region]", scope).forEach((b) => b.classList.toggle("is-active", b.dataset.region === ""));
+      const s = $("[data-region]", scope); if (s) s.value = "";
+      const box = $("[data-searchbox]", scope); if (box) box.value = "";
+      applyFilters(scope);
+    }
+  });
+  scope.addEventListener("change", (ev) => { if (ev.target.matches("[data-region]")) applyFilters(scope); });
+  scope.addEventListener("input", (ev) => { if (ev.target.matches("[data-searchbox]")) applyFilters(scope); });
+}
+
+function renderSeasonal(frame, ds) {
+  $$("[data-slot='fires-header']", frame).forEach((el) => {
+    el.innerHTML = `<nav class="crumbs">${ds.crumbs}</nav>
+      <h1 class="h1">${ds.title}</h1>
+      <p class="sub">${ds.lead}</p>
+      <div class="statline"><span><b>${ds.towns}</b> pobles anunciats</span><span>·</span><span class="live"><i></i>${ds.upcoming.filter((e) => e.wk).length} aquest cap de setmana</span></div>`;
+  });
+  const spot = $("[data-spot]", frame);
+  if (spot) {
+    const wk = ds.upcoming.filter((e) => e.wk).length;
+    spot.innerHTML = `<h3>Aquest cap de setmana</h3><p>${wk} ${wk === 1 ? "fira" : "fires"} de l'11 al 13 de desembre arreu de Catalunya.</p>`;
+  }
+  $$("[data-fbar]", frame).forEach((bar) => fillRegionControls(bar.closest(".vf-a, .vf-b, .desktop, .phone") || frame, ds.upcoming));
+  $$("[data-cards]", frame).forEach((el) => { el.innerHTML = ds.upcoming.map(card).join(""); });
+  $$("[data-pending]", frame).forEach((el) => {
+    el.innerHTML = ds.pending.map((p) => `<div class="prow"><b>${p.t}</b><span>${p.r}</span></div>`).join("");
+  });
+  $$("[data-past]", frame).forEach((el) => {
+    el.innerHTML = ds.past.map((p) => `<div class="prow"><b>${p.t}</b><span>${p.d} · ${p.title}</span></div>`).join("");
+  });
+  const scopes = $$(".vf-a, .vf-b", frame);
+  if (scopes.length) scopes.forEach(applyFilters); else applyFilters(frame);
+}
+
+function monthGroups(list) {
+  const by = new Map();
+  MONTH_ORDER.forEach((m) => by.set(m, list.filter((t) => t.m === m)));
+  return by;
+}
+
+function townCard(t) {
+  const meta = [t.label, t.d, t.r].filter(Boolean).join(" · ");
+  return `<div class="town-card" data-region="${t.rs}" data-search="${norm(t.t)}">
+    <span class="thumb">${t.t[0]}</span>
+    <span><span class="tc-name">${t.t}</span><br><span class="tc-meta">${meta}</span></span>
+    <span class="tc-acts">${t.acts} ${t.acts === 1 ? "acte" : "actes"}</span>
+  </div>`;
+}
+
+function renderFestes(frame, scope) {
+  const list = scope === "maresme" ? FESTES_TOWNS.filter((t) => t.rs === "maresme") : FESTES_TOWNS;
+  const isRegion = scope === "maresme";
+  const head = $("[data-slot='fm-header']", frame) || $(".vf-a", frame);
+  if (head && frame.dataset.frame === "fm-d") {
+    head.innerHTML = isRegion
+      ? `<nav class="crumbs">Inici › Festes majors › <b>Maresme</b></nav>
+         <h1 class="h1">Festes majors del Maresme</h1>
+         <p class="sub">Les festes majors anunciades a la comarca.</p>
+         <div class="statline"><span class="live"><i></i>1 en curs</span><span><b>${list.length} festes</b> a la mostra</span></div>`
+      : `<nav class="crumbs">Inici › <b>Festes majors</b></nav>
+         <h1 class="h1">Festes majors de Catalunya</h1>
+         <p class="sub">Totes les festes majors anunciades, poble a poble.</p>
+         <div class="statline"><span class="live"><i></i>3 en curs</span><span><b>154 pobles</b> anunciats</span><span><b>30</b> amb programa</span></div>`;
+  }
+  const cur = list.filter((t) => t.cur);
+  const feat = $("[data-feat]", frame);
+  if (feat) feat.innerHTML = cur.map((t) =>
+    `<div class="feat-card"><div class="fw">En curs · fins al ${t.d.split("–")[1] || t.d}</div><p class="ft">Festa Major de ${t.t}</p><p class="fm">${t.label ? t.label + " · " : ""}${t.acts} actes · ${t.r}</p></div>`).join("");
+  const groups = monthGroups(list);
+  const rail = $("[data-mrail]", frame);
+  if (rail) rail.innerHTML = [...groups.entries()].filter(([, g]) => g.length).map(([m, g]) =>
+    `<a class="mchip ${m === 12 ? "now" : ""}" href="#mes-${m}">${MONTH_CHIP[m]}<span class="nacts">${g.length}</span></a>`).join("");
+  const sel = $("[data-region]", frame);
+  if (sel) {
+    if (isRegion) { sel.style.display = "none"; }
+    else {
+      sel.style.display = "";
+      fillRegionControls(frame, list);
+    }
+  }
+  const months = $("[data-months]", frame);
+  if (months) months.innerHTML = [...groups.entries()].filter(([, g]) => g.length).map(([m, g]) =>
+    `<h3 class="mhead" id="mes-${m}">${MONTH_NAME[m]}</h3><div class="towns">${g.map(townCard).join("")}</div>`).join("");
+  applyFestesFilters(frame);
+}
+
+function applyFestesFilters(frame) {
+  const sel = $("[data-region]", frame);
+  const region = sel && sel.style.display !== "none" ? sel.value : "";
+  const q = norm(($("[data-searchbox]", frame)?.value || "").trim());
+  let shown = 0;
+  const cards = $$(".town-card", frame);
+  cards.forEach((c) => {
+    const ok = (!region || c.dataset.region === region) && (!q || c.dataset.search.includes(q));
+    c.hidden = !ok;
+    if (ok) shown++;
+  });
+  $$(".towns", frame).forEach((g) => {
+    const any = $$(".town-card:not([hidden])", g).length;
+    const head = g.previousElementSibling;
+    g.hidden = !any;
+    if (head && head.classList.contains("mhead")) head.hidden = !any;
+  });
+  const count = $("[data-count]", frame);
+  if (count) count.textContent = `Mostrant ${shown} de ${cards.length}`;
+  const empty = $("[data-empty]", frame);
+  if (empty) empty.hidden = shown !== 0;
+}
+
+function wireFestes(frame) {
+  frame.addEventListener("click", (ev) => {
+    const chip = ev.target.closest(".mchip");
+    if (chip) {
+      ev.preventDefault();
+      const t = $(chip.getAttribute("href"), frame);
+      if (t) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      return;
+    }
+    if (ev.target.closest("[data-reset]")) {
+      const s = $("[data-region]", frame); if (s) s.value = "";
+      const box = $("[data-searchbox]", frame); if (box) box.value = "";
+      applyFestesFilters(frame);
+    }
+  });
+  frame.addEventListener("change", (ev) => { if (ev.target.matches("[data-region]")) applyFestesFilters(frame); });
+  frame.addEventListener("input", (ev) => { if (ev.target.matches("[data-searchbox]")) applyFestesFilters(frame); });
+}
+
+function renderProd(frame) {
+  const list = $("[data-prodlist]", frame);
+  if (!list) return;
+  list.innerHTML = FESTES_TOWNS.slice(0, 12).map((t) =>
+    `<div class="frow-item"><span class="thumb">${t.t[0]}</span><span><b>${t.t}</b><br><span style="font-size:12px;color:var(--muted-fg)">${t.d} · ${t.r}</span></span><span class="fm2">${t.acts} actes</span></div>`).join("") +
+    `<div class="frow-item" style="justify-content:center;color:var(--muted-fg)">… i 142 pobles més</div>`;
+}
+
+function fitDesktop() {
+  $$(".desktop-wrap").forEach((wrap) => {
+    const el = $(".desktop", wrap);
+    if (!el || !wrap.clientWidth) return;
+    const s = Math.min(1, wrap.clientWidth / 1280);
+    el.style.transform = `scale(${s})`;
+    wrap.style.height = `${el.offsetHeight * s + 2}px`;
+  });
+}
+
+// Boot
+const firesM = $('[data-frame="fires-m"]');
+$$(".vf-a, .vf-b", firesM).forEach(wireFilters);
+renderSeasonal(firesM, FIRES);
+
+const firesD = $('[data-frame="fires-d"]');
+wireFilters(firesD);
+renderSeasonal(firesD, FIRES);
+
+const fmM = $('[data-frame="fm-m"]');
+wireFestes(fmM);
+renderFestes(fmM, "cat");
+renderProd(fmM);
+applyFestesFilters($(".vf-a", fmM));
+
+const fmD = $('[data-frame="fm-d"]');
+wireFestes(fmD);
+renderFestes(fmD, "cat");
+
+const resetScroll = (screen) => { const s = $("[data-scroll]", screen); if (s) s.scrollTop = 0; };
+
+$$(".tab").forEach((tab) => tab.addEventListener("click", () => {
+  $$(".tab").forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
+  $$(".screen").forEach((s) => { s.hidden = s.id !== tab.dataset.screen; });
+  resetScroll($("#" + tab.dataset.screen));
+  fitDesktop();
+}));
+
+$$(".seg button[data-variant]").forEach((btn) => btn.addEventListener("click", () => {
+  const screen = btn.closest(".screen");
+  screen.dataset.variant = btn.dataset.variant;
+  $$(".seg button[data-variant]", screen).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  resetScroll(screen);
+  if (screen.id === "fm-mobile") applyFestesFilters($(".vf-a", screen));
+}));
+
+$$(".seg button[data-ds]").forEach((btn) => btn.addEventListener("click", () => {
+  $$(".seg button[data-ds]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  renderSeasonal(firesD, DATASETS[btn.dataset.ds]);
+  resetScroll($("#fires-desktop"));
+}));
+
+$$(".seg button[data-scope]").forEach((btn) => btn.addEventListener("click", () => {
+  $$(".seg button[data-scope]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  renderFestes(fmD, btn.dataset.scope);
+  resetScroll($("#fm-desktop"));
+}));
+
+fitDesktop();
+addEventListener("resize", fitDesktop);
+</script>
+</body>
+</html>
