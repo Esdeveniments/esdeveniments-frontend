@@ -101,20 +101,24 @@ async function readBoundedBody(
   return { ok: true, body: combined };
 }
 
+function hasSessionCookie(request: NextRequest) {
+  return (
+    request.cookies.has(ID_TOKEN_COOKIE) ||
+    request.cookies.has(ACCESS_TOKEN_COOKIE) ||
+    request.cookies.has(REFRESH_TOKEN_COOKIE)
+  );
+}
+
 async function readAuthenticatedSession(request: NextRequest) {
   const idToken = readTokenFromRequest(request, ID_TOKEN_COOKIE);
   const refreshToken = readTokenFromRequest(request, REFRESH_TOKEN_COOKIE);
   const accessToken = readTokenFromRequest(request, ACCESS_TOKEN_COOKIE);
-  const hasRawCookie =
-    request.cookies.has(ID_TOKEN_COOKIE) ||
-    request.cookies.has(ACCESS_TOKEN_COOKIE) ||
-    request.cookies.has(REFRESH_TOKEN_COOKIE);
 
   return resolveSession({
     idToken,
     refreshToken,
     accessToken,
-    hasRawCookie,
+    hasRawCookie: hasSessionCookie(request),
   });
 }
 
@@ -196,11 +200,14 @@ export async function POST(request: NextRequest): Promise<Response> {
         code: session.kind === "transient" ? "upstream_error" : "unauthorized",
       },
     );
-    logPublishDraft(draftId, {
-      step: "poster_scan",
-      result: "failed",
-      status: response.status,
-    });
+    // Before authentication, so only for callers that sent a session cookie.
+    if (hasSessionCookie(request)) {
+      logPublishDraft(draftId, {
+        step: "poster_scan",
+        result: "failed",
+        status: response.status,
+      });
+    }
     if (session.kind === "unauthorized" && session.clearCookies) {
       clearTokenCookies(response);
     }

@@ -13,7 +13,9 @@ describe("filterPublishDraftLog", () => {
       log("Publish draft", {
         draft_id: "bb227dda-9010-4bbb-8a8e-68ce39978c4a",
         step: "publish",
-        result: "created",
+        result: "rejected",
+        status: 403,
+        reason: "profile-incomplete",
         event_id: "86ee142c-4c64-4adb-8921-8c76f6c0bfb4",
         "sentry.environment": "production",
         "sentry.release": "abc123",
@@ -27,7 +29,9 @@ describe("filterPublishDraftLog", () => {
     expect(filtered?.attributes).toEqual({
       draft_id: "bb227dda-9010-4bbb-8a8e-68ce39978c4a",
       step: "publish",
-      result: "created",
+      result: "rejected",
+      status: 403,
+      reason: "profile-incomplete",
       event_id: "86ee142c-4c64-4adb-8921-8c76f6c0bfb4",
       "sentry.environment": "production",
       "sentry.release": "abc123",

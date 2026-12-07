@@ -33,6 +33,7 @@ vi.mock("@lib/api/ai-gateway", async (importOriginal) => {
 
 import { GET, POST } from "@app/api/events/extract-poster/route";
 import { resetPosterQuotaStateForTests } from "@lib/api/poster-quota";
+import { ID_TOKEN_COOKIE } from "@utils/auth-cookies";
 
 async function makeJpegBytes(width: number, height: number, withExif = false): Promise<Uint8Array<ArrayBuffer>> {
   let pipeline = sharp({
@@ -197,18 +198,19 @@ describe("POST /api/events/extract-poster", () => {
     expect(mocks.logDraft).not.toHaveBeenCalled();
   });
 
-  it("logs a failed scan when the session check rejects the request", async () => {
+  it("logs a failed scan when the session check rejects a request that sent a session cookie", async () => {
+    const headers = { "X-Publish-Draft-Id": DRAFT_ID, cookie: `${ID_TOKEN_COOKIE}=expired` };
     mocks.resolveSession.mockResolvedValueOnce({ kind: "unauthorized", clearCookies: false });
     const unauthorized = new NextRequest("http://localhost:3000/api/events/extract-poster", {
       method: "POST",
-      headers: { "X-Publish-Draft-Id": DRAFT_ID },
+      headers,
     });
     expect((await POST(unauthorized)).status).toBe(401);
 
     mocks.resolveSession.mockResolvedValueOnce({ kind: "transient" });
     const transient = new NextRequest("http://localhost:3000/api/events/extract-poster", {
       method: "POST",
-      headers: { "X-Publish-Draft-Id": DRAFT_ID },
+      headers,
     });
     expect((await POST(transient)).status).toBe(503);
 
@@ -222,6 +224,17 @@ describe("POST /api/events/extract-poster", () => {
       "Publish draft",
       expect.objectContaining({ draft_id: DRAFT_ID, step: "poster_scan", result: "failed", status: 503 }),
     );
+  });
+
+  it("logs nothing for a rejected scan from a caller without a session cookie", async () => {
+    mocks.resolveSession.mockResolvedValueOnce({ kind: "unauthorized", clearCookies: false });
+    const request = new NextRequest("http://localhost:3000/api/events/extract-poster", {
+      method: "POST",
+      headers: { "X-Publish-Draft-Id": DRAFT_ID },
+    });
+
+    expect((await POST(request)).status).toBe(401);
+    expect(mocks.logDraft).not.toHaveBeenCalled();
   });
 
   it("rejects unauthenticated requests with 401 before touching ai-gateway", async () => {
