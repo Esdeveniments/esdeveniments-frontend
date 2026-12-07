@@ -99,8 +99,8 @@ export function createRateLimiter({
       if (windowTotal >= maxTotal) {
         return { blocked: tooMany(totalResetAt, now), key };
       }
+      windowTotal += 1;
     }
-    windowTotal += 1;
 
     return { blocked: null, key };
   }

@@ -61,6 +61,10 @@ const SERVER_INFO = {
   name: "esdeveniments-cat",
   version: "1.0.0",
 };
+const CAPABILITIES = {
+  tools: { listChanged: false },
+  resources: { subscribe: false, listChanged: false },
+};
 
 const RESOURCES = [
   {
@@ -89,6 +93,13 @@ function jsonRpcError(
   data?: unknown,
 ): JsonRpcResponse {
   return { jsonrpc: "2.0", id, error: { code, message, ...(data !== undefined && { data }) } };
+}
+
+function jsonRpcErrorResponse(status: number, code: number, message: string): Response {
+  return new Response(JSON.stringify(jsonRpcError(null, code, message)), {
+    status,
+    headers: mcpHeaders(),
+  });
 }
 
 function isJsonRpcRequest(candidate: unknown): candidate is JsonRpcRequest {
@@ -173,10 +184,7 @@ async function handleRequest(req: JsonRpcRequest, version: string): Promise<Json
     case "initialize":
       return jsonRpcSuccess(id, {
         protocolVersion: version,
-        capabilities: {
-          tools: { listChanged: false },
-          resources: { subscribe: false, listChanged: false },
-        },
+        capabilities: CAPABILITIES,
         serverInfo: SERVER_INFO,
         instructions: buildInstructions(madridTodayYmd()),
       });
@@ -296,45 +304,30 @@ export async function POST(request: NextRequest) {
   const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
   const mediaType = contentType.split(";")[0]?.trim();
   if (mediaType !== "application/json") {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Content-Type must be application/json")),
-      { status: 400, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(400, -32700, "Content-Type must be application/json");
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > MAX_MCP_BODY_BYTES) {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Request body too large")),
-      { status: 413, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(413, -32700, "Request body too large");
   }
 
   let bodyText: string;
   try {
     bodyText = await request.text();
   } catch {
-    return new Response(JSON.stringify(jsonRpcError(null, -32700, "Parse error")), {
-      status: 400,
-      headers: mcpHeaders(),
-    });
+    return jsonRpcErrorResponse(400, -32700, "Parse error");
   }
 
   if (Buffer.byteLength(bodyText, "utf8") > MAX_MCP_BODY_BYTES) {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Request body too large")),
-      { status: 413, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(413, -32700, "Request body too large");
   }
 
   let body: unknown;
   try {
     body = JSON.parse(bodyText);
   } catch {
-    return new Response(JSON.stringify(jsonRpcError(null, -32700, "Parse error")), {
-      status: 400,
-      headers: mcpHeaders(),
-    });
+    return jsonRpcErrorResponse(400, -32700, "Parse error");
   }
 
   const accept = request.headers.get("accept") ?? "";
@@ -344,19 +337,11 @@ export async function POST(request: NextRequest) {
   // Handle batch requests
   if (Array.isArray(body)) {
     if (body.length > MAX_MCP_BATCH_SIZE) {
-      return new Response(
-        JSON.stringify(jsonRpcError(null, -32600, "JSON-RPC batch too large")),
-        { status: 413, headers: mcpHeaders() },
-      );
+      return jsonRpcErrorResponse(413, -32600, "JSON-RPC batch too large");
     }
 
     if (body.filter((entry) => entry?.method === "tools/call").length > 1) {
-      return new Response(
-        JSON.stringify(
-          jsonRpcError(null, -32600, "A JSON-RPC batch may hold one tools/call at most"),
-        ),
-        { status: 400, headers: mcpHeaders() },
-      );
+      return jsonRpcErrorResponse(400, -32600, "A JSON-RPC batch may hold one tools/call at most");
     }
 
     const responses: JsonRpcResponse[] = [];
@@ -381,10 +366,7 @@ export async function POST(request: NextRequest) {
 
   // Single request
   if (!isJsonRpcRequest(body)) {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32600, "Invalid JSON-RPC request")),
-      { status: 400, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(400, -32600, "Invalid JSON-RPC request");
   }
 
   const version =
@@ -411,21 +393,16 @@ export async function POST(request: NextRequest) {
 export async function GET() {
   // GET returns server metadata (discovery)
   return new Response(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: null,
-      result: {
+    JSON.stringify(
+      jsonRpcSuccess(null, {
         protocolVersion: MCP_PROTOCOL_VERSION,
         serverInfo: SERVER_INFO,
-        capabilities: {
-          tools: { listChanged: false },
-          resources: { subscribe: false, listChanged: false },
-        },
+        capabilities: CAPABILITIES,
         instructions:
           "POST JSON-RPC 2.0 requests to this endpoint. " +
           "Methods: initialize, tools/list, tools/call, resources/list, resources/read, ping.",
-      },
-    }),
+      }),
+    ),
     {
       status: 200,
       headers: {
