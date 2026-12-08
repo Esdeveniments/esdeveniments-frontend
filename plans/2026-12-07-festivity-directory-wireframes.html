@@ -83,6 +83,16 @@
   .fsearch::placeholder { color: var(--muted-fg); }
   .fcount { font-size: 12px; color: var(--muted-fg); white-space: nowrap; }
   .fcount-line { padding: 8px 16px 0; font-size: 12px; color: var(--muted-fg); }
+  .sponsor { margin: 12px 16px 0; padding: 8px 14px; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-fg); text-align: center; }
+  .desktop .sponsor { margin: 16px 0 0; }
+  .searchrow { padding: 10px 16px 0; }
+  .searchrow .fsearch { width: 100%; }
+  .vf-a .filterbar { padding-top: 6px; padding-bottom: 6px; }
+  .note { margin: 0 16px 16px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--muted); font-size: 13px; color: var(--muted-fg); }
+  .desktop .note { margin: 0 0 16px; }
+  .rlink { font-size: 12px; font-weight: 600; color: var(--primary-press); white-space: nowrap; }
+  .prow[hidden] { display: none; }
+  [data-pendsect][hidden], details.pastbox[hidden] { display: none; }
 
   .cards { display: grid; gap: 16px; padding: 16px; }
   .desktop .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 20px 0 0; }
@@ -119,8 +129,8 @@
   .desktop .pend .prow:nth-child(3n) { border-right: 0; }
 
   details.pastbox { margin: 20px 16px 0; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--canvas); overflow: hidden; }
-  details.pastbox summary { padding: 12px 14px; font-size: 15px; font-weight: 600; color: var(--fg-strong); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
-  details.pastbox summary::after { content: "＋"; color: var(--muted-fg); font-weight: 400; }
+  details.pastbox summary { padding: 12px 14px; font-size: 15px; font-weight: 600; color: var(--fg-strong); cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+  details.pastbox summary::after { content: "＋"; color: var(--muted-fg); font-weight: 400; margin-left: auto; }
   details.pastbox[open] summary::after { content: "－"; }
   details.pastbox .prow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--hair); font-size: 14px; color: var(--muted-fg); }
   details.pastbox .prow b { color: var(--fg); font-weight: 500; }
@@ -164,6 +174,7 @@
 
   .desktop-wrap { max-width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--canvas); }
   .desktop { width: 1280px; height: 860px; display: flex; flex-direction: column; transform-origin: top left; }
+  .desktop .topbar { position: sticky; top: 0; z-index: 20; background: var(--canvas); }
   .desktop .scroll { padding: 0 32px 40px; }
   .desktop .crumbs { padding: 16px 0 0; }
   .desktop .h1 { margin: 8px 0 0; font-size: 36px; }
@@ -209,6 +220,7 @@
   @media (prefers-reduced-motion: reduce) {
     .scroll { scroll-behavior: auto; }
   }
+  [hidden], .prow[hidden], .ev-card[hidden], .town-card[hidden], [data-pendsect][hidden], details.pastbox[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -251,67 +263,74 @@
           <div data-slot="fires-header"></div>
 
           <div class="vf-a">
+            <div class="sponsor">anunci</div>
+            <div class="searchrow"><input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble"></div>
             <div class="filterbar" data-fbar>
               <div class="frow">
-                <button class="fpill is-active" data-quan="tots">Tots</button>
+                <button class="fpill is-active" data-quan="tots">Totes</button>
                 <button class="fpill" data-quan="weekend">Cap de setmana</button>
-                <button class="fpill" data-quan="properes">Properes</button>
                 <select class="fselect" data-region aria-label="Comarca"></select>
-              </div>
-              <div class="frow">
-                <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
               </div>
             </div>
             <div class="fcount-line"><span class="fcount" data-count></span></div>
             <div class="cards" data-cards></div>
+            <p class="note" data-note hidden>Cap fira propera amb aquests filtres. Hi ha coincidències a sota.</p>
             <div class="empty" data-empty hidden>
               <p>Cap resultat amb aquests filtres.</p>
               <button data-reset>Treu els filtres</button>
             </div>
+            <section class="sect" data-pendsect>
+              <h2><span class="n">5</span>Pendents de confirmar</h2>
+              <p class="hint">De la temporada passada, encara sense data per al 2026.</p>
+              <div class="pend" data-pending></div>
+            </section>
+            <details class="pastbox">
+              <summary><span class="n">6</span>Ja han passat</summary>
+              <div data-past></div>
+            </details>
           </div>
 
           <div class="vf-b">
+            <div class="sponsor">anunci</div>
             <div class="spot" data-spot></div>
+            <div class="searchrow"><input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble"></div>
             <div class="filterbar" data-fbar>
               <div class="frow">
-                <button class="fpill is-active" data-quan="tots">Tots</button>
+                <button class="fpill is-active" data-quan="tots">Totes</button>
                 <button class="fpill" data-quan="weekend">Cap de setmana</button>
-                <button class="fpill" data-quan="properes">Properes</button>
               </div>
               <div class="frow" data-chips></div>
-              <div class="frow">
-                <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
-              </div>
             </div>
             <div class="fcount-line"><span class="fcount" data-count></span></div>
             <div class="cards" data-cards></div>
+            <p class="note" data-note hidden>Cap fira propera amb aquests filtres. Hi ha coincidències a sota.</p>
             <div class="empty" data-empty hidden>
               <p>Cap resultat amb aquests filtres.</p>
               <button data-reset>Treu els filtres</button>
             </div>
+            <section class="sect" data-pendsect>
+              <h2><span class="n">5</span>Pendents de confirmar</h2>
+              <p class="hint">De la temporada passada, encara sense data per al 2026.</p>
+              <div class="pend" data-pending></div>
+            </section>
+            <details class="pastbox">
+              <summary><span class="n">6</span>Ja han passat</summary>
+              <div data-past></div>
+            </details>
           </div>
 
-          <section class="sect">
-            <h2><span class="n">5</span>Pendents de confirmar</h2>
-            <p class="hint">De la temporada passada, encara sense data per al 2026.</p>
-            <div class="pend" data-pending></div>
-          </section>
-          <details class="pastbox">
-            <summary><span class="n">6</span>Ja han passat</summary>
-            <div data-past></div>
-          </details>
           <div style="height:24px"></div>
         </div>
         <div class="tabbar"><span class="on"><svg><use href="#i-home"/></svg></span><span><svg><use href="#i-agenda"/></svg></span><span><svg><use href="#i-heart"/></svg></span><span><svg><use href="#i-plus"/></svg></span><span><svg><use href="#i-news"/></svg></span></div>
       </div>
       <ol class="notes" lang="en">
-        <li><span><b>Header.</b> Left-aligned, per "One left edge" in DESIGN.md. Breadcrumbs end at the parent. The stat line is live: towns announced, upcoming cards, this weekend's count.</span></li>
-        <li><span><b>Sticky filter bar.</b> One row at 44px targets. Quan filters by this weekend (11 to 13 December). Comarca is a native select in A, scrollable chips with counts in B. Nothing touches the URL, so the page keeps one CDN cache entry.</span></li>
-        <li><span><b>Town search.</b> 16px input, accent-insensitive. "cardedeu" and "lluca" both match.</span></li>
+        <li><span><b>Header.</b> Left-aligned, per "One left edge" in DESIGN.md. Visual breadcrumbs end at the parent ("Inici"); JSON-LD keeps the full trail. The stat line is live: towns announced, this weekend's count.</span></li>
+        <li><span><b>Sticky filter bar.</b> One sticky row: Quan (Totes, Aquest cap de setmana) plus the comarca select. The 16px town search sits non-sticky right above it, and the SponsorBannerSlot scrolls away. Variant B kept chips as the explored alternative; Variant A (select) is the choice, it scales to 42 comarques. Nothing touches the URL, so the page keeps one CDN cache entry.</span></li>
+        <li><span><b>Town search.</b> 16px input, accent-insensitive. "cardedeu" and "mataro" both match.</span></li>
         <li><span><b>Card (CardLayout).</b> 3:2 image or the subtle brand mark when there is none. The date line is red only for this weekend. Two-line title, then pin + town and comarca.</span></li>
-        <li><span><b>Pendents de confirmar.</b> Compact rows. Towns announced last season with no 2026 date yet.</span></li>
-        <li><span><b>Ja han passat.</b> Folded into &lt;details class="details-animated"&gt;, matching DESIGN.md. Full SSR HTML stays for SEO.</span></li>
-        <li><span><b>Live count + reset.</b> "Mostrant X de 19" under the bar. An empty filter result offers "Treu els filtres".</span></li>
+        <li><span><b>Pendents de confirmar.</b> Compact rows. Towns announced last season with no 2026 date yet. Search and comarca also filter here.</span></li>
+        <li><span><b>Ja han passat.</b> Folded into &lt;details class="details-animated"&gt;, matching DESIGN.md. Full SSR HTML stays for SEO. It auto-opens when a filter only matches past rows, for example "Mataró".</span></li>
+        <li><span><b>Live count + reset.</b> "Mostrant X de 19" under the bar. The global empty state only shows when upcoming, pending and past are all empty; "Treu els filtres" resets everything.</span></li>
       </ol>
     </div>
   </section>
@@ -330,22 +349,23 @@
           <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
           <div class="scroll" data-scroll>
             <div data-slot="fires-header"></div>
+            <div class="sponsor">anunci</div>
             <div class="filterbar" data-fbar>
               <div class="frow">
-                <button class="fpill is-active" data-quan="tots">Tots</button>
-                <button class="fpill" data-quan="weekend">Cap de setmana</button>
-                <button class="fpill" data-quan="properes">Properes</button>
+                <button class="fpill is-active" data-quan="tots">Totes</button>
+                <button class="fpill" data-quan="weekend">Aquest cap de setmana</button>
               </div>
               <select class="fselect" data-region aria-label="Comarca"></select>
               <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
               <span class="fcount" data-count style="margin-left:auto"></span>
             </div>
             <div class="cards" data-cards></div>
+            <p class="note" data-note hidden>Cap fira propera amb aquests filtres. Hi ha coincidències a sota.</p>
             <div class="empty" data-empty hidden>
               <p>Cap resultat amb aquests filtres.</p>
               <button data-reset>Treu els filtres</button>
             </div>
-            <section class="sect">
+            <section class="sect" data-pendsect>
               <h2>Pendents de confirmar</h2>
               <p class="hint">De la temporada passada, encara sense data per al 2026.</p>
               <div class="pend" data-pending></div>
@@ -359,9 +379,9 @@
       </div>
       <ol class="notes" lang="en">
         <li><span><b>Same template, second festivity.</b> The switcher swaps between Fires de Nadal and Pessebres vivents live. One template serves all four seasonal routes; only the view-model changes.</span></li>
-        <li><span><b>Single-row filter bar.</b> Sticky. Quan pills, comarca select, town search and a visible count. The bar never wraps to two rows at 1280px.</span></li>
-        <li><span><b>Three-column grid.</b> The same CardLayout cards as mobile, three across, hairline borders, zero shadow.</span></li>
-        <li><span><b>Pending and past.</b> Pending in a 3-column compact grid; past folded in &lt;details&gt;.</span></li>
+        <li><span><b>Single-row filter bar.</b> Sticky below the 56px navbar (nav:top-14 on the site). Quan pills, comarca select, town search and a visible count. The bar never wraps to two rows at 1280px.</span></li>
+        <li><span><b>Three-column grid.</b> The same CardLayout cards as mobile, three across, hairline borders, zero shadow. getItemProps puts hidden on the li, so filtering leaves no blank holes.</span></li>
+        <li><span><b>Pending and past.</b> Pending in a 3-column compact grid; past folded in &lt;details&gt;. Search and comarca filter all three sections, and past auto-opens when only past rows match.</span></li>
       </ol>
     </div>
   </section>
@@ -380,10 +400,11 @@
         <div class="scroll" data-scroll>
 
           <div class="vf-a">
-            <nav class="crumbs">Inici › <b>Festes majors</b></nav>
+            <nav class="crumbs">Inici</nav>
             <h1 class="h1">Festes majors de Catalunya</h1>
             <p class="sub">Totes les festes majors anunciades, poble a poble.</p>
             <div class="statline"><span class="live"><i></i>3 en curs</span><span><b>154 pobles</b> anunciats</span><span><b>30</b> amb programa</span></div>
+            <div class="sponsor">anunci</div>
             <section class="sect" style="padding-top:14px">
               <h2><span class="n">1</span>Aquests dies</h2>
             </section>
@@ -394,9 +415,13 @@
                 <select class="fselect" data-region aria-label="Comarca"></select>
                 <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
               </div>
-              <div class="frow"><span class="fcount" data-count></span></div>
+              <div class="frow"><span class="fcount" data-count></span><a class="rlink" data-region-link hidden></a></div>
             </div>
             <div data-months></div>
+            <section class="sect" data-regiongrid>
+              <h2>Festes majors per comarca</h2>
+              <div class="pillrows" data-regionlinks style="justify-content:flex-start;padding:0"></div>
+            </section>
             <div class="empty" data-empty hidden>
               <p>Cap resultat amb aquests filtres.</p>
               <button data-reset>Treu els filtres</button>
@@ -426,8 +451,8 @@
       <ol class="notes" lang="en">
         <li><span><b>Aquests dies.</b> Spotlight cards for the festes running now. This screen pretends it is Friday 5 December 2026 (Pont de la Puríssima), so Lluçà (4 to 10 December), Malgrat de Mar and Barcelona Sant Andreu (4 to 8 December) are all genuinely "En curs". They come from the same FestaMajorCalendar view-model.</span></li>
         <li><span><b>Sticky month rail.</b> Months with counts, jumping to #mes-MM anchors. Desembre is marked live.</span></li>
-        <li><span><b>Comarca + town search.</b> Same DirectoryFilterBar as the seasonal hubs. Region hubs omit the comarca filter.</span></li>
-        <li><span><b>Town cards.</b> FestaMajorTownGrid, 1 column on phone, replaces the flat FestaMajorTownList. Thumbnail or initial, town, festa name, dates, comarca, act-count pill.</span></li>
+        <li><span><b>Comarca + town search.</b> Same DirectoryFilterBar as the seasonal hubs. Region hubs omit the comarca filter. Picking a comarca reveals "Veure pàgina de Comarca"; the crawlable "Festes majors per comarca" grid keeps the region links indexable.</span></li>
+        <li><span><b>Town cards.</b> FestaMajorTownGrid, 1 column on phone, replaces the flat FestaMajorTownList. Thumbnail or initial, town, festa name, dates, comarca, act-count pill. Towns without a current-year date keep "dates del 2025".</span></li>
         <li><span><b>Variant B.</b> Today's prod: centred header (breaks "One left edge"), flat month and region pills, a single column of 56px rows, no search.</span></li>
       </ol>
     </div>
@@ -447,14 +472,20 @@
           <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
           <div class="scroll" data-scroll>
             <div data-slot="fm-header"></div>
+            <div class="sponsor">anunci</div>
             <div class="feat" data-feat></div>
             <div class="mrail" data-mrail></div>
             <div class="filterbar" data-fbar style="position:static;border-bottom:0;padding-bottom:0">
               <select class="fselect" data-region aria-label="Comarca"></select>
               <input class="fsearch" data-searchbox type="search" placeholder="Cerca un poble" aria-label="Cerca un poble">
               <span class="fcount" data-count></span>
+              <a class="rlink" data-region-link hidden></a>
             </div>
             <div data-months></div>
+            <section class="sect" data-regiongrid>
+              <h2>Festes majors per comarca</h2>
+              <div class="pillrows" data-regionlinks style="justify-content:flex-start;padding:0"></div>
+            </section>
             <div class="empty" data-empty hidden>
               <p>Cap resultat amb aquests filtres.</p>
               <button data-reset>Treu els filtres</button>
@@ -463,9 +494,9 @@
         </div>
       </div>
       <ol class="notes" lang="en">
-        <li><span><b>Comarca hubs reuse the template.</b> The switcher swaps Catalunya (/festes-majors, FestaMajorCalendar) for Maresme (/festa-major/maresme, FestaMajorPageData). Same header, month rail and 3-column town grid; the comarca filter disappears on a region hub because it is already scoped.</span></li>
+        <li><span><b>Comarca hubs reuse the template.</b> The switcher swaps Catalunya (/festes-majors, FestaMajorCalendar) for Maresme (/festa-major/maresme, FestaMajorPageData). Same header, month rail and 3-column town grid; the comarca filter and the "per comarca" link grid disappear on a region hub because it is already scoped.</span></li>
         <li><span><b>Aquest cap de setmana / Aquests dies.</b> Spotlight cards lead when something is running.</span></li>
-        <li><span><b>Three-column town grid.</b> The 154+ town single column becomes a scannable grid grouped by month.</span></li>
+        <li><span><b>Three-column town grid.</b> The 154+ town single column becomes a scannable grid grouped by month. Towns without a current-year date keep "dates del 2025".</span></li>
       </ol>
     </div>
   </section>
@@ -497,8 +528,8 @@
             <div class="abox"><p class="t">lib/api/festes-majors.ts</p><p class="d">Today: up to ~150 requests for all of Catalonia, ~40 per place.</p></div>
           </div>
           <div class="row">
-            <div class="abox swap"><p class="t">GET /api/festivities</p><p class="d">Future backend endpoint. One call replaces the term fan-out.</p></div>
-            <div class="abox swap"><p class="t">GET /api/festes</p><p class="d">Future backend endpoint (festa + festa_edition tables). One call replaces the year scan.</p></div>
+            <div class="abox swap"><p class="t">GET /api/festivities</p><p class="d">event_festivity (event_id, festivity_slug, season_year), many-to-many. Serves fires-de-nadal, pessebres-vivents, cavalcades-de-reis, carnaval and a future nadal. One call replaces the term fan-out.</p></div>
+            <div class="abox swap"><p class="t">GET /api/festes</p><p class="d">festa + festa_edition + event.festa_edition_id. Town programmes. One call replaces the year scan.</p></div>
           </div>
         </div>
         <div>
@@ -513,6 +544,11 @@
       <ol class="notes" lang="en">
         <li><span><b>Two templates, six routes.</b> The Directory Hub covers directories of towns and editions. The single-town hourly programme is a separate template from the 4 December plan.</span></li>
         <li><span><b>The view-model is the contract.</b> UI work now ships against FestivityPageData, FestaMajorCalendar and FestaMajorPageData. The backend endpoints only change how the readers fill them.</span></li>
+        <li><span><b>Two backend concepts, not one.</b> Town programmes live on festa_edition (GET /api/festes). Seasonal Catalonia collections live on the many-to-many event_festivity table (GET /api/festivities). An event can sit in a town's winter festa and in a seasonal collection at once.</span></li>
+        <li><span><b>No grid holes.</b> An optional getItemProps prop on List and EventCardList puts data-region, data-weekend, data-search and hidden on the li grid item itself.</span></li>
+        <li><span><b>Sticky chrome.</b> One sticky row on phone (Quan plus Comarca select, search sits non-sticky above it). On desktop the bar uses nav:top-14 (56px) to clear the sticky NavbarClient navbar, with matching scroll-mt on anchors.</span></li>
+        <li><span><b>Cross-section filtering.</b> Search and comarca apply to upcoming, pending and past. Past auto-opens when only past rows match; the global empty state waits for all three sections to be empty.</span></li>
+        <li><span><b>Comarca SEO links kept.</b> The "Festes majors per comarca" link grid stays crawlable SSR on the Catalunya scope, and the select reveals a "Veure pàgina de Comarca" link.</span></li>
       </ol>
     </div>
   </section>
@@ -525,7 +561,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const FIRES = {
   slug: "fires-de-nadal", title: "Fires de Nadal", towns: 88,
-  crumbs: "Inici › <b>Fires de Nadal</b>",
+  crumbs: "Inici",
   lead: "Totes les fires i mercats de Nadal i de Santa Llúcia anunciats a Catalunya.",
   upcoming: [
     { t: "Cardedeu", r: "Vallès Oriental", rs: "valles-oriental", d: "11–13 des.", wk: 1, title: "Fira de Nadal i del Torró Artesà de Cardedeu", img: 1 },
@@ -549,20 +585,20 @@ const FIRES = {
     { t: "Barcelona", r: "Barcelonès", rs: "barcelones", d: "27 des. – 4 gen. · 10:00", wk: 0, title: "Mercat gòtic d'antiguitats per Nadal i Reis", img: 0 }
   ],
   pending: [
-    { t: "Granollers", r: "Vallès Oriental" }, { t: "Terrassa", r: "Vallès Occidental" },
-    { t: "Caldes de Montbui", r: "Vallès Oriental" }, { t: "Sabadell", r: "Vallès Occidental" },
-    { t: "Girona", r: "Gironès" }, { t: "Reus", r: "Baix Camp" }
+    { t: "Granollers", r: "Vallès Oriental", rs: "valles-oriental" }, { t: "Terrassa", r: "Vallès Occidental", rs: "valles-occidental" },
+    { t: "Caldes de Montbui", r: "Vallès Oriental", rs: "valles-oriental" }, { t: "Sabadell", r: "Vallès Occidental", rs: "valles-occidental" },
+    { t: "Girona", r: "Gironès", rs: "girones" }, { t: "Reus", r: "Baix Camp", rs: "baix-camp" }
   ],
   past: [
-    { t: "Arenys de Mar", r: "Maresme", d: "7–8 des.", title: "Fira de Nadal 2026" },
-    { t: "Mataró", r: "Maresme", d: "5–8 des.", title: "Fira de Pessebres i Ornaments" },
-    { t: "Vic", r: "Osona", d: "6–8 des.", title: "Mercat Medieval i de Nadal" }
+    { t: "Arenys de Mar", r: "Maresme", rs: "maresme", d: "7–8 des.", title: "Fira de Nadal 2026" },
+    { t: "Mataró", r: "Maresme", rs: "maresme", d: "5–8 des.", title: "Fira de Pessebres i Ornaments" },
+    { t: "Vic", r: "Osona", rs: "osona", d: "6–8 des.", title: "Mercat Medieval i de Nadal" }
   ]
 };
 
 const PESSEBRES = {
   slug: "pessebres-vivents", title: "Pessebres vivents", towns: 50,
-  crumbs: "Inici › <b>Pessebres vivents</b>",
+  crumbs: "Inici",
   lead: "Tots els pessebres vivents anunciats a Catalunya, poble a poble.",
   upcoming: [
     { t: "Les Franqueses del Vallès", r: "Vallès Oriental", rs: "valles-oriental", d: "11–13 des.", wk: 1, title: "28è Pessebre Vivent de Corró d'Avall", img: 1 },
@@ -580,11 +616,11 @@ const PESSEBRES = {
     { t: "Vila-sacra", r: "Alt Empordà", rs: "alt-emporda", d: "2–3 gen.", wk: 0, title: "XII Pessebre Vivent de Vila-sacra", img: 1 }
   ],
   pending: [
-    { t: "Corbera de Llobregat", r: "Baix Llobregat" }, { t: "Castell d'Aro", r: "Baix Empordà" },
-    { t: "Bàscara", r: "Alt Empordà" }, { t: "Pals", r: "Baix Empordà" }
+    { t: "Corbera de Llobregat", r: "Baix Llobregat", rs: "baix-llobregat" }, { t: "Castell d'Aro", r: "Baix Empordà", rs: "baix-emporda" },
+    { t: "Bàscara", r: "Alt Empordà", rs: "alt-emporda" }, { t: "Pals", r: "Baix Empordà", rs: "baix-emporda" }
   ],
   past: [
-    { t: "Santa Pau", r: "Garrotxa", d: "5–6 des.", title: "Pessebre Vivent de Santa Pau" }
+    { t: "Santa Pau", r: "Garrotxa", rs: "garrotxa", d: "5–6 des.", title: "Pessebre Vivent de Santa Pau" }
   ]
 };
 
@@ -608,13 +644,13 @@ const FESTES_TOWNS = [
   { t: "Lleida", r: "Segrià", rs: "segria", d: "8–11 maig", acts: 2, m: 5 },
   { t: "Arenys de Mar", r: "Maresme", rs: "maresme", d: "4–12 jul.", label: "Sant Zenon", acts: 12, m: 7 },
   { t: "El Pont de Vilomara", r: "Bages", rs: "bages", d: "15–18 jul.", acts: 4, m: 7 },
-  { t: "Sant Julià de Vilatorta", r: "Osona", rs: "osona", d: "17–26 jul.", acts: 5, m: 7 },
+  { t: "Sant Julià de Vilatorta", r: "Osona", rs: "osona", d: "17–26 jul.", acts: 5, m: 7, prev: 2025 },
   { t: "Sant Esteve Sesrovires", r: "Baix Llobregat", rs: "baix-llobregat", d: "18–25 jul.", acts: 8, m: 7 },
-  { t: "Alella", r: "Maresme", rs: "maresme", d: "20 jul. – 2 ago.", acts: 48, m: 7 },
+  { t: "Alella", r: "Maresme", rs: "maresme", d: "20 jul. – 2 ago.", acts: 48, m: 7, prev: 2025 },
   { t: "Begues", r: "Baix Llobregat", rs: "baix-llobregat", d: "24–26 jul.", acts: 5, m: 7 },
   { t: "Seva", r: "Osona", rs: "osona", d: "10–14 ago.", acts: 4, m: 8 },
   { t: "Malgrat de Mar", r: "Maresme", rs: "maresme", d: "11–16 ago.", label: "Sant Roc", acts: 64, m: 8 },
-  { t: "Tarragona", r: "Tarragonès", rs: "tarragones", d: "15–25 ago.", label: "Sant Bartomeu", acts: 10, m: 8 },
+  { t: "Tarragona", r: "Tarragonès", rs: "tarragones", d: "15–25 ago.", label: "Sant Bartomeu", acts: 10, m: 8, prev: 2025 },
   { t: "Sant Vicenç de Montalt", r: "Maresme", rs: "maresme", d: "15–22 ago.", acts: 8, m: 8 },
   { t: "Castellbisbal", r: "Vallès Occidental", rs: "valles-occidental", d: "19–23 ago.", label: "Aigua i Llum", acts: 6, m: 8 },
   { t: "Llinars del Vallès", r: "Vallès Oriental", rs: "valles-oriental", d: "28 ago. – 13 set.", acts: 100, m: 9 },
@@ -650,7 +686,8 @@ function regionCounts(list) {
 function fillRegionControls(scope, list, mode) {
   const regions = regionCounts(list);
   const sel = $("[data-region]", scope);
-  if (sel) sel.innerHTML = `<option value="">Totes les comarques</option>` +
+  const allLabel = scope.closest(".phone") ? "Comarca" : "Totes les comarques";
+  if (sel) sel.innerHTML = `<option value="">${allLabel}</option>` +
     regions.map(([rs, o]) => `<option value="${rs}">${o.name} (${o.n})</option>`).join("");
   const chips = $("[data-chips]", scope);
   if (chips) chips.innerHTML = `<span class="flabel">Comarca</span>` +
@@ -665,19 +702,50 @@ function applyFilters(scope) {
   const chip = $(".fpill.is-active[data-region]", scope);
   const region = chip ? chip.dataset.region : (sel ? sel.value : "");
   const q = norm(($("[data-searchbox]", scope)?.value || "").trim());
+  const weekendOnly = quan === "weekend";
   let shown = 0;
   const cards = $$(".ev-card", scope);
   cards.forEach((c) => {
-    const ok = (quan === "tots" || (quan === "weekend" ? c.dataset.weekend === "1" : c.dataset.weekend === "0"))
+    const ok = (!weekendOnly || c.dataset.weekend === "1")
       && (!region || c.dataset.region === region)
       && (!q || c.dataset.search.includes(q));
     c.hidden = !ok;
     if (ok) shown++;
   });
+  const filterRows = (box) => {
+    if (!box) return 0;
+    let n = 0;
+    $$("[data-row]", box).forEach((r) => {
+      const ok = !weekendOnly && (!region || r.dataset.region === region) && (!q || r.dataset.search.includes(q));
+      r.hidden = !ok;
+      if (ok) n++;
+    });
+    return n;
+  };
+  const pendSect = $("[data-pendsect]", scope);
+  const pendN = filterRows(pendSect);
+  if (pendSect) pendSect.hidden = pendN === 0;
+  const pastBox = $(".pastbox", scope);
+  const pastN = filterRows(pastBox);
+  if (pastBox) {
+    pastBox.hidden = pastN === 0;
+    pastBox.open = shown === 0 && pastN > 0;
+  }
+  $$("[data-quan]", scope).forEach((b) => { b.hidden = cards.length === 0; });
   const count = $("[data-count]", scope);
   if (count) count.textContent = `Mostrant ${shown} de ${cards.length}`;
+  const note = $("[data-note]", scope);
+  if (note) note.hidden = !(shown === 0 && pendN + pastN > 0);
   const empty = $("[data-empty]", scope);
-  if (empty) empty.hidden = shown !== 0;
+  if (empty) empty.hidden = !(shown === 0 && pendN === 0 && pastN === 0);
+}
+
+function resetFilters(scope) {
+  $$("[data-quan]", scope).forEach((b) => b.classList.toggle("is-active", b.dataset.quan === "tots"));
+  $$(".fpill[data-region]", scope).forEach((b) => b.classList.toggle("is-active", b.dataset.region === ""));
+  const s = $("[data-region]", scope); if (s) s.value = "";
+  const box = $("[data-searchbox]", scope); if (box) box.value = "";
+  applyFilters(scope);
 }
 
 function wireFilters(scope) {
@@ -694,13 +762,7 @@ function wireFilters(scope) {
       applyFilters(scope);
       return;
     }
-    if (ev.target.closest("[data-reset]")) {
-      $$("[data-quan]", scope).forEach((b) => b.classList.toggle("is-active", b.dataset.quan === "tots"));
-      $$(".fpill[data-region]", scope).forEach((b) => b.classList.toggle("is-active", b.dataset.region === ""));
-      const s = $("[data-region]", scope); if (s) s.value = "";
-      const box = $("[data-searchbox]", scope); if (box) box.value = "";
-      applyFilters(scope);
-    }
+    if (ev.target.closest("[data-reset]")) resetFilters(scope);
   });
   scope.addEventListener("change", (ev) => { if (ev.target.matches("[data-region]")) applyFilters(scope); });
   scope.addEventListener("input", (ev) => { if (ev.target.matches("[data-searchbox]")) applyFilters(scope); });
@@ -721,10 +783,10 @@ function renderSeasonal(frame, ds) {
   $$("[data-fbar]", frame).forEach((bar) => fillRegionControls(bar.closest(".vf-a, .vf-b, .desktop, .phone") || frame, ds.upcoming));
   $$("[data-cards]", frame).forEach((el) => { el.innerHTML = ds.upcoming.map(card).join(""); });
   $$("[data-pending]", frame).forEach((el) => {
-    el.innerHTML = ds.pending.map((p) => `<div class="prow"><b>${p.t}</b><span>${p.r}</span></div>`).join("");
+    el.innerHTML = ds.pending.map((p) => `<div class="prow" data-row data-region="${p.rs || ""}" data-search="${norm(p.t)}"><b>${p.t}</b><span>${p.r}</span></div>`).join("");
   });
   $$("[data-past]", frame).forEach((el) => {
-    el.innerHTML = ds.past.map((p) => `<div class="prow"><b>${p.t}</b><span>${p.d} · ${p.title}</span></div>`).join("");
+    el.innerHTML = ds.past.map((p) => `<div class="prow" data-row data-region="${p.rs || ""}" data-search="${norm(p.t)}"><b>${p.t}</b><span>${p.d} · ${p.title}</span></div>`).join("");
   });
   const scopes = $$(".vf-a, .vf-b", frame);
   if (scopes.length) scopes.forEach(applyFilters); else applyFilters(frame);
@@ -736,8 +798,11 @@ function monthGroups(list) {
   return by;
 }
 
+const REGION_LINKS = [["Maresme", "maresme"], ["Vallès Oriental", "valles-oriental"], ["Vallès Occidental", "valles-occidental"], ["Osona", "osona"], ["Barcelonès", "barcelones"], ["Baix Llobregat", "baix-llobregat"], ["Garraf", "garraf"], ["Alt Penedès", "alt-penedes"], ["Lluçanès", "llucanes"], ["Selva", "selva"], ["Gironès", "girones"], ["Bages", "bages"], ["Segrià", "segria"], ["Tarragonès", "tarragones"], ["Berguedà", "bergueda"], ["Moianès", "moianes"]];
+const REGION_NAME = Object.fromEntries(REGION_LINKS.map(([n, s]) => [s, n]));
+
 function townCard(t) {
-  const meta = [t.label, t.d, t.r].filter(Boolean).join(" · ");
+  const meta = [t.label, t.d, t.prev ? `dates del ${t.prev}` : null, t.r].filter(Boolean).join(" · ");
   return `<div class="town-card" data-region="${t.rs}" data-search="${norm(t.t)}">
     <span class="thumb">${t.t[0]}</span>
     <span><span class="tc-name">${t.t}</span><br><span class="tc-meta">${meta}</span></span>
@@ -751,14 +816,21 @@ function renderFestes(frame, scope) {
   const head = $("[data-slot='fm-header']", frame) || $(".vf-a", frame);
   if (head && frame.dataset.frame === "fm-d") {
     head.innerHTML = isRegion
-      ? `<nav class="crumbs">Inici › Festes majors › <b>Maresme</b></nav>
+      ? `<nav class="crumbs">Inici › Festes majors</nav>
          <h1 class="h1">Festes majors del Maresme</h1>
          <p class="sub">Les festes majors anunciades a la comarca.</p>
          <div class="statline"><span class="live"><i></i>1 en curs</span><span><b>${list.length} festes</b> a la mostra</span></div>`
-      : `<nav class="crumbs">Inici › <b>Festes majors</b></nav>
+      : `<nav class="crumbs">Inici</nav>
          <h1 class="h1">Festes majors de Catalunya</h1>
          <p class="sub">Totes les festes majors anunciades, poble a poble.</p>
          <div class="statline"><span class="live"><i></i>3 en curs</span><span><b>154 pobles</b> anunciats</span><span><b>30</b> amb programa</span></div>`;
+  }
+  const rgrid = $("[data-regiongrid]", frame);
+  if (rgrid) {
+    rgrid.hidden = isRegion;
+    const links = $("[data-regionlinks]", rgrid);
+    if (links) links.innerHTML = REGION_LINKS.map(([n, s]) =>
+      `<a class="mchip" href="#festa-major/${s}">${n}</a>`).join("");
   }
   const cur = list.filter((t) => t.cur);
   const feat = $("[data-feat]", frame);
@@ -801,6 +873,14 @@ function applyFestesFilters(frame) {
   });
   const count = $("[data-count]", frame);
   if (count) count.textContent = `Mostrant ${shown} de ${cards.length}`;
+  const rl = $("[data-region-link]", frame);
+  if (rl) {
+    if (region && REGION_NAME[region]) {
+      rl.hidden = false;
+      rl.textContent = `Veure pàgina de ${REGION_NAME[region]} →`;
+      rl.href = `#festa-major/${region}`;
+    } else rl.hidden = true;
+  }
   const empty = $("[data-empty]", frame);
   if (empty) empty.hidden = shown !== 0;
 }
@@ -876,6 +956,7 @@ $$(".seg button[data-variant]").forEach((btn) => btn.addEventListener("click", (
   $$(".seg button[data-variant]", screen).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
   resetScroll(screen);
   if (screen.id === "fm-mobile") applyFestesFilters($(".vf-a", screen));
+  if (screen.id === "fires-mobile") resetFilters($(`.vf-${screen.dataset.variant.toLowerCase()}`, screen));
 }));
 
 $$(".seg button[data-ds]").forEach((btn) => btn.addEventListener("click", () => {
