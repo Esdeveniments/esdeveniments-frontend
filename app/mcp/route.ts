@@ -28,10 +28,10 @@ import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
  * Implements JSON-RPC 2.0 over HTTP with SSE transport.
  *
  * Supports: initialize, tools/list, tools/call, resources/list, resources/read, ping
- * @see https://spec.modelcontextprotocol.io/specification/2025-06-18/basic/transports/#streamable-http
+ * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http
  */
 
-const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18"] as const;
+const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18", "2025-11-25"] as const;
 // What the Streamable HTTP spec says to assume when a request carries no version header.
 const ASSUMED_PROTOCOL_VERSION = "2025-03-26";
 
@@ -77,6 +77,7 @@ function logNewBucket(ip: string): void {
 const SERVER_INFO = {
   name: "esdeveniments-cat",
   version: "1.0.0",
+  description: "Cultural events discovery for Catalonia (Spain)",
 };
 const CAPABILITIES = {
   tools: { listChanged: false },
@@ -463,7 +464,19 @@ export async function POST(request: NextRequest) {
   });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const accept = (request.headers.get("accept") ?? "").toLowerCase();
+  // MCP Streamable HTTP clients probe GET with Accept: text/event-stream for
+  // server-initiated events; stateless servers without one must answer 405.
+  if (accept.includes("text/event-stream") && !accept.includes("application/json")) {
+    return new Response(null, {
+      status: 405,
+      headers: {
+        Allow: "POST, OPTIONS",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
   // GET returns server metadata (discovery)
   return new Response(
     JSON.stringify(

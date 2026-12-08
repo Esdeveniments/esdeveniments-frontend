@@ -8,7 +8,7 @@ import { fetchPlaces } from "@lib/api/places";
 import { captureException, captureMessage } from "@sentry/nextjs";
 import { formatSearchText } from "@lib/mcp/text";
 import { MCP_RATE_LIMIT_PER_MINUTE } from "@utils/constants";
-import { POST } from "../app/mcp/route";
+import { GET, POST } from "../app/mcp/route";
 
 vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
 vi.mock("@lib/api/categories", () => ({ fetchCategories: vi.fn() }));
@@ -183,7 +183,7 @@ describe("MCP route", () => {
     const body = await response.json();
 
     expect(response.status).toBe(400);
-    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
+    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-11-25");
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(body.error.message).toBe("Content-Type must be application/json");
   });
@@ -201,7 +201,7 @@ describe("MCP route", () => {
     expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-03-26");
   });
 
-  it("answers initialize with 2025-06-18 when the client asks for a newer version", async () => {
+  it("answers initialize with 2025-11-25 when the client asks for it", async () => {
     const response = await POST(
       buildMcpBodyRequest(
         { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25" } },
@@ -210,8 +210,21 @@ describe("MCP route", () => {
     );
     const body = await response.json();
 
-    expect(body.result.protocolVersion).toBe("2025-06-18");
-    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
+    expect(body.result.protocolVersion).toBe("2025-11-25");
+    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-11-25");
+  });
+
+  it("answers initialize with 2025-11-25 when the client asks for a newer version", async () => {
+    const response = await POST(
+      buildMcpBodyRequest(
+        { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2026-07-28" } },
+        "203.0.113.51",
+      ),
+    );
+    const body = await response.json();
+
+    expect(body.result.protocolVersion).toBe("2025-11-25");
+    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-11-25");
   });
 
   it("answers a batched initialize with the client's protocol version", async () => {
@@ -336,8 +349,8 @@ describe("MCP route", () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(body.result.protocolVersion).toBe("2025-06-18");
-      expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
+      expect(body.result.protocolVersion).toBe("2025-11-25");
+      expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-11-25");
     }
   });
 
@@ -348,7 +361,7 @@ describe("MCP route", () => {
         headers: {
           "content-type": "application/json",
           "x-real-ip": "203.0.113.56",
-          "mcp-protocol-version": "2025-11-25",
+          "mcp-protocol-version": "2026-07-28",
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
       }),
@@ -433,7 +446,7 @@ describe("MCP route", () => {
     const response = await POST(request);
 
     expect(response.status).toBe(400);
-    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
+    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-11-25");
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
@@ -465,7 +478,7 @@ describe("MCP route", () => {
     const blocked = await POST(buildMcpRequest("application/json", clientIp));
 
     expect(blocked.status).toBe(429);
-    expect(blocked.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
+    expect(blocked.headers.get("Mcp-Protocol-Version")).toBe("2025-11-25");
     expect(blocked.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(blocked.headers.get("Access-Control-Expose-Headers")).toBe(
       "Mcp-Protocol-Version, Retry-After",
@@ -1102,4 +1115,34 @@ describe("MCP route", () => {
       );
     },
   );
+});
+
+describe("GET /mcp", () => {
+  it("answers 405 to an SSE probe", async () => {
+    const request = new NextRequest("http://localhost:3000/mcp", {
+      headers: { accept: "text/event-stream" },
+    });
+
+    const response = await GET(request);
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("POST, OPTIONS");
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(await response.text()).toBe("");
+  });
+
+  it("returns server metadata for JSON or default clients", async () => {
+    for (const accept of ["application/json", "*/*"]) {
+      const response = await GET(
+        new NextRequest("http://localhost:3000/mcp", { headers: { accept } }),
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.result.protocolVersion).toBe("2025-11-25");
+      expect(body.result.serverInfo.description).toBe(
+        "Cultural events discovery for Catalonia (Spain)",
+      );
+    }
+  });
 });

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { siteUrl } from "@config/index";
 import {
   MCP_APP_BUNDLE_PATH,
@@ -377,19 +376,17 @@ const DETAIL_HTML = cardHtml(
   `<div id="root"></div>`,
 );
 
-export function claudeSandboxDomain(serverUrl: string): string {
-  const hash = createHash("sha256").update(serverUrl).digest("hex").slice(0, 32);
-  return `${hash}.claudemcpcontent.com`;
-}
-
+// ChatGPT reads ui.domain before openai/widgetDomain, so a Claude sandbox
+// domain breaks it. Omitting ui.domain lets Claude use its default
+// per-conversation sandbox origin, which is all read-only cards need.
 function cardMeta(prefersBorder: boolean): Record<string, unknown> {
+  const origin = new URL(siteUrl).origin;
   return {
     ui: {
       prefersBorder,
-      csp: { resourceDomains: [new URL(siteUrl).origin] },
-      domain: claudeSandboxDomain(`${siteUrl}/mcp`),
+      csp: { resourceDomains: [origin] },
     },
-    "openai/widgetDomain": siteUrl,
+    "openai/widgetDomain": origin,
   };
 }
 

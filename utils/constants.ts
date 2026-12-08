@@ -496,7 +496,7 @@ export const MCP_RATE_LIMIT_PER_MINUTE = 240;
 export const MCP_RATE_LIMIT_TOTAL_PER_MINUTE = 900;
 export const MCP_RATE_LIMIT_TEXT = `Fair use: up to ${MCP_RATE_LIMIT_PER_MINUTE} requests per minute per IP and ${MCP_RATE_LIMIT_TOTAL_PER_MINUTE} per minute in total. /mcp enforces both with HTTP 429 and a Retry-After header.`;
 
-export const MCP_PROTOCOL_VERSION = "2025-06-18";
+export const MCP_PROTOCOL_VERSION = "2025-11-25";
 
 export const MCP_APP_SDK_VERSION = "2.0.4";
 export const MCP_APP_BUNDLE_PATH = `/static/ext-apps-v${MCP_APP_SDK_VERSION}/app-with-deps.js`;

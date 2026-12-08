@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { siteUrl } from "@config/index";
-import { CARD_RESOURCES, claudeSandboxDomain, readCardResource } from "@lib/mcp/cards";
+import { CARD_RESOURCES, readCardResource } from "@lib/mcp/cards";
 import { POST } from "../app/mcp/route";
 import {
   MCP_APP_BUNDLE_PATH,
@@ -129,29 +129,26 @@ describe("MCP App cards", () => {
     expect(uris).toContain(MCP_CARD_DETAIL_URI);
   });
 
-  it("returns the search card with CSP, domain and no border", () => {
+  it("returns the search card with CSP and no border", () => {
     const origin = new URL(siteUrl).origin;
+    const meta = readCardResource(MCP_CARD_SEARCH_URI)?._meta as {
+      ui?: { domain?: unknown };
+    };
 
-    expect(readCardResource(MCP_CARD_SEARCH_URI)?._meta).toEqual({
+    expect(meta).toEqual({
       ui: {
         prefersBorder: false,
         csp: { resourceDomains: [origin] },
-        domain: claudeSandboxDomain(`${siteUrl}/mcp`),
       },
-      "openai/widgetDomain": siteUrl,
+      "openai/widgetDomain": origin,
     });
+    expect(meta.ui?.domain).toBeUndefined();
   });
 
   it("asks for a border on the detail card", () => {
     expect(readCardResource(MCP_CARD_DETAIL_URI)?._meta).toMatchObject({
       ui: { prefersBorder: true },
     });
-  });
-
-  it("derives the Claude sandbox domain from the server URL", () => {
-    expect(claudeSandboxDomain("https://example.com/mcp")).toMatch(
-      /^[0-9a-f]{32}\.claudemcpcontent\.com$/,
-    );
   });
 
   it("returns null for a URI that is not a card", () => {
