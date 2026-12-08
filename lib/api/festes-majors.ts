@@ -208,7 +208,12 @@ export const fetchFestaMajorPage = cache(
     const today = madridTodayYmd();
     const currentYear = Number(today.slice(0, 4));
     let years = fetchedYears;
-    if (place.type === "region" && years && isDecemberLookahead(today)) {
+    const needsLookahead =
+      Boolean(years) &&
+      isDecemberLookahead(today) &&
+      (place.type === "region" ||
+        (years!.current.length === 0 && years!.previous.length === 0));
+    if (needsLookahead && years) {
       const next = await getPlaceNextJanuaryActs(slug, currentYear + 1).catch(
         () => null,
       );

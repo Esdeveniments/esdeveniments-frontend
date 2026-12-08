@@ -9,6 +9,7 @@ import {
   buildDirectoryMonthOptions,
   buildFestaMajorRegionOptions,
   groupByMonth,
+  groupByRollingMonth,
   indexableHubPaths,
   isReferenceEdition,
   listRegions,
@@ -128,6 +129,16 @@ describe("buildFestaMajorPageData", () => {
     const empty = page(town, years([]));
     expect(empty).toMatchObject({ available: true, indexable: false });
     expect(empty.town?.acts).toEqual([]);
+  });
+
+  it("promotes next January's acts for a town with none this or last year", () => {
+    const data = page(town, {
+      ...years([]),
+      next: acts("Festa Major: ball", "2027-01-10", 5),
+    });
+    expect(data.town).toMatchObject({ year: 2027, isCurrentYear: true });
+    expect(data.town?.acts).toHaveLength(5);
+    expect(data.indexable).toBe(true);
   });
 
   it("shows last year's programme until this year's is out, listing what is announced", () => {
@@ -261,6 +272,26 @@ describe("calendar helpers", () => {
     expect(janMonths("2026-12-08")).toEqual(["12", "01", "07", "08"]);
     expect(janMonths("2026-01-15")).toEqual(["01", "07", "08", "12"]);
     expect(janMonths("2026-08-01")).toEqual(["08", "12", "01", "07"]);
+  });
+
+  it("keeps an ongoing cross-month festa in today's month, an ended one in its start month", () => {
+    const decCalendar = summarizeTowns(
+      [
+        act("Festa Major: ongoing 1", "2026-11-29", "calella"),
+        act("Festa Major: ongoing 2", "2026-12-03", "calella"),
+        act("Festa Major: ongoing 3", "2026-12-07", "calella"),
+        act("Festa Major: ongoing 4", "2026-12-10", "calella"),
+        act("Festa Major: ended 1", "2026-11-29", "tordera"),
+        act("Festa Major: ended 2", "2026-12-02", "tordera"),
+      ],
+      [],
+      2026,
+      true,
+    );
+    const groups = groupByRollingMonth(decCalendar.towns, "2026-12-08");
+    expect(groups.map(([month]) => month)).toEqual(["12", "11"]);
+    expect(groups[0][1].map((t) => t.slug)).toEqual(["calella"]);
+    expect(groups[1][1].map((t) => t.slug)).toEqual(["tordera"]);
   });
 
   it("marks past reference editions by today, not by year alone", () => {

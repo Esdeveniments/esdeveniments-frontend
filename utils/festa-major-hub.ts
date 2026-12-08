@@ -198,16 +198,27 @@ export function buildFestaMajorPageData({
     };
   }
 
-  const town = buildTownData(
-    years.current,
-    years.previous,
-    years.year,
-    place.label,
-  );
+  // A town with no acts this or last year but a December lookahead hit shows
+  // next January's programme instead of an empty hub.
+  const promoteNext =
+    years.current.length === 0 &&
+    years.previous.length === 0 &&
+    (years.next?.length ?? 0) > 0;
+  const town = promoteNext
+    ? buildTownData(years.next!, [], years.year + 1, place.label)
+    : buildTownData(
+        years.current,
+        years.previous,
+        years.year,
+        place.label,
+      );
+  const festeYears = promoteNext
+    ? { ...years, year: years.year + 1, current: years.next!, previous: [] }
+    : years;
   return {
     ...base,
     town,
-    festes: listFestes(years, place.label, town.year, today),
+    festes: listFestes(festeYears, place.label, town.year, today),
     indexable:
       years.complete && town.acts.length >= FESTA_MAJOR_MIN_INDEXABLE_ACTS,
   };

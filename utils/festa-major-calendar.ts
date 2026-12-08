@@ -230,6 +230,25 @@ export function groupByMonth(
   return [...months];
 }
 
+/**
+ * `groupByMonth` for the rolling window: a festa still on lists under today's
+ * month (an ongoing Nov 29 → Dec 10 festa lands in December, not wrapped to
+ * next year's November), while an ended one keeps its start month.
+ */
+export function groupByRollingMonth(
+  towns: FestaMajorTownSummary[],
+  today: string,
+): [string, FestaMajorTownSummary[]][] {
+  const months = new Map<string, FestaMajorTownSummary[]>();
+  for (const town of towns) {
+    const isOngoing = town.main.start < today && town.main.end >= today;
+    const month = (isOngoing ? today : town.main.start).slice(5, 7);
+    months.set(month, [...(months.get(month) ?? []), town]);
+  }
+  const sorted = [...months].sort(([a], [b]) => a.localeCompare(b));
+  return orderMonthGroupsFrom(sorted, today);
+}
+
 const SPOTLIGHT_UPCOMING_DAYS = 14;
 
 /** Towns with a festa on this weekend, then more towns with one within a fortnight; each town once. */
