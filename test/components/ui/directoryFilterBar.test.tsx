@@ -388,6 +388,9 @@ const monthSection = (month: string) =>
 
 describe("DirectoryFilterBar month rail", () => {
   it("renders a sticky rail with SSR counts and aria-current on the current month", () => {
+    const ssr = renderToStaticMarkup(monthsBarJsx());
+    expect(ssr).toMatch(/data-month-count=""[^>]*>2</);
+    expect(ssr).toMatch(/data-month-count=""[^>]*>1</);
     render(monthsBarJsx());
     const rail = screen.getByTestId("directory-month-rail");
     expect(rail.hidden).toBe(false);
@@ -415,18 +418,21 @@ describe("DirectoryFilterBar month rail", () => {
     expect(monthSection("07").hidden).toBe(false);
   });
 
-  it("town search is accent-insensitive and updates the rail", () => {
-    render(monthsBarJsx());
-    fireEvent.change(screen.getByTestId("directory-search-input"), {
-      target: { value: "mataro" },
-    });
-    expect(
-      screen.getByTestId("directory-month-07").querySelector("[data-month-count]")!
-        .textContent,
-    ).toBe("1");
-    expect(screen.getByTestId("directory-month-08").hidden).toBe(true);
-    expect(monthSection("08").hidden).toBe(true);
-  });
+  it.each(["mataro", "Mataró"])(
+    "town search is accent-insensitive and updates the rail (%s)",
+    (query) => {
+      render(monthsBarJsx());
+      fireEvent.change(screen.getByTestId("directory-search-input"), {
+        target: { value: query },
+      });
+      expect(
+        screen.getByTestId("directory-month-07").querySelector("[data-month-count]")!
+          .textContent,
+      ).toBe("1");
+      expect(screen.getByTestId("directory-month-08").hidden).toBe(true);
+      expect(monthSection("08").hidden).toBe(true);
+    },
+  );
 
   it("hides the rail when filters match nothing, then restores on reset", () => {
     render(monthsBarJsx());

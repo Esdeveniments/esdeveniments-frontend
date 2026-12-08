@@ -1665,8 +1665,8 @@
       "unavailable": "Ahora mismo no podemos cargar el calendario. Vuelve a probarlo dentro de un rato.",
       "lead": "Pasacalles, correfocs, gigantes, conciertos y habaneras: cada pueblo tiene su fiesta mayor, y las hay todo el año. Busca la de tu pueblo o descubre otras nuevas.",
       "townsStat": "{count, plural, one {# pueblo} other {# pueblos}}",
-      "weekendStat": "{count, plural, one {# este fin de semana} other {# este fin de semana}}",
-      "upcomingStat": "{count, plural, one {# estos días} other {# estos días}}",
+      "weekendStat": "{count, plural, one {# fiesta mayor este fin de semana} other {# fiestas mayores este fin de semana}}",
+      "upcomingStat": "{count, plural, one {# fiesta mayor estos días} other {# fiestas mayores estos días}}",
       "liveNow": "En curso",
       "regionsGridTitle": "Fiestas mayores por comarca",
       "viewRegionPage": "Ver página {placeOf}"

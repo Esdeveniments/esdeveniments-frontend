@@ -1665,8 +1665,8 @@
       "unavailable": "We can't load the calendar right now. Please try again in a while.",
       "lead": "Parades, correfocs, giants, concerts and havaneres: every town has its own festa major, and they run all year round. Find yours or discover new ones.",
       "townsStat": "{count, plural, one {# town} other {# towns}}",
-      "weekendStat": "{count, plural, one {# this weekend} other {# this weekend}}",
-      "upcomingStat": "{count, plural, one {# on now} other {# on now}}",
+      "weekendStat": "{count, plural, one {# festa major this weekend} other {# festes majors this weekend}}",
+      "upcomingStat": "{count, plural, one {# festa major on now} other {# festes majors on now}}",
       "liveNow": "On now",
       "regionsGridTitle": "Festes majors by comarca",
       "viewRegionPage": "View festes majors {placeOf}"

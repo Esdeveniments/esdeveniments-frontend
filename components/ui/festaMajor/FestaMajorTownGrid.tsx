@@ -7,7 +7,7 @@ import { festaMajorPath, monthAnchorId } from "@utils/festa-major-paths";
 import {
   buildDirectorySearchText,
   normalizeRegionSlug,
-} from "@utils/festivity";
+} from "@utils/directory-helpers";
 import type { FestaMajorTownGridProps } from "types/props";
 
 /** Towns grouped by month in a 1/2/3-column card grid; rows carry the data-* hooks DirectoryFilterBar filters on. */

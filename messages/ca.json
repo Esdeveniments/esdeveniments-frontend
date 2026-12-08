@@ -1665,8 +1665,8 @@
       "unavailable": "Ara mateix no podem carregar el calendari. Torna-ho a provar d'aquí a una estona.",
       "lead": "Cercaviles, correfocs, gegants, concerts i havaneres: cada poble té la seva festa major, i n'hi ha tot l'any. Busca la del teu poble o descobreix-ne de noves.",
       "townsStat": "{count, plural, one {# poble} other {# pobles}}",
-      "weekendStat": "{count, plural, one {# aquest cap de setmana} other {# aquest cap de setmana}}",
-      "upcomingStat": "{count, plural, one {# aquests dies} other {# aquests dies}}",
+      "weekendStat": "{count, plural, one {# festa major aquest cap de setmana} other {# festes majors aquest cap de setmana}}",
+      "upcomingStat": "{count, plural, one {# festa major aquests dies} other {# festes majors aquests dies}}",
       "liveNow": "En curs",
       "regionsGridTitle": "Festes majors per comarca",
       "viewRegionPage": "Veure pàgina {placeOf}"

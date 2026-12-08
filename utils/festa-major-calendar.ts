@@ -22,7 +22,7 @@ import {
   summarizeEdition,
 } from "./festa-major";
 import { festaMajorPath, monthAnchorId } from "./festa-major-paths";
-import { buildDirectoryRegionOptions } from "./festivity";
+import { buildDirectoryRegionOptions } from "./directory-helpers";
 import { comparePlaceNames } from "./string-helpers";
 
 /** Acts per town, deduped per town: two towns can share an act title and day. */

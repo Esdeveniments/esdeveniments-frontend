@@ -80,6 +80,7 @@ import FestaMajorPageView from "@components/ui/festaMajor/FestaMajorPageView";
 import {
   groupByMonth,
   summarizeTowns,
+  townsBetween,
 } from "@utils/festa-major-calendar";
 import { buildFestaMajorPageData } from "@utils/festa-major-hub";
 import type {
@@ -210,6 +211,31 @@ describe("FestaMajorSpotlight", () => {
       }),
     );
     expect(html).not.toContain("En curs");
+  });
+
+  it("counts the acts of the shown edition, not the town total", async () => {
+    const multi = summarizeTowns(
+      [
+        ...acts("Festa Major: ball", "2026-08-10", 6, "vic", "osona"),
+        ...acts("Festa Major: concert", "2026-12-05", 5, "vic", "osona"),
+      ],
+      [],
+      2026,
+      true,
+    );
+    const towns = townsBetween(multi, "2026-12-01", "2026-12-31");
+    expect(towns).toHaveLength(1);
+    expect(towns[0].count).toBe(11);
+    const html = renderToStaticMarkup(
+      await Spotlight({
+        title: "Aquests dies",
+        towns,
+        locale: "ca",
+        today: "2026-12-05",
+      }),
+    );
+    expect(html).toContain("5 actes");
+    expect(html).not.toContain("11 actes");
   });
 
   it("renders nothing with no towns", async () => {

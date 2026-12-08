@@ -33,7 +33,7 @@ export default async function FestaMajorSpotlight({
             .join(" · ");
           const meta = [
             town.main.label,
-            tHub("actsCount", { count: town.count }),
+            tHub("actsCount", { count: town.main.count }),
             showRegion ? town.regionName : null,
           ]
             .filter(Boolean)
