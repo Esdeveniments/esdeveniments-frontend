@@ -23,7 +23,12 @@ export interface McpToolResult {
 export const BY_DATE_VALUES = ["avui", "dema", "setmana", "cap-de-setmana"] as const;
 export type ByDateValue = (typeof BY_DATE_VALUES)[number];
 
-export interface McpSearchArgs {
+export interface McpPageSize {
+  page: number;
+  size: number;
+}
+
+export interface McpSearchArgs extends McpPageSize {
   place?: string;
   category?: string;
   term?: string;
@@ -33,16 +38,12 @@ export interface McpSearchArgs {
   lat?: number;
   lon?: number;
   radiusKm?: number;
-  page: number;
-  size: number;
 }
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
-export interface McpNewsArgs {
+export interface McpNewsArgs extends McpPageSize {
   place?: string;
-  page: number;
-  size: number;
 }
 
 export interface McpEventSummary {

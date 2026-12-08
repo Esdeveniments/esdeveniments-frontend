@@ -5,6 +5,7 @@ import {
   BY_DATE_VALUES,
   type ByDateValue,
   type McpNewsArgs,
+  type McpPageSize,
   type McpSearchArgs,
   type ParseResult,
 } from "types/mcp";
@@ -52,7 +53,7 @@ function checkUnknownKey(
 function parsePageSize(
   given: Record<string, unknown>,
   defaultSize: number,
-): ParseResult<{ page: number; size: number }> {
+): ParseResult<McpPageSize> {
   const page = given.page === undefined ? 0 : given.page;
   if (!Number.isInteger(page) || (page as number) < 0) {
     return fail("page must be 0 or more.");
