@@ -170,7 +170,7 @@ function splitWindow(from: string, to: string, total: number, size: number) {
  */
 export async function fetchAllEventPagesExternal(
   params: Omit<FetchEventsParams, "page" | "size">,
-  { maxRequests, pageSize = MAX_PAGE_SIZE, timeout }: AllEventPagesOptions,
+  { maxRequests, pageSize = MAX_PAGE_SIZE, timeout, signal }: AllEventPagesOptions,
 ): Promise<AllEventPages> {
   const size = Math.min(pageSize, MAX_PAGE_SIZE);
   const fetchPage = async ({ from, to, page }: PageTask) => {
@@ -179,6 +179,7 @@ export async function fetchAllEventPagesExternal(
     const res = await fetchWithHmac(`${getApiUrl()}/events?${qs}`, {
       skipConnection: true,
       timeout,
+      signal,
     });
     if (!res.ok) throw new Error(`fetchAllEventPagesExternal: HTTP ${res.status}`);
     const data = parsePagedEvents(await res.json());

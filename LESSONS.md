@@ -1383,3 +1383,15 @@ so the 10,000-event sitemap cap stays constant.
 ## Proxy's `applyPageHeaders` overwrites a route handler's `Cache-Control`
 
 Route handlers under `app/[locale]` go through `proxy.ts`, and `applyPageHeaders` (`utils/proxy-page-headers.ts`) sets `Cache-Control` on every proxied response. The news RSS routes sent their own `503` with `private, no-store`, and it went out as `public, s-maxage=1800`, so Cloudflare would have cached the outage. `ROUTE_OWNED_CACHE_RE` now skips `Cache-Control` and `Cache-Tag` for the two `rss.xml` routes. Unit tests that call a route directly never see this; only a probe against a built server does. A new route handler under `app/[locale]` that sets its own cache header needs the same check.
+
+## A safe-empty reader is wrong for an agent tool
+
+`fetchNews` returns an empty page when the backend fails, so the `/mcp` `listNews` tool told agents there was no news during an outage. Read through `readNewsList` and answer a tool error when it returns `unavailable`, so an empty list only means a successful read with no matches. `listCategories` and `listPlaces` do the same: when their cached `storeEmpty: false` reader comes back empty during an outage, they answer a tool error too.
+
+## A cache key is data
+
+The MCP dated-search cache used the serialized query as its key, so the search text stayed readable in server memory while the privacy policy said searches are not stored. `createKeyedCache` never sweeps expired keys. Key it with an HMAC digest over a per-process random secret.
+
+## `buildOptimizedImageUrl`'s second argument is a cache-busting key
+
+`lib/mcp/events.ts` passed `event.id`, so a replaced poster kept its old URL and the image proxy kept serving the old image from its cache. Pass `event.hash || event.updatedAt`, as `enhanceEventImage` does.

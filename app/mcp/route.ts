@@ -1,34 +1,87 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import { siteUrl } from "@config/index";
-import { fetchEventsExternal, fetchEventBySlug } from "lib/api/events-external";
-import { fetchNewsExternal } from "lib/api/news-external";
-import { fetchCategoriesExternal } from "lib/api/categories-external";
-import { fetchPlacesAggregatedExternal } from "lib/api/places-external";
-import type { JsonRpcRequest, JsonRpcResponse } from "types/mcp";
+import { captureException, captureMessage } from "@sentry/nextjs";
+import { readNewsList } from "@lib/api/news";
+import { fetchCategories } from "@lib/api/categories";
+import { fetchPlaces } from "@lib/api/places";
+import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
 import { createRateLimiter } from "@utils/rate-limit";
-import { PUBLIC_RATE_LIMIT_PER_MINUTE } from "@utils/constants";
+import { MCP_PROTOCOL_VERSION, MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE, NO_STORE_CACHE_CONTROL } from "@utils/constants";
 import { isValidEventSlug } from "@utils/event-helpers";
 import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
+import { madridTodayYmd } from "@lib/dates";
+import { CARD_RESOURCES, readCardResource } from "@lib/mcp/cards";
+import { getEventForMcp, searchEvents } from "@lib/mcp/events";
+import {
+  parseGetEventArgs,
+  parseNewsArgs,
+  parseNoArgs,
+  parseSearchArgs,
+} from "@lib/mcp/search-args";
+import { buildInstructions, formatDetailText, formatSearchText } from "@lib/mcp/text";
+import { McpToolError, toolError, toolResult } from "@lib/mcp/tool-result";
 import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
 
 /**
  * MCP (Model Context Protocol) Streamable HTTP endpoint
  * Implements JSON-RPC 2.0 over HTTP with SSE transport.
  *
- * Supports: initialize, tools/list, tools/call, resources/list
- * @see https://spec.modelcontextprotocol.io/specification/2025-03-26/basic/transports/#streamable-http
+ * Supports: initialize, tools/list, tools/call, resources/list, resources/read, ping
+ * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http
  */
 
-const MCP_PROTOCOL_VERSION = "2025-03-26";
+const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18", MCP_PROTOCOL_VERSION] as const;
+// What the Streamable HTTP spec says to assume when a request carries no version header.
+const ASSUMED_PROTOCOL_VERSION = "2025-03-26";
+
+function isSupportedProtocolVersion(value: string): boolean {
+  return SUPPORTED_PROTOCOL_VERSIONS.includes(
+    value as (typeof SUPPORTED_PROTOCOL_VERSIONS)[number],
+  );
+}
+
+function pickProtocolVersion(value: unknown): string {
+  return typeof value === "string" && isSupportedProtocolVersion(value)
+    ? value
+    : MCP_PROTOCOL_VERSION;
+}
+
+function versionFor(req: JsonRpcRequest, headerVersion: string): string {
+  return req.method === "initialize"
+    ? pickProtocolVersion(req.params?.protocolVersion)
+    : headerVersion;
+}
 const MAX_MCP_BODY_BYTES = 100_000;
 const MAX_MCP_BATCH_SIZE = 5;
+const RATE_LIMIT_REPORT_INTERVAL_MS = 60_000;
+let rateLimitReportedAt = 0;
 const mcpLimiter = createRateLimiter({
-  maxRequests: PUBLIC_RATE_LIMIT_PER_MINUTE,
+  maxRequests: MCP_RATE_LIMIT_PER_MINUTE,
+  maxTotal: MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
   windowMs: 60_000,
 });
+const LOGGED_BUCKET_LIMIT = 20;
+const loggedBuckets = new Set<string>();
+// The key never leaves memory, so the logged value cannot be turned back into an IP.
+const bucketLogKey = randomBytes(32);
+
+function logNewBucket(ip: string): void {
+  if (loggedBuckets.size >= LOGGED_BUCKET_LIMIT) return;
+  const key = createHmac("sha256", bucketLogKey).update(ip).digest("hex").slice(0, 12);
+  if (loggedBuckets.has(key)) return;
+  loggedBuckets.add(key);
+  // next.config.js strips console.info in production, so this stays a warning.
+  console.warn("[mcp] rate-limit bucket", key);
+}
 const SERVER_INFO = {
   name: "esdeveniments-cat",
   version: "1.0.0",
+  description: "Cultural events discovery for Catalonia (Spain)",
+};
+const CAPABILITIES = {
+  tools: { listChanged: false },
+  resources: { subscribe: false, listChanged: false },
 };
 
 const RESOURCES = [
@@ -44,18 +97,7 @@ const RESOURCES = [
     description: "OpenAPI 3.1.0 spec for all public API endpoints",
     mimeType: "application/json",
   },
-  {
-    uri: "ui://esdeveniments-cat/events-search",
-    name: "Events Search UI",
-    description: "Interactive search interface for cultural events in Catalonia",
-    mimeType: "text/html",
-  },
-  {
-    uri: "ui://esdeveniments-cat/event-detail",
-    name: "Event Detail UI",
-    description: "Interactive event detail view with map and calendar integration",
-    mimeType: "text/html",
-  },
+  ...CARD_RESOURCES,
 ];
 
 function jsonRpcSuccess(id: string | number | null, result: unknown): JsonRpcResponse {
@@ -71,304 +113,122 @@ function jsonRpcError(
   return { jsonrpc: "2.0", id, error: { code, message, ...(data !== undefined && { data }) } };
 }
 
+function jsonRpcErrorResponse(status: number, code: number, message: string): Response {
+  return new Response(JSON.stringify(jsonRpcError(null, code, message)), {
+    status,
+    headers: mcpHeaders(),
+  });
+}
+
 function isJsonRpcRequest(candidate: unknown): candidate is JsonRpcRequest {
   if (!candidate || typeof candidate !== "object") return false;
   const request = candidate as { jsonrpc?: unknown; method?: unknown };
   return request.jsonrpc === "2.0" && typeof request.method === "string";
 }
 
-async function handleToolCall(name: string, args: Record<string, unknown>) {
+async function handleToolCall(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<McpToolResult> {
   switch (name) {
     case "listEvents": {
-      const data = await fetchEventsExternal({
-        place: args.place as string | undefined,
-        category: args.category as string | undefined,
-        byDate: args.byDate as string | undefined,
-        term: args.term as string | undefined,
-        page: Number.isInteger(Number(args.page)) ? Math.max(0, Number(args.page)) : 0,
-        size: Number.isInteger(Number(args.size)) ? Math.max(1, Math.min(Number(args.size), 50)) : 15,
-      });
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              events: data.content.map((e) => ({
-                title: e.title,
-                slug: e.slug,
-                url: e.slug ? `${siteUrl}/e/${e.slug}` : undefined,
-                startDate: e.startDate,
-                endDate: e.endDate,
-                location: e.location,
-                city: e.city,
-                region: e.region,
-                categories: e.categories,
-                description: e.description?.slice(0, 300),
-                imageUrl: e.imageUrl,
-              })),
-              pagination: {
-                currentPage: data.currentPage,
-                totalPages: data.totalPages,
-                totalElements: data.totalElements,
-                last: data.last,
-              },
-            }),
-          },
-        ],
-      };
+      const parsed = parseSearchArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      const result = await searchEvents(parsed.value);
+      return toolResult(formatSearchText(result), { ...result });
     }
 
     case "getEvent": {
-      const slug = String(args.slug ?? "");
-      if (!slug) {
-        return {
-          content: [{ type: "text", text: "Error: slug parameter is required" }],
-          isError: true,
-        };
-      }
-      if (!isValidEventSlug(slug)) {
-        return {
-          content: [{ type: "text", text: "Error: invalid slug" }],
-          isError: true,
-        };
-      }
-      const event = await fetchEventBySlug(slug);
+      const parsed = parseGetEventArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      if (!isValidEventSlug(parsed.value)) return toolError("Error: invalid slug");
+      const event = await getEventForMcp(parsed.value);
       if (!event) {
-        return {
-          content: [{ type: "text", text: `Event not found: ${slug}` }],
-          isError: true,
-        };
+        return toolError("No event with this slug. Take slugs from a listEvents result.");
       }
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              title: event.title,
-              slug: event.slug,
-              url: `${siteUrl}/e/${event.slug}`,
-              startDate: event.startDate,
-              endDate: event.endDate,
-              location: event.location,
-              city: event.city,
-              region: event.region,
-              province: event.province,
-              categories: event.categories,
-              description: event.description,
-              imageUrl: event.imageUrl,
-            }),
-          },
-        ],
-      };
+      return toolResult(formatDetailText(event), { ...event });
     }
 
     case "listNews": {
-      const data = await fetchNewsExternal({
-        place: args.place as string | undefined,
-        page: Number.isInteger(Number(args.page)) ? Math.max(0, Number(args.page)) : 0,
-        size: Number.isInteger(Number(args.size)) ? Math.max(1, Math.min(Number(args.size), 50)) : 15,
-      });
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              news: data.content.map((n) => ({
-                title: n.title,
-                slug: n.slug,
-                url: n.slug ? `${siteUrl}/noticies/${n.slug}` : undefined,
-                description: n.description?.slice(0, 300),
-                imageUrl: n.imageUrl,
-              })),
-              pagination: {
-                currentPage: data.currentPage,
-                totalPages: data.totalPages,
-                totalElements: data.totalElements,
-                last: data.last,
-              },
-            }),
-          },
-        ],
+      const parsed = parseNewsArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      const news = await readNewsList(parsed.value);
+      if (news.kind === "unavailable") {
+        return toolError("The news service is temporarily unavailable. Try again in a moment.");
+      }
+      const data = news.data;
+      const result = {
+        news: data.content.map((n) => ({
+          title: n.title,
+          slug: n.slug,
+          url: n.slug
+            ? `${siteUrl}/noticies/${n.city?.slug || n.region?.slug || "catalunya"}/${n.slug}`
+            : undefined,
+          description: n.description?.slice(0, 300),
+          imageUrl: n.imageUrl ?? null,
+        })),
+        pagination: {
+          currentPage: data.currentPage,
+          totalPages: data.totalPages,
+          totalElements: data.totalElements,
+          last: data.last,
+        },
       };
+      return toolResult(JSON.stringify(result), result);
     }
 
     case "listCategories": {
-      const categories = await fetchCategoriesExternal();
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(
-              categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
-            ),
-          },
-        ],
+      const parsed = parseNoArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      const categories = await fetchCategories();
+      if (categories.length === 0) {
+        return toolError("The categories service is temporarily unavailable. Try again in a moment.");
+      }
+      const result = {
+        categories: categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
       };
+      return toolResult(JSON.stringify(result), result);
     }
 
     case "listPlaces": {
-      const places = await fetchPlacesAggregatedExternal();
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(
-              places.map((p) => ({
-                name: p.name,
-                slug: p.slug,
-                type: p.type,
-              })),
-            ),
-          },
-        ],
+      const parsed = parseNoArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      const places = await fetchPlaces();
+      if (places.length === 0) {
+        return toolError("The places service is temporarily unavailable. Try again in a moment.");
+      }
+      const result = {
+        places: places.map((p) => ({ name: p.name, slug: p.slug, type: p.type })),
       };
+      return toolResult(JSON.stringify(result), result);
     }
 
     default:
-      return {
-        content: [{ type: "text", text: `Unknown tool: ${name}` }],
-        isError: true,
-      };
+      return toolError(`Unknown tool: ${name}`);
   }
 }
 
-function generateAppHtml(uri: string): string | null {
-  if (uri === "ui://esdeveniments-cat/events-search") {
-    return `<!DOCTYPE html>
-<html lang="ca">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Esdeveniments.cat — Events Search</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,sans-serif;padding:16px;color:#1a1a1a;background:#fff}
-h1{font-size:1.25rem;margin-bottom:12px}
-.field{margin-bottom:8px}
-label{display:block;font-size:.85rem;font-weight:600;margin-bottom:2px}
-input,select{width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:.9rem}
-button{background:#e63946;color:#fff;border:none;padding:10px 20px;border-radius:6px;font-size:.9rem;cursor:pointer;margin-top:8px}
-button:hover{background:#c1121f}
-#results{margin-top:16px}
-.event{border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:8px}
-.event h3{font-size:1rem;margin-bottom:4px}
-.event p{font-size:.85rem;color:#4b5563}
-</style>
-</head>
-<body>
-<h1>Cerca esdeveniments culturals</h1>
-<div class="field"><label>Lloc</label><input id="place" placeholder="barcelona, girona..."/></div>
-<div class="field"><label>Categoria</label><input id="category" placeholder="concerts, teatre..."/></div>
-<div class="field"><label>Data</label><select id="byDate"><option value="">Tots</option><option value="avui">Avui</option><option value="dema">Demà</option><option value="setmana">Aquesta setmana</option><option value="cap-de-setmana">Cap de setmana</option></select></div>
-<div class="field"><label>Cerca</label><input id="term" placeholder="Paraula clau..."/></div>
-<button onclick="search()">Cercar</button>
-<div id="results"></div>
-<script>
-function search(){
-  const args={};
-  ['place','category','byDate','term'].forEach(k=>{const v=document.getElementById(k).value;if(v)args[k]=v});
-  window.parent.postMessage({type:'mcp:tool_call',tool:'listEvents',arguments:args},'*');
-}
-window.addEventListener('message',e=>{
-  if(e.source!==window.parent)return;
-  if(e.data?.type==='mcp:tool_result'){
-    try{
-      const d=JSON.parse(e.data.content);
-      const el=document.getElementById('results');
-      el.replaceChildren();
-      if(!d.events?.length){const p=document.createElement('p');p.textContent='Cap resultat';el.appendChild(p);return}
-      d.events.forEach(ev=>{
-        const item=document.createElement('div');item.className='event';
-        const title=document.createElement('h3');title.textContent=ev.title||'';
-        const meta=document.createElement('p');meta.textContent=[ev.startDate||'',ev.location||ev.city?.name||''].filter(Boolean).join(' · ');
-        item.append(title,meta);el.appendChild(item);
-      });
-    }catch{}
-  }
-});
-</script>
-</body>
-</html>`;
-  }
-
-  if (uri === "ui://esdeveniments-cat/event-detail") {
-    return `<!DOCTYPE html>
-<html lang="ca">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Esdeveniments.cat — Event Detail</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,sans-serif;padding:16px;color:#1a1a1a;background:#fff}
-h1{font-size:1.25rem;margin-bottom:8px}
-.meta{font-size:.85rem;color:#4b5563;margin-bottom:12px}
-.desc{font-size:.9rem;line-height:1.5}
-.tags{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
-.tag{background:#fee2e2;color:#991b1b;padding:4px 10px;border-radius:12px;font-size:.8rem}
-a{color:#e63946}
-#event{display:none}
-#loading{text-align:center;padding:20px;color:#6b7280}
-</style>
-</head>
-<body>
-<div id="loading">Carregant...</div>
-<div id="event">
-<h1 id="title"></h1>
-<div class="meta"><span id="dates"></span> · <span id="location"></span></div>
-<div class="desc" id="description"></div>
-<div class="tags" id="categories"></div>
-<p style="margin-top:12px"><a id="link" href="#" target="_blank">Veure a Esdeveniments.cat →</a></p>
-</div>
-<script>
-window.addEventListener('message',e=>{
-  if(e.source!==window.parent)return;
-  if(e.data?.type==='mcp:tool_result'){
-    try{
-      const ev=JSON.parse(e.data.content);
-      document.getElementById('loading').style.display='none';
-      document.getElementById('event').style.display='block';
-      document.getElementById('title').textContent=ev.title||'';
-      document.getElementById('dates').textContent=[ev.startDate,ev.endDate].filter(Boolean).join(' – ');
-      document.getElementById('location').textContent=ev.location||ev.city?.name||'';
-      document.getElementById('description').textContent=(ev.description||'').slice(0,500);
-      const categories=document.getElementById('categories');categories.replaceChildren();
-      if(ev.categories?.length){ev.categories.forEach(c=>{const tag=document.createElement('span');tag.className='tag';tag.textContent=typeof c==='string'?c:(c.name||'');categories.appendChild(tag);})}
-      if(ev.url){const a=document.getElementById('link');a.href=ev.url;a.style.display='inline'}
-    }catch{}
-  }
-});
-</script>
-</body>
-</html>`;
-  }
-
-  return null;
+// A body that carries only initialize calls still negotiates, so an unknown
+// MCP-Protocol-Version header must not reject it before negotiation runs.
+function isInitializeOnly(body: unknown): boolean {
+  if (isJsonRpcRequest(body)) return body.method === "initialize";
+  return (
+    Array.isArray(body) &&
+    body.length > 0 &&
+    body.every((entry) => isJsonRpcRequest(entry) && entry.method === "initialize")
+  );
 }
 
-async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
+async function handleRequest(req: JsonRpcRequest, version: string): Promise<JsonRpcResponse> {
   const id = req.id ?? null;
 
   switch (req.method) {
     case "initialize":
       return jsonRpcSuccess(id, {
-        protocolVersion: MCP_PROTOCOL_VERSION,
-        capabilities: {
-          tools: { listChanged: false },
-          resources: { subscribe: false, listChanged: false },
-          experimental: {
-            "ext-apps": {
-              version: "2026-01-26",
-              supported: true,
-            },
-          },
-        },
+        protocolVersion: version,
+        capabilities: CAPABILITIES,
         serverInfo: SERVER_INFO,
-        instructions:
-          "Esdeveniments.cat is a cultural events discovery platform for Catalonia (Spain). " +
-          "Use listEvents to search events by place, date, category or keyword. " +
-          "Use getEvent for full details. Use listCategories and listPlaces for reference data. " +
-          "All data is in Catalan by default; Spanish and English also available.",
+        instructions: buildInstructions(madridTodayYmd()),
       });
 
     case "notifications/initialized":
@@ -394,16 +254,27 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
           availableTools: knownTools,
         });
       }
-      const toolArgs = (req.params?.arguments as Record<string, unknown>) ?? {};
+      const rawArgs = req.params?.arguments;
+      if (
+        rawArgs !== undefined &&
+        rawArgs !== null &&
+        (typeof rawArgs !== "object" || Array.isArray(rawArgs))
+      ) {
+        return jsonRpcError(id, -32602, "Invalid params: arguments must be an object", {
+          type: "invalid_params",
+          param: "arguments",
+        });
+      }
+      const toolArgs = (rawArgs as Record<string, unknown>) ?? {};
       try {
         const result = await handleToolCall(toolName, toolArgs);
         return jsonRpcSuccess(id, result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Tool execution failed";
-        return jsonRpcError(id, -32603, message, {
-          type: "tool_execution_error",
-          tool: toolName,
-        });
+        if (error instanceof McpToolError) {
+          return jsonRpcSuccess(id, toolError(error.message));
+        }
+        captureException(error);
+        return jsonRpcSuccess(id, toolError("The tool failed. Try again."));
       }
     }
 
@@ -419,13 +290,11 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
 
       // Handle ui:// resources for MCP Apps
       if (uri.startsWith("ui://")) {
-        const html = generateAppHtml(uri);
-        if (!html) {
+        const card = readCardResource(uri);
+        if (!card) {
           return jsonRpcError(id, -32602, `Unknown UI resource: ${uri}`);
         }
-        return jsonRpcSuccess(id, {
-          contents: [{ uri, mimeType: "text/html", text: html }],
-        });
+        return jsonRpcSuccess(id, { contents: [card] });
       }
 
       try {
@@ -461,133 +330,175 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
 }
 
 export async function POST(request: NextRequest) {
-  const blocked = mcpLimiter.check(request);
+  const { blocked, key } = mcpLimiter.checkWithKey(request);
+  logNewBucket(key);
   if (blocked) {
-    for (const [key, value] of Object.entries(mcpHeaders())) {
-      blocked.headers.set(key, value);
+    const now = Date.now();
+    if (now - rateLimitReportedAt >= RATE_LIMIT_REPORT_INTERVAL_MS) {
+      rateLimitReportedAt = now;
+      captureMessage("MCP rate limit hit", "warning");
     }
-    return blocked;
+    const retryAfter = blocked.headers.get("Retry-After") ?? "60";
+    return new Response(
+      JSON.stringify(
+        jsonRpcError(null, -32000, `Too many requests. Retry after ${retryAfter} seconds.`),
+      ),
+      {
+        status: 429,
+        headers: {
+          ...mcpHeaders(),
+          "Retry-After": retryAfter,
+          "Access-Control-Expose-Headers": "Mcp-Protocol-Version, Retry-After",
+        },
+      },
+    );
   }
+
+  const protocolHeader = request.headers.get("mcp-protocol-version");
 
   const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
   const mediaType = contentType.split(";")[0]?.trim();
   if (mediaType !== "application/json") {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Content-Type must be application/json")),
-      { status: 400, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(400, -32700, "Content-Type must be application/json");
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > MAX_MCP_BODY_BYTES) {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Request body too large")),
-      { status: 413, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(413, -32700, "Request body too large");
   }
 
   let bodyText: string;
   try {
     bodyText = await request.text();
   } catch {
-    return new Response(JSON.stringify(jsonRpcError(null, -32700, "Parse error")), {
-      status: 400,
-      headers: mcpHeaders(),
-    });
+    return jsonRpcErrorResponse(400, -32700, "Parse error");
   }
 
   if (Buffer.byteLength(bodyText, "utf8") > MAX_MCP_BODY_BYTES) {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Request body too large")),
-      { status: 413, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(413, -32700, "Request body too large");
   }
 
   let body: unknown;
   try {
     body = JSON.parse(bodyText);
   } catch {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32700, "Parse error")),
-      { status: 400, headers: { "Content-Type": "application/json" } },
-    );
+    return jsonRpcErrorResponse(400, -32700, "Parse error");
   }
 
-  const accept = request.headers.get("accept") ?? "";
-  const wantsSse = accept.includes("text/event-stream");
+  if (
+    protocolHeader !== null &&
+    !isSupportedProtocolVersion(protocolHeader) &&
+    !isInitializeOnly(body)
+  ) {
+    return jsonRpcErrorResponse(400, -32600, "Unsupported MCP-Protocol-Version");
+  }
+
+  const accept = (request.headers.get("accept") ?? "").toLowerCase();
+  // A client that also accepts JSON asked for SSE only as a fallback; plain
+  // JSON keeps the response free of SSE framing.
+  const wantsSse = accept.includes("text/event-stream") && !accept.includes("application/json");
+  const headerVersion =
+    protocolHeader && isSupportedProtocolVersion(protocolHeader)
+      ? protocolHeader
+      : ASSUMED_PROTOCOL_VERSION;
 
   // Handle batch requests
   if (Array.isArray(body)) {
+    if (body.length === 0) {
+      return jsonRpcErrorResponse(400, -32600, "Invalid JSON-RPC request");
+    }
     if (body.length > MAX_MCP_BATCH_SIZE) {
-      return new Response(
-        JSON.stringify(jsonRpcError(null, -32600, "JSON-RPC batch too large")),
-        { status: 413, headers: mcpHeaders() },
-      );
+      return jsonRpcErrorResponse(413, -32600, "JSON-RPC batch too large");
+    }
+
+    if (body.filter((entry) => entry?.method === "tools/call").length > 1) {
+      return jsonRpcErrorResponse(400, -32600, "A JSON-RPC batch may hold one tools/call at most");
     }
 
     const responses: JsonRpcResponse[] = [];
+    let responseVersion = headerVersion;
     for (const req of body) {
-      responses.push(
-        isJsonRpcRequest(req)
-          ? await handleRequest(req)
-          : jsonRpcError(null, -32600, "Invalid JSON-RPC request"),
-      );
+      if (!isJsonRpcRequest(req)) {
+        responses.push(jsonRpcError(null, -32600, "Invalid JSON-RPC request"));
+      } else if ("id" in req) {
+        const version = versionFor(req, headerVersion);
+        if (req.method === "initialize") responseVersion = version;
+        responses.push(await handleRequest(req, version));
+      }
     }
-    // Filter out notification responses (id === null and no error)
-    const filtered = responses.filter((r) => r.id !== null || r.error);
+
+    if (responses.length === 0) {
+      return new Response(null, { status: 202, headers: mcpHeaders(responseVersion) });
+    }
 
     if (wantsSse) {
-      return sseResponse(filtered);
+      return sseResponse(responses, responseVersion);
     }
-    return new Response(JSON.stringify(filtered), {
+    return new Response(JSON.stringify(responses), {
       status: 200,
-      headers: mcpHeaders(),
+      headers: mcpHeaders(responseVersion),
     });
   }
 
   // Single request
   if (!isJsonRpcRequest(body)) {
-    return new Response(
-      JSON.stringify(jsonRpcError(null, -32600, "Invalid JSON-RPC request")),
-      { status: 400, headers: mcpHeaders() },
-    );
+    return jsonRpcErrorResponse(400, -32600, "Invalid JSON-RPC request");
   }
 
-  const response = await handleRequest(body);
+  const version = versionFor(body, headerVersion);
+
+  // A request without an id is a notification: the server accepts it and answers nothing.
+  if (!("id" in body)) {
+    return new Response(null, { status: 202, headers: mcpHeaders(version) });
+  }
+
+  const response = await handleRequest(body, version);
 
   if (wantsSse) {
-    return sseResponse([response]);
+    return sseResponse([response], version);
   }
 
   return new Response(JSON.stringify(response), {
     status: 200,
-    headers: mcpHeaders(),
+    headers: mcpHeaders(version),
   });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const accept = (request.headers.get("accept") ?? "").toLowerCase();
+  // MCP Streamable HTTP clients probe GET with Accept: text/event-stream for
+  // server-initiated events; stateless servers without one must answer 405.
+  if (accept.includes("text/event-stream")) {
+    return new Response(null, {
+      status: 405,
+      headers: {
+        Allow: "POST, OPTIONS",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": NO_STORE_CACHE_CONTROL,
+        Vary: "Accept",
+      },
+    });
+  }
   // GET returns server metadata (discovery)
   return new Response(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: null,
-      result: {
+    JSON.stringify(
+      jsonRpcSuccess(null, {
         protocolVersion: MCP_PROTOCOL_VERSION,
         serverInfo: SERVER_INFO,
-        capabilities: {
-          tools: { listChanged: false },
-          resources: { subscribe: false, listChanged: false },
-        },
+        capabilities: CAPABILITIES,
         instructions:
           "POST JSON-RPC 2.0 requests to this endpoint. " +
           "Methods: initialize, tools/list, tools/call, resources/list, resources/read, ping.",
-      },
-    }),
+      }),
+    ),
     {
       status: 200,
       headers: {
         ...mcpHeaders(),
-        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+        // GET varies by Accept and Cloudflare ignores Vary: Accept, so no-store
+        // keeps a shared cache from serving 200 JSON to a SSE probe.
+        "Cache-Control": NO_STORE_CACHE_CONTROL,
+        Vary: "Accept",
       },
     },
   );
@@ -601,21 +512,21 @@ export async function OPTIONS() {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Protocol-Version",
-      "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
+      "Access-Control-Expose-Headers": "Mcp-Protocol-Version, Retry-After",
     },
   });
 }
 
-function mcpHeaders(): Record<string, string> {
+function mcpHeaders(version = MCP_PROTOCOL_VERSION): Record<string, string> {
   return {
     "Content-Type": "application/json",
-    "Mcp-Protocol-Version": MCP_PROTOCOL_VERSION,
+    "Mcp-Protocol-Version": version,
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
   };
 }
 
-function sseResponse(responses: JsonRpcResponse[]): Response {
+function sseResponse(responses: JsonRpcResponse[], version = MCP_PROTOCOL_VERSION): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     start(controller) {
@@ -634,7 +545,7 @@ function sseResponse(responses: JsonRpcResponse[]): Response {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
       Connection: "keep-alive",
-      "Mcp-Protocol-Version": MCP_PROTOCOL_VERSION,
+      "Mcp-Protocol-Version": version,
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
     },
