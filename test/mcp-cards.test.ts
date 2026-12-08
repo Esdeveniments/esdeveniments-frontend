@@ -274,6 +274,40 @@ describe("MCP App cards", () => {
     expect(document.querySelector(".card a")?.textContent).toBe("See event");
   });
 
+  it("resets to Catalan when the host locale is unsupported", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, { locale: "en-US" });
+    showResult(handlers);
+
+    expect(document.querySelector(".card a")?.textContent).toBe("See event");
+
+    handlers.hostcontextchanged?.({ locale: "fr-FR" });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
+  });
+
+  it("lets the detail card honor, fall back and reset structuredContent.locale", () => {
+    const handlers = runCard(MCP_CARD_DETAIL_URI, { locale: "en-US" });
+    handlers.toolresult?.({
+      structuredContent: { ...cardEvent, locale: "ca" },
+    });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
+
+    handlers.hostcontextchanged?.({ locale: "en-US" });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
+
+    handlers.toolresult?.({
+      structuredContent: { ...cardEvent, locale: null },
+    });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("See event");
+
+    handlers.hostcontextchanged?.({ locale: "fr-FR" });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
+  });
+
   it("does not repeat the city in the place line", () => {
     const handlers = runCard(MCP_CARD_SEARCH_URI, {});
     handlers.toolresult?.({

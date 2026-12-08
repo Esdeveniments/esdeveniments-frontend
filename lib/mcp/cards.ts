@@ -123,8 +123,8 @@ function applyLang(next) {
 }
 
 function setLocale(locale) {
-  const next = String(locale || "").slice(0, 2).toLowerCase();
-  if (!LABELS[next]) return;
+  const raw = String(locale || "").slice(0, 2).toLowerCase();
+  const next = LABELS[raw] ? raw : "ca";
   hostLang = next;
   if (forcedLang || next === lang) return;
   applyLang(next);

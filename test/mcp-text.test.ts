@@ -216,12 +216,12 @@ describe("formatDetailText", () => {
     ).toContain("Where: Cardedeu (Vallès Oriental)");
     expect(
       formatDetailText(detail({ place: "", city: "Cardedeu", region: null })),
-    ).toContain("Where: Cardedeu");
+    ).toContain("\nWhere: Cardedeu\n");
     expect(
       formatDetailText(
         detail({ place: "Cardedeu", city: "Cardedeu", region: null }),
       ),
-    ).toContain("Where: Cardedeu");
+    ).toContain("\nWhere: Cardedeu\n");
     expect(
       formatDetailText(
         detail({ place: "Cardedeu", city: "Cardedeu", region: null }),
