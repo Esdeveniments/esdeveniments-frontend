@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCacheControlHeader } from "@utils/cache";
 import { githubRepoUrl, siteUrl, socialLinks } from "@config/index";
-import { PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
+import { MCP_RATE_LIMIT_TEXT, PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
 import {
   isNegotiatedMarkdown,
   NEGOTIATED_MARKDOWN_HEADERS,
@@ -94,6 +94,7 @@ export async function GET(request: NextRequest) {
     "",
     "## Rate Limits",
     `- ${PUBLIC_RATE_LIMIT_TEXT}`,
+    `- ${MCP_RATE_LIMIT_TEXT}`,
     "- Responses include Cache-Control headers; respect them to reduce unnecessary requests.",
     "",
     "## Languages / Locales",

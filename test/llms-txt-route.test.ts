@@ -51,7 +51,7 @@ describe("agent docs rate limits", () => {
     expect(MCP_RATE_LIMIT_TEXT).toContain("240");
     expect(MCP_RATE_LIMIT_TEXT).toContain("900");
 
-    for (const handler of [docsLlmsTxt, agentTxt, pricingMd]) {
+    for (const handler of [GET, docsLlmsTxt, agentTxt, pricingMd]) {
       const text = await (await handler(new NextRequest("https://example.com/"))).text();
 
       expect(text.split(MCP_RATE_LIMIT_TEXT)).toHaveLength(2);
