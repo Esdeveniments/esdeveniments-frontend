@@ -13,7 +13,12 @@ import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
 import { madridTodayYmd } from "@lib/dates";
 import { CARD_RESOURCES, readCardResource } from "@lib/mcp/cards";
 import { getEventForMcp, searchEvents } from "@lib/mcp/events";
-import { parseSearchArgs } from "@lib/mcp/search-args";
+import {
+  parseGetEventArgs,
+  parseNewsArgs,
+  parseNoArgs,
+  parseSearchArgs,
+} from "@lib/mcp/search-args";
 import { buildInstructions, formatDetailText, formatSearchText } from "@lib/mcp/text";
 import { McpToolError, toolError, toolResult } from "@lib/mcp/tool-result";
 import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
@@ -22,8 +27,8 @@ import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
  * MCP (Model Context Protocol) Streamable HTTP endpoint
  * Implements JSON-RPC 2.0 over HTTP with SSE transport.
  *
- * Supports: initialize, tools/list, tools/call, resources/list
- * @see https://spec.modelcontextprotocol.io/specification/2025-03-26/basic/transports/#streamable-http
+ * Supports: initialize, tools/list, tools/call, resources/list, resources/read, ping
+ * @see https://spec.modelcontextprotocol.io/specification/2025-06-18/basic/transports/#streamable-http
  */
 
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18"] as const;
@@ -66,7 +71,8 @@ function logNewBucket(ip: string): void {
   const key = createHmac("sha256", bucketLogKey).update(ip).digest("hex").slice(0, 12);
   if (loggedBuckets.has(key)) return;
   loggedBuckets.add(key);
-  console.info("[mcp] rate-limit bucket", key);
+  // next.config.js strips console.info in production, so this stays a warning.
+  console.warn("[mcp] rate-limit bucket", key);
 }
 const SERVER_INFO = {
   name: "esdeveniments-cat",
@@ -132,10 +138,10 @@ async function handleToolCall(
     }
 
     case "getEvent": {
-      const slug = String(args.slug ?? "");
-      if (!slug) return toolError("Error: slug parameter is required");
-      if (!isValidEventSlug(slug)) return toolError("Error: invalid slug");
-      const event = await getEventForMcp(slug);
+      const parsed = parseGetEventArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      if (!isValidEventSlug(parsed.value)) return toolError("Error: invalid slug");
+      const event = await getEventForMcp(parsed.value);
       if (!event) {
         return toolError("No event with this slug. Take slugs from a listEvents result.");
       }
@@ -143,11 +149,9 @@ async function handleToolCall(
     }
 
     case "listNews": {
-      const news = await readNewsList({
-        place: typeof args.place === "string" ? args.place : undefined,
-        page: Number.isInteger(args.page) ? Math.max(0, args.page as number) : 0,
-        size: Number.isInteger(args.size) ? Math.max(1, Math.min(args.size as number, 50)) : 15,
-      });
+      const parsed = parseNewsArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
+      const news = await readNewsList(parsed.value);
       if (news.kind === "unavailable") {
         return toolError("The news service is temporarily unavailable. Try again in a moment.");
       }
@@ -160,7 +164,7 @@ async function handleToolCall(
             ? `${siteUrl}/noticies/${n.city?.slug || n.region?.slug || "catalunya"}/${n.slug}`
             : undefined,
           description: n.description?.slice(0, 300),
-          imageUrl: n.imageUrl,
+          imageUrl: n.imageUrl ?? null,
         })),
         pagination: {
           currentPage: data.currentPage,
@@ -173,7 +177,12 @@ async function handleToolCall(
     }
 
     case "listCategories": {
+      const parsed = parseNoArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
       const categories = await fetchCategories();
+      if (categories.length === 0) {
+        return toolError("The categories service is temporarily unavailable. Try again in a moment.");
+      }
       const result = {
         categories: categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
       };
@@ -181,7 +190,12 @@ async function handleToolCall(
     }
 
     case "listPlaces": {
+      const parsed = parseNoArgs(args);
+      if (!parsed.ok) return toolError(parsed.message);
       const places = await fetchPlaces();
+      if (places.length === 0) {
+        return toolError("The places service is temporarily unavailable. Try again in a moment.");
+      }
       const result = {
         places: places.map((p) => ({ name: p.name, slug: p.slug, type: p.type })),
       };
@@ -191,6 +205,17 @@ async function handleToolCall(
     default:
       return toolError(`Unknown tool: ${name}`);
   }
+}
+
+// A body that carries only initialize calls still negotiates, so an unknown
+// MCP-Protocol-Version header must not reject it before negotiation runs.
+function isInitializeOnly(body: unknown): boolean {
+  if (isJsonRpcRequest(body)) return body.method === "initialize";
+  return (
+    Array.isArray(body) &&
+    body.length > 0 &&
+    body.every((entry) => isJsonRpcRequest(entry) && entry.method === "initialize")
+  );
 }
 
 async function handleRequest(req: JsonRpcRequest, version: string): Promise<JsonRpcResponse> {
@@ -228,7 +253,18 @@ async function handleRequest(req: JsonRpcRequest, version: string): Promise<Json
           availableTools: knownTools,
         });
       }
-      const toolArgs = (req.params?.arguments as Record<string, unknown>) ?? {};
+      const rawArgs = req.params?.arguments;
+      if (
+        rawArgs !== undefined &&
+        rawArgs !== null &&
+        (typeof rawArgs !== "object" || Array.isArray(rawArgs))
+      ) {
+        return jsonRpcError(id, -32602, "Invalid params: arguments must be an object", {
+          type: "invalid_params",
+          param: "arguments",
+        });
+      }
+      const toolArgs = (rawArgs as Record<string, unknown>) ?? {};
       try {
         const result = await handleToolCall(toolName, toolArgs);
         return jsonRpcSuccess(id, result);
@@ -318,9 +354,6 @@ export async function POST(request: NextRequest) {
   }
 
   const protocolHeader = request.headers.get("mcp-protocol-version");
-  if (protocolHeader !== null && !isSupportedProtocolVersion(protocolHeader)) {
-    return jsonRpcErrorResponse(400, -32600, "Unsupported MCP-Protocol-Version");
-  }
 
   const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
   const mediaType = contentType.split(";")[0]?.trim();
@@ -351,12 +384,28 @@ export async function POST(request: NextRequest) {
     return jsonRpcErrorResponse(400, -32700, "Parse error");
   }
 
-  const accept = request.headers.get("accept") ?? "";
-  const wantsSse = accept.includes("text/event-stream");
-  const headerVersion = protocolHeader ?? ASSUMED_PROTOCOL_VERSION;
+  if (
+    protocolHeader !== null &&
+    !isSupportedProtocolVersion(protocolHeader) &&
+    !isInitializeOnly(body)
+  ) {
+    return jsonRpcErrorResponse(400, -32600, "Unsupported MCP-Protocol-Version");
+  }
+
+  const accept = (request.headers.get("accept") ?? "").toLowerCase();
+  // A client that also accepts JSON asked for SSE only as a fallback; plain
+  // JSON keeps the response free of SSE framing.
+  const wantsSse = accept.includes("text/event-stream") && !accept.includes("application/json");
+  const headerVersion =
+    protocolHeader && isSupportedProtocolVersion(protocolHeader)
+      ? protocolHeader
+      : ASSUMED_PROTOCOL_VERSION;
 
   // Handle batch requests
   if (Array.isArray(body)) {
+    if (body.length === 0) {
+      return jsonRpcErrorResponse(400, -32600, "Invalid JSON-RPC request");
+    }
     if (body.length > MAX_MCP_BATCH_SIZE) {
       return jsonRpcErrorResponse(413, -32600, "JSON-RPC batch too large");
     }
@@ -375,6 +424,10 @@ export async function POST(request: NextRequest) {
         if (req.method === "initialize") responseVersion = version;
         responses.push(await handleRequest(req, version));
       }
+    }
+
+    if (responses.length === 0) {
+      return new Response(null, { status: 202, headers: mcpHeaders(responseVersion) });
     }
 
     if (wantsSse) {

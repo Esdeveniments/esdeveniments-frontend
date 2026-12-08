@@ -307,4 +307,38 @@ describe("MCP App cards", () => {
     expect(document.querySelectorAll(".card").length).toBe(2);
     expect(document.querySelector(".more")).toBeNull();
   });
+
+  it("ignores a stale loadMore page when a fresh toolresult lands mid-flight", async () => {
+    const second = { ...cardEvent, id: "e2", slug: "gota", title: "Gota" };
+    const fresh = { ...cardEvent, id: "e3", slug: "nova", title: "Nova" };
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    const handlers = runCard(MCP_CARD_SEARCH_URI, {}, pending);
+    handlers.toolinput?.({ arguments: { place: "cardedeu" } });
+    showResult(handlers, true);
+
+    document.querySelector<HTMLButtonElement>(".more")?.click();
+    handlers.toolresult?.({
+      structuredContent: { events: [fresh], page: 0, hasMore: false },
+    });
+    release({ structuredContent: { events: [second], page: 1, hasMore: true } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.querySelectorAll(".card").length).toBe(1);
+    expect(document.querySelector(".card .title")?.textContent).toBe("Nova");
+    expect(document.querySelector(".more")).toBeNull();
+  });
+
+  it("draws the More button when toolinput lands after toolresult", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, {});
+    showResult(handlers, true);
+
+    expect(document.querySelector(".more")).toBeNull();
+
+    handlers.toolinput?.({ arguments: { place: "cardedeu" } });
+
+    expect(document.querySelector(".more")).not.toBeNull();
+  });
 });

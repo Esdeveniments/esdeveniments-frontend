@@ -192,6 +192,13 @@ const SEARCH_SCRIPT = `let lastArgs = null;
 let lastPage = 0;
 let track = null;
 let loadingMore = false;
+let renderGen = 0;
+
+function onToolResult(result) {
+  renderGen += 1;
+  loadingMore = false;
+  render(result);
+}
 
 function eventCard(event) {
   const card = el("article", "card");
@@ -242,13 +249,16 @@ async function loadMore(button) {
   if (loadingMore) return;
   loadingMore = true;
   button.disabled = true;
+  const gen = renderGen;
   try {
     const result = await app.callServerTool({
       name: "listEvents",
       arguments: { ...lastArgs, page: lastPage + 1 },
     });
+    // A fresh toolresult arrived while this call was in flight; drop it.
+    if (gen !== renderGen) return;
     const data = result.structuredContent;
-    if (!data) return;
+    if (result.isError || !data) return;
     const events = data.events || [];
     for (const event of events) track.append(eventCard(event));
     lastPage = data.page;
@@ -262,13 +272,19 @@ async function loadMore(button) {
   } catch {
     // Leave the button enabled so the reader can try again.
   } finally {
-    loadingMore = false;
-    const current = root.querySelector("button.more");
-    if (current) current.disabled = false;
+    if (gen === renderGen) {
+      loadingMore = false;
+      const current = root.querySelector("button.more");
+      if (current) current.disabled = false;
+    }
   }
 }`;
 
-const DETAIL_SCRIPT = `function render(result) {
+const DETAIL_SCRIPT = `function onToolResult(result) {
+  render(result);
+}
+
+function render(result) {
   lastResult = result;
   const event = result && result.structuredContent;
   if (!event) {
@@ -302,6 +318,16 @@ const DETAIL_SCRIPT = `function render(result) {
 
 const SEARCH_INPUT = `app.addEventListener("toolinput", (params) => {
   lastArgs = params.arguments || {};
+  // toolinput can arrive after toolresult; the first render then lacked the
+  // args the More button needs, so draw it now.
+  if (
+    lastResult &&
+    lastResult.structuredContent &&
+    lastResult.structuredContent.hasMore &&
+    !root.querySelector("button.more")
+  ) {
+    render(lastResult);
+  }
 });`;
 
 const SKELETON_CARD = `<div class="card"><div class="image skeleton"></div><div class="body"><div class="skeleton line"></div><div class="skeleton line short"></div><div class="skeleton line short"></div></div></div>`;
@@ -329,7 +355,7 @@ ${body}
 const app = new App({ name: "${appName}", version: "1.0.0" });
 app.addEventListener("hostcontextchanged", applyHostContext);
 ${toolInput}
-app.addEventListener("toolresult", render);
+app.addEventListener("toolresult", onToolResult);
 await app.connect();
 applyHostContext(app.getHostContext());
 </script>

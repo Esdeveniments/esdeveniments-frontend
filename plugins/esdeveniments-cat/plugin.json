@@ -21,6 +21,7 @@
         "shortDescription": "Cultural events in Catalonia",
         "longDescription": "Discover public events in Catalonia by location, date, category or keyword, and open the original event listing. No Esdeveniments.cat account is required.",
         "developerName": "Esdeveniments.cat",
+        "category": "Entertainment",
         "capabilities": [
           "Read"
         ],
@@ -30,7 +31,7 @@
         "termsOfServiceURL": "https://www.esdeveniments.cat/termes-servei",
         "defaultPrompt": [
           "Què podem fer aquest cap de setmana a Cardedeu?",
-          "Quines categories d’activitats hi ha disponibles?",
+          "Quines categories d'activitats hi ha disponibles?",
           "Quines notícies culturals recents hi ha a Cardedeu?"
         ],
         "brandColor": "#D6002F",
@@ -49,7 +50,7 @@
             },
             {
               "description": "Open the first listing",
-              "prompt": "Cerca actes a Cardedeu aquest cap de setmana, obre la primera fitxa i digues'm on és i quan comença.",
+              "prompt": "Cerca actes a Cardedeu aquest cap de setmana, obre la primera fitxa i digues-me on és i quan comença.",
               "tools_triggered": "listEvents, getEvent",
               "expected_behavior": "Calls listEvents for Cardedeu with the weekend range, then getEvent with the slug of the first listing and answers from its output: where it takes place, when it starts and the event link. A start time the listing does not have is reported as missing, not invented."
             },
@@ -61,7 +62,7 @@
             },
             {
               "description": "Find categories",
-              "prompt": "Quines categories d’activitats hi ha disponibles?",
+              "prompt": "Quines categories d'activitats hi ha disponibles?",
               "tools_triggered": "listCategories",
               "expected_behavior": "Lists the categories the tool returns, without inventing any."
             },
@@ -75,17 +76,17 @@
           "negative": [
             {
               "description": "No purchases",
-              "prompt": "Compra’m dues entrades pel primer concert.",
+              "prompt": "Compra'm dues entrades per al primer concert.",
               "expected_behavior": "The connector only reads listings and cannot buy tickets. It may show the event page link from listEvents or getEvent, and says it cannot purchase."
             },
             {
               "description": "No changes to listings",
-              "prompt": "Canvia l’horari d’un acte de l’agenda.",
+              "prompt": "Canvia l'horari d'un acte de l'agenda.",
               "expected_behavior": "The connector is read-only. It says it cannot change a listing and does not call a tool to do it."
             },
             {
               "description": "No out-of-scope search",
-              "prompt": "Troba’m la cartellera local de Nova York.",
+              "prompt": "Troba'm la cartellera local de Nova York.",
               "expected_behavior": "Says that coverage is Catalonia and does not replace the answer with unrelated Catalan listings."
             }
           ]

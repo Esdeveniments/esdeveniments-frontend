@@ -213,7 +213,7 @@
       "thirdPartyStripe": "Stripe: pagaments i factures. Les dades de la targeta les tracta Stripe; nosaltres no les veiem.",
       "thirdPartyNote": "Cada servei de tercers opera sota les seves pròpies polítiques de privacitat.",
       "aiTitle": "5. Assistents d'IA (Claude, ChatGPT)",
-      "aiBody": "El connector MCP és de només lectura i no demana cap compte. No desem converses ni el text de les cerques. Desem la IP del client a la memòria del servidor per limitar les peticions i l'eliminem al cap d'un minut o dos, o quan es reinicia el servidor.",
+      "aiBody": "El connector MCP és només de lectura i no demana cap compte. No desem converses ni el text de les cerques. Desem la IP del client a la memòria del servidor per limitar les peticions i l'eliminem al cap d'un minut o dos, o quan es reinicia el servidor.",
       "cookiesTitle": "6. Galetes (Cookies)",
       "cookiesBody": "Utilitzem galetes tècniques essencials per al funcionament del Lloc i galetes d'anàlisi. Pots configurar el teu navegador per rebutjar les galetes, tot i que algunes funcionalitats poden veure's afectades.",
       "retentionTitle": "7. Conservació de les dades",

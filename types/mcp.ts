@@ -39,6 +39,12 @@ export interface McpSearchArgs {
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
+export interface McpNewsArgs {
+  place?: string;
+  page: number;
+  size: number;
+}
+
 export interface McpEventSummary {
   id: string;
   slug: string;

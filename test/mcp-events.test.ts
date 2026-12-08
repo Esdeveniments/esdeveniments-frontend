@@ -289,6 +289,43 @@ describe("searchEvents", () => {
 
     expect(afterSecondPage).toBe(afterFirstPage);
   });
+
+  it("turns a relative image path into an absolute site URL", async () => {
+    respondWith([summary({ imageUrl: "/static/poster.jpg" })], 1);
+
+    const result = await searchEvents(args({ place: "vic" }));
+    const image = result.events[0].image ?? "";
+
+    expect(image.startsWith(`${siteUrl}/static/poster.jpg`)).toBe(true);
+  });
+
+  it.each(["   ", "javascript:alert(1)", "ftp://example.com/a.jpg"])(
+    "drops the unusable image URL %j",
+    async (imageUrl) => {
+      respondWith([summary({ imageUrl })], 1);
+
+      const result = await searchEvents(args({ place: "vic" }));
+
+      expect(result.events[0].image).toBeNull();
+    },
+  );
+
+  it("sorts all-day events after timed events on the same day", async () => {
+    respondWith(
+      [
+        summary({ id: "e1", slug: "e1", title: "All day null", startTime: null }),
+        summary({ id: "e2", slug: "e2", title: "Timed", startTime: "10:00" }),
+        summary({ id: "e3", slug: "e3", title: "All day zero", startTime: "00:00" }),
+      ],
+      3,
+    );
+
+    const result = await searchEvents(
+      args({ place: "vic", from: "2026-12-11", to: "2026-12-11" }),
+    );
+
+    expect(result.events.map((event) => event.slug)).toEqual(["e2", "e1", "e3"]);
+  });
 });
 
 describe("getEventForMcp", () => {

@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     `- GitHub: ${socialLinks.github}`,
     `- Source code (with AGENTS.md): ${githubRepoUrl}`,
     "- Public GET endpoints (no auth required):",
-    "  - GET /api/events — List events (params: page, size, place, category, byDate, from, to, term, lat, lon, radius)",
+    "  - GET /api/events — List events (params: page, size, place, category, byDate, from, to, term, free, lat, lon, radius)",
     "  - GET /api/events/{slug} — Event details",
     "  - GET /api/news — List news (params: page, size, place)",
     "  - GET /api/news/{slug} — News article details",

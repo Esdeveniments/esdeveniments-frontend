@@ -38,6 +38,24 @@ describe("OpenAI plugin package", () => {
       expect(listing[key]).toMatch(/^https:\/\//);
     }
     expect(listing.capabilities).toEqual(["Read"]);
+    expect(listing.category).toBe("Entertainment");
+    // OpenAI's documented plugin_category_unknown enum.
+    expect([
+      "Productivity",
+      "Creativity",
+      "Developer Tools",
+      "Business & Operations",
+      "Data & Analytics",
+      "Communication",
+      "Education & Research",
+      "Security",
+      "Finance",
+      "Healthcare",
+      "Travel",
+      "Entertainment",
+      "Other",
+    ]).toContain(listing.category);
+    expect(pluginText).not.toMatch(/[‘’“”]/);
     expect(contrast(listing.brandColor, "#ffffff")).toBeGreaterThanOrEqual(2);
     expect(contrast(listing.brandColorDark, "#212121")).toBeGreaterThanOrEqual(2);
   });

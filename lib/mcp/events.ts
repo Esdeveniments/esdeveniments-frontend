@@ -34,8 +34,16 @@ const rangeCache = createKeyedCache<AllEventPages>(MCP_EVENTS_CACHE_TTL_MS, {
   maxEntries: MCP_EVENTS_CACHE_MAX_ENTRIES,
   globalKey: "mcp:events:range",
 });
-// The key never leaves memory, so the search text cannot be read back from a cache key.
-const rangeCacheKey = randomBytes(32);
+// The key never leaves memory, so the search text cannot be read back from a
+// cache key. Next bundles each route separately, so the key lives on
+// globalThis to keep one shared secret per process.
+const RANGE_CACHE_KEY_SYMBOL = Symbol.for("esdeveniments.mcp.events.rangeKey");
+function getRangeCacheKey(): Buffer {
+  const store = globalThis as typeof globalThis & {
+    [RANGE_CACHE_KEY_SYMBOL]?: Buffer;
+  };
+  return (store[RANGE_CACHE_KEY_SYMBOL] ??= randomBytes(32));
+}
 
 function toImage(
   imageUrl: string | null,
@@ -44,7 +52,8 @@ function toImage(
 ): string | null {
   if (!imageUrl) return null;
   const url = buildOptimizedImageUrl(imageUrl, cacheKey, { width, format: "webp" });
-  return url.startsWith("/api/image-proxy") ? `${siteUrl}${url}` : url;
+  if (!url || !url.startsWith("/") || url.startsWith("//")) return null;
+  return `${siteUrl}${url}`;
 }
 
 function toSummary(event: EventSummaryResponseDTO, imageWidth: number): McpEventSummary {
@@ -87,9 +96,11 @@ export function toMcpEventDetail(event: EventDetailResponseDTO): McpEventDetail 
 }
 
 function byStart(a: EventSummaryResponseDTO, b: EventSummaryResponseDTO): number {
+  const startA = resolveEventWindow(a)?.startTime ?? "99:99";
+  const startB = resolveEventWindow(b)?.startTime ?? "99:99";
   return (
     a.startDate.localeCompare(b.startDate) ||
-    (a.startTime ?? "99:99").localeCompare(b.startTime ?? "99:99") ||
+    startA.localeCompare(startB) ||
     a.title.localeCompare(b.title, "ca")
   );
 }
@@ -106,7 +117,8 @@ async function readRange(query: FetchEventsParams): Promise<AllEventPages> {
       events: capped ? sorted.slice(0, MCP_EVENTS_MAX_EVENTS) : sorted,
       complete: complete && !capped,
     };
-  } catch {
+  } catch (error) {
+    console.error("[mcp] searchEvents range read failed:", error);
     throw new McpToolError(UNAVAILABLE);
   }
 }
@@ -118,7 +130,7 @@ export async function searchEvents(args: McpSearchArgs): Promise<McpSearchResult
 
   if (from && to) {
     const query = { ...filters, from, to };
-    const key = createHmac("sha256", rangeCacheKey).update(JSON.stringify(query)).digest("hex");
+    const key = createHmac("sha256", getRangeCacheKey()).update(JSON.stringify(query)).digest("hex");
     const read = await rangeCache.cache(key, () => readRange(query));
     const total = read.events.length;
     return {

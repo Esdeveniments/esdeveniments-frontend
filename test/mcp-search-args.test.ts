@@ -1,8 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseSearchArgs } from "@lib/mcp/search-args";
+import { MCP_TOOLS } from "@config/mcp-tools";
+import {
+  NEWS_ARG_KEYS,
+  SEARCH_ARG_KEYS,
+  parseGetEventArgs,
+  parseNewsArgs,
+  parseNoArgs,
+  parseSearchArgs,
+} from "@lib/mcp/search-args";
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("argument key lists", () => {
+  it("keeps the parser keys in sync with the tool input schemas", () => {
+    const schema = (name: string) =>
+      MCP_TOOLS.find((tool) => tool.name === name)!.inputSchema.properties;
+
+    expect([...SEARCH_ARG_KEYS].sort()).toEqual(
+      Object.keys(schema("listEvents")).sort(),
+    );
+    expect([...NEWS_ARG_KEYS].sort()).toEqual(
+      Object.keys(schema("listNews")).sort(),
+    );
+  });
 });
 
 describe("parseSearchArgs", () => {
@@ -180,6 +202,109 @@ describe("parseSearchArgs", () => {
     expect(parseSearchArgs({ from: "", to: "", byDate: "" })).toEqual({
       ok: true,
       value: { page: 0, size: 8 },
+    });
+  });
+});
+
+describe("parseNewsArgs", () => {
+  it("defaults page and size", () => {
+    expect(parseNewsArgs({})).toEqual({
+      ok: true,
+      value: { place: undefined, page: 0, size: 15 },
+    });
+  });
+
+  it("treats null and empty values as not given", () => {
+    expect(parseNewsArgs({ place: "", page: null, size: null })).toEqual(
+      parseNewsArgs({}),
+    );
+  });
+
+  it("rejects an unknown parameter", () => {
+    expect(parseNewsArgs({ bogus: 1 })).toEqual({
+      ok: false,
+      message: "Unknown parameter: bogus. Valid parameters: place, page, size.",
+    });
+  });
+
+  it("trims place and drops a whitespace-only value", () => {
+    expect(parseNewsArgs({ place: "   " })).toEqual({
+      ok: true,
+      value: { place: undefined, page: 0, size: 15 },
+    });
+    expect(parseNewsArgs({ place: "  cardedeu " })).toEqual({
+      ok: true,
+      value: { place: "cardedeu", page: 0, size: 15 },
+    });
+  });
+
+  it("rejects an oversized place", () => {
+    expect(parseNewsArgs({ place: "x".repeat(101) })).toEqual({
+      ok: false,
+      message: "place must be 100 characters or fewer.",
+    });
+  });
+
+  it("rejects a negative page and an oversized size", () => {
+    expect(parseNewsArgs({ page: -1 })).toEqual({
+      ok: false,
+      message: "page must be 0 or more.",
+    });
+    expect(parseNewsArgs({ size: 999 })).toEqual({
+      ok: false,
+      message: "size must be between 1 and 50.",
+    });
+  });
+});
+
+describe("parseGetEventArgs", () => {
+  it("returns a trimmed slug", () => {
+    expect(parseGetEventArgs({ slug: "  gota " })).toEqual({
+      ok: true,
+      value: "gota",
+    });
+  });
+
+  it("requires slug", () => {
+    expect(parseGetEventArgs({})).toEqual({
+      ok: false,
+      message: "Error: slug parameter is required",
+    });
+    expect(parseGetEventArgs({ slug: "   " })).toEqual({
+      ok: false,
+      message: "Error: slug parameter is required",
+    });
+    expect(parseGetEventArgs({ slug: null })).toEqual({
+      ok: false,
+      message: "Error: slug parameter is required",
+    });
+  });
+
+  it("rejects a non-string slug and unknown parameters", () => {
+    expect(parseGetEventArgs({ slug: 123 })).toEqual({
+      ok: false,
+      message: "Error: slug must be a string",
+    });
+    expect(parseGetEventArgs({ slug: "gota", extra: 1 })).toEqual({
+      ok: false,
+      message: "Unknown parameter: extra. Valid parameters: slug.",
+    });
+  });
+});
+
+describe("parseNoArgs", () => {
+  it("accepts an empty or null-only call", () => {
+    expect(parseNoArgs({})).toEqual({ ok: true, value: undefined });
+    expect(parseNoArgs({ anything: null })).toEqual({
+      ok: true,
+      value: undefined,
+    });
+  });
+
+  it("rejects any parameter", () => {
+    expect(parseNoArgs({ extra: 1 })).toEqual({
+      ok: false,
+      message: "Unknown parameter: extra. This tool takes no parameters.",
     });
   });
 });

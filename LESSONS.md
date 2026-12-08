@@ -1386,7 +1386,7 @@ Route handlers under `app/[locale]` go through `proxy.ts`, and `applyPageHeaders
 
 ## A safe-empty reader is wrong for an agent tool
 
-`fetchNews` returns an empty page when the backend fails, so the `/mcp` `listNews` tool told agents there was no news during an outage. Read through `readNewsList` and answer a tool error when it returns `unavailable`, so an empty list only means a successful read with no matches.
+`fetchNews` returns an empty page when the backend fails, so the `/mcp` `listNews` tool told agents there was no news during an outage. Read through `readNewsList` and answer a tool error when it returns `unavailable`, so an empty list only means a successful read with no matches. `listCategories` and `listPlaces` do the same: when their cached `storeEmpty: false` reader comes back empty during an outage, they answer a tool error too.
 
 ## A cache key is data
 

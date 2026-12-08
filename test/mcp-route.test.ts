@@ -260,7 +260,7 @@ describe("MCP route", () => {
     expect(await response.text()).toBe("");
   });
 
-  it("answers a batch that holds only notifications with an empty list", async () => {
+  it("answers a batch that holds only notifications with no body", async () => {
     const response = await POST(
       buildMcpBodyRequest(
         [
@@ -271,8 +271,16 @@ describe("MCP route", () => {
       ),
     );
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([]);
+    expect(response.status).toBe(202);
+    expect(await response.text()).toBe("");
+  });
+
+  it("rejects an empty batch", async () => {
+    const response = await POST(buildMcpBodyRequest([], "203.0.113.61"));
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe(-32600);
   });
 
   it("leaves notifications out of a mixed batch", async () => {
@@ -306,6 +314,107 @@ describe("MCP route", () => {
     expect(response.status).toBe(400);
     expect(body.error.code).toBe(-32600);
   });
+
+  it("lets initialize negotiate down when the header carries a newer version", async () => {
+    for (const version of ["2025-11-25", "2026-07-28"]) {
+      const response = await POST(
+        new NextRequest("http://localhost:3000/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-real-ip": "203.0.113.56",
+            "mcp-protocol-version": version,
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: { protocolVersion: version },
+          }),
+        }),
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.result.protocolVersion).toBe("2025-06-18");
+      expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
+    }
+  });
+
+  it("rejects an unsupported MCP-Protocol-Version header on a non-initialize call", async () => {
+    const response = await POST(
+      new NextRequest("http://localhost:3000/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-real-ip": "203.0.113.56",
+          "mcp-protocol-version": "2025-11-25",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe(-32600);
+  });
+
+  it("answers JSON when the client accepts both JSON and SSE", async () => {
+    const response = await POST(
+      new NextRequest("http://localhost:3000/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "x-real-ip": "203.0.113.57",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+      }),
+    );
+
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.json()).toEqual({ jsonrpc: "2.0", id: 1, result: {} });
+  });
+
+  it("answers SSE when the client accepts only text/event-stream", async () => {
+    const response = await POST(
+      new NextRequest("http://localhost:3000/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "text/event-stream",
+          "x-real-ip": "203.0.113.57",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+      }),
+    );
+    const text = await response.text();
+
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    expect(text).toContain("event: message");
+    expect(text).toContain('"result":{}');
+  });
+
+  it.each([["bad"], [[1]]])(
+    "rejects non-object tools/call arguments %j",
+    async (toolArguments) => {
+      const response = await POST(
+        buildMcpBodyRequest(
+          {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "listEvents", arguments: toolArguments },
+          },
+          "203.0.113.58",
+        ),
+      );
+      const body = await response.json();
+
+      expect(body.error.code).toBe(-32602);
+      expect(body.error.message).toBe("Invalid params: arguments must be an object");
+    },
+  );
 
   it("assumes 2025-03-26 when the protocol header is absent", async () => {
     const response = await POST(buildMcpRequest("application/json", "203.0.113.57"));
@@ -393,14 +502,14 @@ describe("MCP route", () => {
   it("logs each new rate-limit bucket once, with a key that does not reveal the IP", async () => {
     vi.resetModules();
     const { POST: freshPost } = await import("../app/mcp/route");
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     await freshPost(buildMcpRequest("application/json", "198.51.100.1"));
     await freshPost(buildMcpRequest("application/json", "198.51.100.1"));
     await freshPost(buildMcpRequest("application/json", "198.51.100.2"));
 
-    expect(info).toHaveBeenCalledTimes(2);
-    const logged = info.mock.calls.map((call) => call[1]);
+    expect(warn).toHaveBeenCalledTimes(2);
+    const logged = warn.mock.calls.map((call) => call[1]);
     expect(logged[0]).toMatch(/^[0-9a-f]{12}$/);
     expect(logged[1]).toMatch(/^[0-9a-f]{12}$/);
     expect(logged[0]).not.toBe(logged[1]);
@@ -412,13 +521,13 @@ describe("MCP route", () => {
   it("stops logging new buckets after twenty", async () => {
     vi.resetModules();
     const { POST: freshPost } = await import("../app/mcp/route");
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     for (let index = 0; index < 25; index += 1) {
       await freshPost(buildMcpRequest("application/json", `198.51.100.${index + 1}`));
     }
 
-    expect(info).toHaveBeenCalledTimes(20);
+    expect(warn).toHaveBeenCalledTimes(20);
   });
 
   it.each(["../../internal/x?draft=true", "%2e%2e/%2e%2e/internal/y", "a/b", "a b"])(
@@ -508,7 +617,7 @@ describe("MCP route", () => {
       },
     });
 
-    await callTool("listNews", { place: null, page: null, size: null }, "203.0.113.65");
+    await callTool("listNews", { place: "", page: null, size: null }, "203.0.113.65");
 
     expect(readNewsList).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
   });
@@ -595,12 +704,27 @@ describe("MCP route", () => {
     ]);
   });
 
-  it("returns an empty places list when the cached read is empty", async () => {
+  it("returns a tool error when the cached places read comes back empty", async () => {
     vi.mocked(fetchPlaces).mockResolvedValue([]);
 
     const body = await callTool("listPlaces", {}, "203.0.113.64");
 
-    expect(body.result.structuredContent.places).toEqual([]);
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe(
+      "The places service is temporarily unavailable. Try again in a moment.",
+    );
+    expect(fetchWithHmac).not.toHaveBeenCalled();
+  });
+
+  it("returns a tool error when the cached categories read comes back empty", async () => {
+    vi.mocked(fetchCategories).mockResolvedValue([]);
+
+    const body = await callTool("listCategories", {}, "203.0.113.64");
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe(
+      "The categories service is temporarily unavailable. Try again in a moment.",
+    );
     expect(fetchWithHmac).not.toHaveBeenCalled();
   });
 
@@ -836,6 +960,44 @@ describe("MCP route", () => {
     }
   });
 
+  it("serializes a missing news imageUrl as null", async () => {
+    vi.mocked(readNewsList).mockResolvedValue({
+      kind: "fresh",
+      data: {
+        content: [
+          {
+            id: "n1",
+            slug: "festa-major",
+            title: "Festa major",
+            description: "El programa complet",
+            startDate: "2026-12-01",
+            endDate: "2026-12-02",
+            imageUrl: undefined as unknown as string,
+            readingTime: 3,
+            visits: 0,
+          },
+        ],
+        currentPage: 0,
+        pageSize: 15,
+        totalElements: 1,
+        totalPages: 1,
+        last: true,
+      },
+    });
+    const response = await POST(
+      buildMcpBodyRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "203.0.113.76"),
+    );
+    const listBody = await response.json();
+    const { outputSchema } = listBody.result.tools.find(
+      (tool: { name: string }) => tool.name === "listNews",
+    ) as { outputSchema: OutputSchema };
+
+    const body = await callTool("listNews", {}, "203.0.113.87");
+
+    expect(body.result.structuredContent.news[0].imageUrl).toBeNull();
+    expect(schemaErrors(body.result.structuredContent, outputSchema)).toEqual([]);
+  });
+
   it("names today's Madrid date in the instructions", async () => {
     vi.setSystemTime(new Date("2026-12-31T23:30:00Z"));
 
@@ -881,4 +1043,63 @@ describe("MCP route", () => {
       }),
     );
   });
+
+  it("rejects a non-string getEvent slug without calling the backend", async () => {
+    const body = await callTool("getEvent", { slug: 123 }, "203.0.113.82");
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe("Error: slug must be a string");
+    expect(fetchWithHmac).not.toHaveBeenCalled();
+  });
+
+  it("rejects unknown getEvent arguments without calling the backend", async () => {
+    const body = await callTool("getEvent", { slug: "gota", extra: 1 }, "203.0.113.83");
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toContain("Unknown parameter: extra");
+    expect(fetchWithHmac).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ size: 999 }, "size must be between 1 and 50."],
+    [{ page: -1 }, "page must be 0 or more."],
+    [{ place: "x".repeat(101) }, "place must be 100 characters or fewer."],
+    [{ bogus: 1 }, "Unknown parameter: bogus. Valid parameters: place, page, size."],
+  ])("rejects invalid listNews arguments %j", async (args, message) => {
+    const body = await callTool("listNews", args as Record<string, unknown>, "203.0.113.84");
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe(message);
+    expect(readNewsList).not.toHaveBeenCalled();
+  });
+
+  it("trims a whitespace-only listNews place to not given", async () => {
+    vi.mocked(readNewsList).mockResolvedValue({
+      kind: "fresh",
+      data: {
+        content: [],
+        currentPage: 0,
+        pageSize: 15,
+        totalElements: 0,
+        totalPages: 0,
+        last: true,
+      },
+    });
+
+    await callTool("listNews", { place: "   " }, "203.0.113.85");
+
+    expect(readNewsList).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
+  });
+
+  it.each(["listCategories", "listPlaces"])(
+    "rejects unknown arguments on %s",
+    async (name) => {
+      const body = await callTool(name, { extra: 1 }, "203.0.113.86");
+
+      expect(body.result.isError).toBe(true);
+      expect(body.result.content[0].text).toBe(
+        "Unknown parameter: extra. This tool takes no parameters.",
+      );
+    },
+  );
 });

@@ -127,9 +127,10 @@ export const MCP_TOOLS = [
       type: "object" as const,
       properties: {
         place: { type: "string", description: "Filter by place slug" },
-        page: { type: "integer", description: "Page number (0-indexed)" },
-        size: { type: "integer", description: "Results per page (default 15)" },
+        page: { type: "integer", minimum: 0, default: 0, description: "Page number (0-indexed)" },
+        size: { type: "integer", minimum: 1, maximum: 50, default: 15, description: "Results per page" },
       },
+      additionalProperties: false,
     },
     outputSchema: {
       type: "object" as const,
@@ -145,6 +146,7 @@ export const MCP_TOOLS = [
               description: { type: "string" },
               imageUrl: { type: ["string", "null"] },
             },
+            required: ["title", "slug", "imageUrl"],
           },
         },
         pagination: {
@@ -155,8 +157,10 @@ export const MCP_TOOLS = [
             totalElements: { type: "integer" },
             last: { type: "boolean" },
           },
+          required: ["currentPage", "totalPages", "totalElements", "last"],
         },
       },
+      required: ["news", "pagination"],
     },
     annotations: { title: "List News", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
   },
@@ -164,7 +168,7 @@ export const MCP_TOOLS = [
     name: "listCategories",
     title: "List categories",
     description: "List all event categories available on Esdeveniments.cat (concerts, theatre, exhibitions, festivals, etc.)",
-    inputSchema: { type: "object" as const, properties: {} },
+    inputSchema: { type: "object" as const, properties: {}, additionalProperties: false },
     outputSchema: {
       type: "object" as const,
       properties: {
@@ -177,9 +181,11 @@ export const MCP_TOOLS = [
               name: { type: "string" },
               slug: { type: "string" },
             },
+            required: ["id", "name", "slug"],
           },
         },
       },
+      required: ["categories"],
     },
     annotations: { title: "List Categories", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
@@ -187,7 +193,7 @@ export const MCP_TOOLS = [
     name: "listPlaces",
     title: "List places",
     description: "List all towns, cities, and regions (comarques) in Catalonia where events are available.",
-    inputSchema: { type: "object" as const, properties: {} },
+    inputSchema: { type: "object" as const, properties: {}, additionalProperties: false },
     outputSchema: {
       type: "object" as const,
       properties: {
@@ -200,9 +206,11 @@ export const MCP_TOOLS = [
               slug: { type: "string" },
               type: { type: "string", enum: ["PROVINCE", "REGION", "CITY"] },
             },
+            required: ["name", "slug", "type"],
           },
         },
       },
+      required: ["places"],
     },
     annotations: { title: "List Places", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
