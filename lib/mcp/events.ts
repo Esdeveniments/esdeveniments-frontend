@@ -63,9 +63,9 @@ function toSummary(event: EventSummaryResponseDTO, imageWidth: number): McpEvent
     slug: event.slug,
     title: event.title,
     url: `${siteUrl}/e/${event.slug}`,
-    startDate: event.startDate,
+    startDate: eventWindow ? eventWindow.startDay : event.startDate,
     startTime: eventWindow ? eventWindow.startTime : event.startTime,
-    endDate: event.endDate,
+    endDate: eventWindow ? eventWindow.endDay : event.endDate,
     endTime: eventWindow ? eventWindow.endTime : event.endTime,
     place: event.location,
     city: event.city?.name ?? null,
@@ -96,11 +96,11 @@ export function toMcpEventDetail(event: EventDetailResponseDTO): McpEventDetail 
 }
 
 function byStart(a: EventSummaryResponseDTO, b: EventSummaryResponseDTO): number {
-  const startA = resolveEventWindow(a)?.startTime ?? "99:99";
-  const startB = resolveEventWindow(b)?.startTime ?? "99:99";
+  const windowA = resolveEventWindow(a);
+  const windowB = resolveEventWindow(b);
   return (
-    a.startDate.localeCompare(b.startDate) ||
-    startA.localeCompare(startB) ||
+    (windowA?.startDay ?? a.startDate).localeCompare(windowB?.startDay ?? b.startDate) ||
+    (windowA?.startTime ?? "99:99").localeCompare(windowB?.startTime ?? "99:99") ||
     a.title.localeCompare(b.title, "ca")
   );
 }
@@ -110,6 +110,7 @@ async function readRange(query: FetchEventsParams): Promise<AllEventPages> {
     const { events, complete } = await fetchAllEventPagesExternal(query, {
       maxRequests: MCP_EVENTS_MAX_REQUESTS,
       timeout: MCP_EVENTS_TIMEOUT_MS,
+      signal: AbortSignal.timeout(MCP_EVENTS_TIMEOUT_MS),
     });
     const sorted = events.sort(byStart);
     const capped = sorted.length > MCP_EVENTS_MAX_EVENTS;

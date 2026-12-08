@@ -326,6 +326,52 @@ describe("searchEvents", () => {
 
     expect(result.events.map((event) => event.slug)).toEqual(["e2", "e1", "e3"]);
   });
+
+  it("rolls an overnight event's end onto the next day", async () => {
+    respondWith(
+      [summary({ startDate: "2026-12-11", startTime: "22:00", endDate: "2026-12-11", endTime: "02:00" })],
+      1,
+    );
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].endDate).toBe("2026-12-12");
+    expect(result.events[0].endTime).toBe("02:00");
+  });
+
+  it("rolls an overnight event with no endDate onto the next day", async () => {
+    respondWith(
+      [summary({ startDate: "2026-12-11", startTime: "22:00", endDate: null, endTime: "02:00" })],
+      1,
+    );
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].endDate).toBe("2026-12-12");
+    expect(result.events[0].endTime).toBe("02:00");
+  });
+
+  it("drops an endDate before the startDate", async () => {
+    respondWith(
+      [summary({ startDate: "2026-12-11", startTime: "10:00", endDate: "2026-12-10" })],
+      1,
+    );
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].endDate).toBeNull();
+  });
+
+  it("passes an abort signal to a dated search", async () => {
+    respondWith([summary()], 1);
+
+    await searchEvents(args({ place: "vic", from: "2026-12-11", to: "2026-12-12" }));
+
+    expect(fetchWithHmac).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
 });
 
 describe("getEventForMcp", () => {

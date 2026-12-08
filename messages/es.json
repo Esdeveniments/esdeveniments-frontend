@@ -213,7 +213,7 @@
       "thirdPartyStripe": "Stripe: pagos y facturas. Los datos de la tarjeta los trata Stripe; nosotros no los vemos.",
       "thirdPartyNote": "Cada servicio de terceros opera bajo sus propias políticas de privacidad.",
       "aiTitle": "5. Asistentes de IA (Claude, ChatGPT)",
-      "aiBody": "El conector MCP es de solo lectura y no pide ninguna cuenta. No guardamos conversaciones ni el texto de las búsquedas. Guardamos la IP del cliente en la memoria del servidor para limitar las peticiones y la eliminamos al cabo de un minuto o dos, o cuando se reinicia el servidor.",
+      "aiBody": "El conector MCP es de solo lectura y no pide ninguna cuenta. No guardamos conversaciones ni el texto de las búsquedas. Guardamos la IP del cliente en la memoria del servidor para limitar las peticiones y borramos las entradas caducadas en peticiones posteriores al cabo de un minuto o dos, o cuando se reinicia el servidor.",
       "cookiesTitle": "6. Cookies",
       "cookiesBody": "Utilizamos cookies técnicas esenciales para el funcionamiento del Sitio y cookies de análisis. Puedes configurar tu navegador para rechazar las cookies, aunque algunas funcionalidades pueden verse afectadas.",
       "retentionTitle": "7. Conservación de los datos",

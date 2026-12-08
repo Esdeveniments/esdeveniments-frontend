@@ -178,11 +178,12 @@ export interface NextEditionQuery {
   citySlug: string;
 }
 
-/** fetchAllEventPagesExternal: page size, request cap and per-request timeout. */
+/** fetchAllEventPagesExternal: page size, request cap, per-request timeout and an optional overall abort signal. */
 export interface AllEventPagesOptions {
   maxRequests: number;
   pageSize?: number;
   timeout?: number;
+  signal?: AbortSignal;
 }
 
 /** Every event of a query; `complete` is false when events may be missing. */
