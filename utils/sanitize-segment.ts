@@ -43,3 +43,17 @@ export function sanitize(input: string): string {
 export function sanitizeLegacyApostrophe(input: string): string {
   return sanitizeWithApostropheReplacement(input, "");
 }
+
+/**
+ * Normalizes a string for search/filtering by removing accents and converting to lowercase.
+ * Useful for case-insensitive and accent-insensitive text matching.
+ * Example: "Premià" -> "premia", "Barcelona" -> "barcelona"
+ */
+export function normalizeForSearch(input: string): string {
+  if (!input) return "";
+  return input
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}

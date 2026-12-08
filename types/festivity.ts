@@ -71,3 +71,22 @@ export interface FestivityPageData {
   towns: number;
   indexable: boolean;
 }
+
+export interface DirectoryRegionOption {
+  slug: string;
+  name: string;
+  count: number;
+}
+
+export type DirectoryWhenFilter = "all" | "weekend";
+
+export interface DirectoryFilterCounts {
+  upcoming: number;
+  pending: number;
+  past: number;
+}
+
+export interface RegionTaggedItem {
+  regionSlug?: string | null;
+  regionName?: string | null;
+}
