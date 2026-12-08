@@ -7,7 +7,7 @@ import { fetchCategories } from "@lib/api/categories";
 import { fetchPlaces } from "@lib/api/places";
 import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
 import { createRateLimiter } from "@utils/rate-limit";
-import { MCP_PROTOCOL_VERSION, MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE } from "@utils/constants";
+import { MCP_PROTOCOL_VERSION, MCP_RATE_LIMIT_PER_MINUTE, MCP_RATE_LIMIT_TOTAL_PER_MINUTE, NO_STORE_CACHE_CONTROL } from "@utils/constants";
 import { isValidEventSlug } from "@utils/event-helpers";
 import { isSafePublicFetchUrl } from "@utils/public-fetch-safety";
 import { madridTodayYmd } from "@lib/dates";
@@ -31,7 +31,7 @@ import { MCP_TOOLS as TOOLS } from "@config/mcp-tools";
  * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http
  */
 
-const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18", "2025-11-25"] as const;
+const SUPPORTED_PROTOCOL_VERSIONS = ["2025-03-26", "2025-06-18", MCP_PROTOCOL_VERSION] as const;
 // What the Streamable HTTP spec says to assume when a request carries no version header.
 const ASSUMED_PROTOCOL_VERSION = "2025-03-26";
 
@@ -468,12 +468,14 @@ export async function GET(request: NextRequest) {
   const accept = (request.headers.get("accept") ?? "").toLowerCase();
   // MCP Streamable HTTP clients probe GET with Accept: text/event-stream for
   // server-initiated events; stateless servers without one must answer 405.
-  if (accept.includes("text/event-stream") && !accept.includes("application/json")) {
+  if (accept.includes("text/event-stream")) {
     return new Response(null, {
       status: 405,
       headers: {
         Allow: "POST, OPTIONS",
         "Access-Control-Allow-Origin": "*",
+        "Cache-Control": NO_STORE_CACHE_CONTROL,
+        Vary: "Accept",
       },
     });
   }
@@ -493,7 +495,10 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         ...mcpHeaders(),
-        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+        // GET varies by Accept and Cloudflare ignores Vary: Accept, so no-store
+        // keeps a shared cache from serving 200 JSON to a SSE probe.
+        "Cache-Control": NO_STORE_CACHE_CONTROL,
+        Vary: "Accept",
       },
     },
   );

@@ -1118,18 +1118,21 @@ describe("MCP route", () => {
 });
 
 describe("GET /mcp", () => {
-  it("answers 405 to an SSE probe", async () => {
-    const request = new NextRequest("http://localhost:3000/mcp", {
-      headers: { accept: "text/event-stream" },
-    });
+  it.each(["text/event-stream", "application/json, text/event-stream"])(
+    "answers 405 to an SSE probe accepting %s",
+    async (accept) => {
+      const response = await GET(
+        new NextRequest("http://localhost:3000/mcp", { headers: { accept } }),
+      );
 
-    const response = await GET(request);
-
-    expect(response.status).toBe(405);
-    expect(response.headers.get("Allow")).toBe("POST, OPTIONS");
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    expect(await response.text()).toBe("");
-  });
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("POST, OPTIONS");
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(response.headers.get("Vary")).toBe("Accept");
+      expect(await response.text()).toBe("");
+    },
+  );
 
   it("returns server metadata for JSON or default clients", async () => {
     for (const accept of ["application/json", "*/*"]) {
@@ -1139,6 +1142,8 @@ describe("GET /mcp", () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(response.headers.get("Vary")).toBe("Accept");
       expect(body.result.protocolVersion).toBe("2025-11-25");
       expect(body.result.serverInfo.description).toBe(
         "Cultural events discovery for Catalonia (Spain)",
