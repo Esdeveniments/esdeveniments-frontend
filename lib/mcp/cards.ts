@@ -112,14 +112,34 @@ const LABELS = {
 let lang = "ca";
 let labels = LABELS.ca;
 let lastResult = null;
+let hostLang = "ca";
+let forcedLang = null;
 
-function setLocale(locale) {
-  const next = String(locale || "").slice(0, 2);
-  if (!LABELS[next] || next === lang) return;
+function applyLang(next) {
+  if (!LABELS[next]) return;
   lang = next;
   labels = LABELS[next];
   document.documentElement.lang = next;
+}
+
+function setLocale(locale) {
+  const raw = String(locale || "").slice(0, 2).toLowerCase();
+  const next = LABELS[raw] ? raw : "ca";
+  hostLang = next;
+  if (forcedLang || next === lang) return;
+  applyLang(next);
   if (lastResult) render(lastResult);
+}
+
+// An explicit locale in structuredContent beats hostContext.locale; a null
+// locale falls back to the host language.
+function syncLocale(data) {
+  const requested =
+    data && typeof data.locale === "string" && LABELS[data.locale]
+      ? data.locale
+      : null;
+  forcedLang = requested;
+  applyLang(forcedLang || hostLang);
 }
 
 function el(tag, className) {
@@ -158,7 +178,14 @@ function formatWhen(event) {
 }
 
 function placeText(event) {
-  return event.city ? event.place + ", " + event.city : event.place;
+  const place = String(event.place || "").trim();
+  const city = String(event.city || "").trim();
+  if (!place) return city;
+  if (!city) return place;
+  const p = place.toLowerCase();
+  const c = city.toLowerCase();
+  if (p === c || p.endsWith(", " + c) || p.endsWith("(" + c + ")")) return place;
+  return place + ", " + city;
 }
 
 function link(url, label) {
@@ -222,9 +249,12 @@ function render(result) {
   lastResult = result;
   const data = result && result.structuredContent;
   if (!data) {
+    forcedLang = null;
+    applyLang(hostLang);
     root.replaceChildren(text("p", "empty", messageOf(result)));
     return;
   }
+  syncLocale(data);
   root.replaceChildren();
   const events = data.events || [];
   if (events.length === 0) {
@@ -287,9 +317,12 @@ function render(result) {
   lastResult = result;
   const event = result && result.structuredContent;
   if (!event) {
+    forcedLang = null;
+    applyLang(hostLang);
     root.replaceChildren(text("p", "empty", messageOf(result)));
     return;
   }
+  syncLocale(event);
   const card = el("article", "card detail");
   if (event.image) {
     const image = el("img", "image");

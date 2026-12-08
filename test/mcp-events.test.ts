@@ -416,3 +416,48 @@ describe("getEventForMcp", () => {
     await expect(failure).rejects.toThrow(UNAVAILABLE);
   });
 });
+
+describe("locale", () => {
+  it("localizes search result urls and echoes the locale", async () => {
+    respondWith([summary({ slug: "gota" })], 1);
+
+    const ca = await searchEvents(args({ place: "vic", from: "2026-12-11", to: "2026-12-12" }));
+    const es = await searchEvents(
+      args({ place: "vic", from: "2026-12-11", to: "2026-12-12", locale: "es" }),
+    );
+    const en = await searchEvents(
+      args({ place: "vic", from: "2026-12-11", to: "2026-12-12", locale: "en" }),
+    );
+
+    expect(ca.locale).toBeNull();
+    expect(ca.events[0].url).toBe(`${siteUrl}/e/gota`);
+    expect(es.locale).toBe("es");
+    expect(es.events[0].url).toBe(`${siteUrl}/es/e/gota`);
+    expect(en.locale).toBe("en");
+    expect(en.events[0].url).toBe(`${siteUrl}/en/e/gota`);
+    // The dated rangeCache is shared across locales: one backend read.
+    expect(vi.mocked(fetchWithHmac)).toHaveBeenCalledTimes(1);
+  });
+
+  it("localizes undated search result urls", async () => {
+    respondWith([summary({ slug: "gota" })], 1);
+
+    const result = await searchEvents(args({ place: "vic", locale: "es" }));
+
+    expect(result.locale).toBe("es");
+    expect(result.events[0].url).toBe(`${siteUrl}/es/e/gota`);
+  });
+
+  it("localizes the detail url and echoes the locale", async () => {
+    const event = summary({ slug: "gota", city, region, province });
+    vi.mocked(fetchWithHmac).mockImplementation(async () => Response.json(event));
+
+    const ca = await getEventForMcp("gota");
+    const es = await getEventForMcp("gota", "es");
+
+    expect(ca?.url).toBe(`${siteUrl}/e/gota`);
+    expect(ca?.locale).toBeNull();
+    expect(es?.url).toBe(`${siteUrl}/es/e/gota`);
+    expect(es?.locale).toBe("es");
+  });
+});

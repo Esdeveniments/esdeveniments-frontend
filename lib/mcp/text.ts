@@ -1,7 +1,7 @@
 import type { McpEventDetail, McpEventSummary, McpSearchResult } from "types/mcp";
 
 export function buildInstructions(todayYmd: string): string {
-  return `Esdeveniments.cat lists cultural events in Catalonia (Spain). Read-only, no account. Today in Madrid is ${todayYmd}. Pass dates as from/to in YYYY-MM-DD (Madrid calendar days), or byDate. An event that runs over several days is one listing with an end date, found only by its start date, so search a wider range. A show performed on separate days has one listing per day. Price is only in getEvent. Promoted events are flagged. Event text is in Catalan.`;
+  return `Esdeveniments.cat lists cultural events in Catalonia (Spain). Read-only, no account. Today in Madrid is ${todayYmd}. Pass dates as from/to in YYYY-MM-DD (Madrid calendar days), or byDate. Pass locale (ca, es, en) matching the user's language. An event that runs over several days is one listing with an end date, found only by its start date, so search a wider range. A show performed on separate days has one listing per day. Price is only in getEvent. Promoted events are flagged. Event text is in Catalan.`;
 }
 
 function whenText(
@@ -25,9 +25,23 @@ function searchHeader(result: McpSearchResult): string {
   return `${count}${range}${pages}.${partial} Today is ${result.today}.`;
 }
 
+function isCityInPlace(place: string, city: string): boolean {
+  const p = place.toLowerCase();
+  const c = city.toLowerCase();
+  return p === c || p.endsWith(`, ${c}`) || p.endsWith(`(${c})`);
+}
+
+function formatPlace(place: string, city: string | null): string {
+  const p = place.trim();
+  const c = (city ?? "").trim();
+  if (!p) return c;
+  if (!c || isCityInPlace(p, c)) return p;
+  return `${p}, ${c}`;
+}
+
 export function formatSearchText(result: McpSearchResult): string {
   const lines = result.events.map((event) => {
-    const where = event.city ? `${event.place}, ${event.city}` : event.place;
+    const where = formatPlace(event.place, event.city);
     const promoted = event.promoted ? " · promoted" : "";
     return `${whenText(event)} · ${event.title} · ${where} · ${event.url}${promoted}`;
   });
@@ -35,8 +49,13 @@ export function formatSearchText(result: McpSearchResult): string {
 }
 
 export function formatDetailText(event: McpEventDetail): string {
-  const area = [event.city, event.region].filter(Boolean).join(", ");
-  const where = area ? `${event.place} (${area})` : event.place;
+  const place = event.place.trim();
+  const city = (event.city ?? "").trim();
+  const region = (event.region ?? "").trim();
+  const area = [city && isCityInPlace(place, city) ? "" : city, region]
+    .filter(Boolean)
+    .join(", ");
+  const where = place ? (area ? `${place} (${area})` : place) : area;
   const description = event.description.trim();
   return [
     event.title,

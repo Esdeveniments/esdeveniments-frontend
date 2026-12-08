@@ -141,8 +141,8 @@ async function handleToolCall(
     case "getEvent": {
       const parsed = parseGetEventArgs(args);
       if (!parsed.ok) return toolError(parsed.message);
-      if (!isValidEventSlug(parsed.value)) return toolError("Error: invalid slug");
-      const event = await getEventForMcp(parsed.value);
+      if (!isValidEventSlug(parsed.value.slug)) return toolError("Error: invalid slug");
+      const event = await getEventForMcp(parsed.value.slug, parsed.value.locale);
       if (!event) {
         return toolError("No event with this slug. Take slugs from a listEvents result.");
       }

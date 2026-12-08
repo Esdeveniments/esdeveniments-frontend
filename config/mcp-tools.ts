@@ -1,5 +1,6 @@
 import { MCP_CARD_DETAIL_URI, MCP_CARD_SEARCH_URI } from "@utils/constants";
 import { BY_DATE_VALUES } from "types/mcp";
+import { SUPPORTED_LOCALES } from "types/i18n";
 
 /**
  * Tools served by the MCP endpoint (app/mcp/route.ts) and listed on the
@@ -48,6 +49,11 @@ export const MCP_TOOLS = [
         radiusKm: { type: "number", description: "Search radius in km (1 to 200, default 25)" },
         page: { type: "integer", minimum: 0, default: 0, description: "Page number (0-indexed)" },
         size: { type: "integer", minimum: 1, maximum: 50, default: 8, description: "Results per page" },
+        locale: {
+          type: "string",
+          enum: SUPPORTED_LOCALES,
+          description: "Language for card labels and event links: 'ca' (Catalan), 'es' (Spanish), or 'en' (English). Match the user's language.",
+        },
       },
       additionalProperties: false,
     },
@@ -55,6 +61,7 @@ export const MCP_TOOLS = [
       type: "object" as const,
       properties: {
         today: { type: "string" },
+        locale: { type: ["string", "null"] },
         range: {
           type: ["object", "null"],
           properties: { from: { type: "string" }, to: { type: "string" } },
@@ -66,7 +73,7 @@ export const MCP_TOOLS = [
         hasMore: { type: "boolean" },
         events: { type: "array", items: { type: "object", properties: EVENT_SUMMARY_SCHEMA } },
       },
-      required: ["today", "range", "total", "complete", "page", "size", "hasMore", "events"],
+      required: ["today", "locale", "range", "total", "complete", "page", "size", "hasMore", "events"],
     },
     annotations: { title: "List Events", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     _meta: { ui: { resourceUri: MCP_CARD_SEARCH_URI } },
@@ -80,6 +87,11 @@ export const MCP_TOOLS = [
       type: "object" as const,
       properties: {
         slug: { type: "string", description: "Event slug" },
+        locale: {
+          type: "string",
+          enum: SUPPORTED_LOCALES,
+          description: "Language for card labels and event links: 'ca' (Catalan), 'es' (Spanish), or 'en' (English). Match the user's language.",
+        },
       },
       required: ["slug"],
       additionalProperties: false,
@@ -94,6 +106,7 @@ export const MCP_TOOLS = [
           type: ["object", "null"],
           properties: { lat: { type: "number" }, lon: { type: "number" } },
         },
+        locale: { type: ["string", "null"] },
       },
       required: [
         "id",
@@ -114,6 +127,7 @@ export const MCP_TOOLS = [
         "description",
         "price",
         "coordinates",
+        "locale",
       ],
     },
     annotations: { title: "Get Event Details", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
