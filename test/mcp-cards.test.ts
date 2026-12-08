@@ -281,6 +281,7 @@ describe("MCP App cards", () => {
     handlers.hostcontextchanged?.({ locale: "es-ES" });
     const replacement = document.querySelector<HTMLButtonElement>(".more");
     replacement?.click();
+    replacement?.dispatchEvent(new MouseEvent("click"));
 
     expect(replacement?.disabled).toBe(true);
     expect(calls).toBe(1);

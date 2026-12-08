@@ -57,7 +57,7 @@ function toSummary(event: EventSummaryResponseDTO, imageWidth: number): McpEvent
     startDate: event.startDate,
     startTime: eventWindow ? eventWindow.startTime : event.startTime,
     endDate: event.endDate,
-    endTime: event.endTime,
+    endTime: eventWindow ? eventWindow.endTime : event.endTime,
     place: event.location,
     city: event.city?.name ?? null,
     region: event.region?.name ?? null,

@@ -242,6 +242,31 @@ describe("searchEvents", () => {
     expect(result.events[0].startTime).toBe("17:30");
   });
 
+  it("leaves the end time out when it equals the start time", async () => {
+    respondWith([summary({ startTime: "10:00", endDate: "2026-12-11", endTime: "10:00" })], 1);
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].endTime).toBeNull();
+  });
+
+  it("leaves the end time out for an all-day event", async () => {
+    respondWith([summary({ startTime: "00:00", endDate: "2026-12-11", endTime: "18:00" })], 1);
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].startTime).toBeNull();
+    expect(result.events[0].endTime).toBeNull();
+  });
+
+  it("keeps a real end time", async () => {
+    respondWith([summary({ startTime: "10:00", endDate: "2026-12-11", endTime: "22:00" })], 1);
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].endTime).toBe("22:00");
+  });
+
   it("throws a tool error when the backend fails", async () => {
     vi.mocked(fetchWithHmac).mockResolvedValue(new Response("boom", { status: 500 }));
 

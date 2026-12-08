@@ -19,7 +19,7 @@ vi.mock("@lib/api/cache", () => ({
 
 describe("searchEvents cache key", () => {
   it("keeps the search text out of the key", async () => {
-    vi.mocked(fetchWithHmac).mockResolvedValue(
+    vi.mocked(fetchWithHmac).mockImplementation(async () =>
       Response.json({
         content: [],
         currentPage: 0,
@@ -37,9 +37,25 @@ describe("searchEvents cache key", () => {
       from: "2026-12-11",
       to: "2026-12-12",
     });
+    await searchEvents({
+      page: 0,
+      size: 8,
+      term: "una-altra-cerca",
+      from: "2026-12-11",
+      to: "2026-12-12",
+    });
+    await searchEvents({
+      page: 0,
+      size: 8,
+      term: "cerca-secreta",
+      from: "2026-12-11",
+      to: "2026-12-12",
+    });
 
-    expect(cacheKeys).toHaveLength(1);
+    expect(cacheKeys).toHaveLength(3);
     expect(cacheKeys[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(cacheKeys[1]).not.toBe(cacheKeys[0]);
+    expect(cacheKeys[2]).toBe(cacheKeys[0]);
     expect(String(cacheKeys[0])).not.toContain("cerca-secreta");
   });
 });
