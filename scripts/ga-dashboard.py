@@ -57,6 +57,11 @@ DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 ACTION_RATE_THRESHOLDS = (0.05, 0.02)   # action takers / all users
 VIEWER_RATE_THRESHOLDS = (0.10, 0.05)   # event page viewers / all users
 
+# Minimum sample before a rate becomes an action. Below it a quiet week
+# (6 starters, 0 publishes; 1 user retrying a search) reads as an outage.
+PUBLISH_ALERT_MIN_STARTS = 15   # users who sent publish_form_start
+CONTENT_GAP_MIN_USERS = 3       # distinct users who got 0 results for a term
+
 # Pareto table rows. Views are fetched only for these pages; the 80% math
 # runs over every page with an outbound click.
 PARETO_TOP_N = 15
@@ -416,7 +421,9 @@ def collect_data(days, sections, country=None):
             "limit": 15,
         }))
         # `search` never sends results_count; only search_results_loaded does
-        # (components/ui/hybridEventsList/HybridEventsListClient.tsx).
+        # (components/ui/hybridEventsList/HybridEventsListClient.tsx). It fires
+        # on every listing mount, so one user retrying in several places adds
+        # several events: demand is measured in users.
         search_results_filter = {"filter": {
             "fieldName": "eventName",
             "stringFilter": {"value": "search_results_loaded"},
@@ -425,7 +432,7 @@ def collect_data(days, sections, country=None):
             "dateRanges": rng,
             "dimensions": [{"name": "searchTerm"},
                            {"name": "customEvent:results_count"}],
-            "metrics": [{"name": "eventCount"}],
+            "metrics": [{"name": "eventCount"}, {"name": "totalUsers"}],
             "dimensionFilter": with_country_filter(search_results_filter, country),
             "orderBys": [{"metric": {"metricName": "eventCount"}, "desc": True}],
             "limit": 30,
@@ -951,17 +958,20 @@ def compute_behavior(d, days):
             continue
         results = safe_int(results_str)
         count = safe_int(mets[0])
+        users = safe_int(mets[1]) if len(mets) > 1 else 0
         search_demand.append({"term": term, "results": results,
-                              "searches": count})
+                              "searches": count, "users": users})
 
-    # Aggregate by term (may have multiple result counts)
+    # Aggregate by term (may have multiple result counts). Users take the
+    # largest row, a lower bound: one user can appear under several counts.
     term_demand = {}
     for s in search_demand:
         t = s["term"]
         if t not in term_demand:
-            term_demand[t] = {"term": t, "total_searches": 0,
+            term_demand[t] = {"term": t, "total_searches": 0, "users": 0,
                               "max_results": 0, "min_results": 999999}
         term_demand[t]["total_searches"] += s["searches"]
+        term_demand[t]["users"] = max(term_demand[t]["users"], s["users"])
         term_demand[t]["max_results"] = max(term_demand[t]["max_results"],
                                             s["results"])
         term_demand[t]["min_results"] = min(term_demand[t]["min_results"],
@@ -980,6 +990,7 @@ def compute_behavior(d, days):
         content_fit.append({
             "term": t,
             "searches": info["total_searches"],
+            "users": info["users"],
             "results": info["max_results"],
             "fit": fit,
         })
@@ -1092,14 +1103,16 @@ def generate_actions(d):
                         "Make it more prominent."))
 
     pub = b.get("publish", {})
-    if pub.get("starts", 0) >= 5 and pub.get("conversion", 1) < 0.3:
+    if (pub.get("starts", 0) >= PUBLISH_ALERT_MIN_STARTS
+            and pub.get("conversion", 1) < 0.3):
         actions.append(("P1", "Publish funnel broken",
                         f"Only {pub['conversion']:.0%} conversion. "
                         f"{pub['errors']} errors."))
 
     # Content-market fit gaps with high demand
     gaps = [c for c in b.get("content_fit", [])
-            if c["fit"].startswith("🔴") and c["searches"] >= 3]
+            if c["fit"].startswith("🔴")
+            and c.get("users", 0) >= CONTENT_GAP_MIN_USERS]
     if gaps:
         terms = ", ".join(g["term"] for g in gaps[:3])
         actions.append(("P2", f"{len(gaps)} high-demand content gaps",
@@ -1357,11 +1370,11 @@ def render_text(d, days, sections):
         fits = b.get("content_fit", [])
         if fits:
             print(f"\n  🎯 Content-Market Fit (search demand vs results)")
-            print(f"    {'Searches':>8}  {'Results':>8}  {'Fit':>6}  Term")
-            print(f"    {'─'*8}  {'─'*8}  {'─'*6}  {'─'*30}")
+            print(f"    {'Searches':>8}  {'Users':>5}  {'Results':>8}  {'Fit':>6}  Term")
+            print(f"    {'─'*8}  {'─'*5}  {'─'*8}  {'─'*6}  {'─'*30}")
             for f in fits[:10]:
-                print(f"    {f['searches']:>8}  {f['results']:>8}  "
-                      f"{f['fit']:>6}  {f['term']}")
+                print(f"    {f['searches']:>8}  {f.get('users', 0):>5}  "
+                      f"{f['results']:>8}  {f['fit']:>6}  {f['term']}")
 
         # ── Fogg Trigger Analysis ──
         triggers = b.get("triggers", {})
@@ -1608,10 +1621,10 @@ def render_markdown(d, days):
         if fits:
             L.append("### 🎯 Content-Market Fit")
             L.append("")
-            L.append("| Term | Searches | Results | Fit |")
-            L.append("|------|--------:|--------:|-----|")
+            L.append("| Term | Searches | Users | Results | Fit |")
+            L.append("|------|--------:|------:|--------:|-----|")
             for f in fits[:10]:
-                L.append(f"| {f['term']} | {f['searches']} | "
+                L.append(f"| {f['term']} | {f['searches']} | {f.get('users', 0)} | "
                          f"{f['results']} | {f['fit']} |")
             L.append("")
 
@@ -1719,7 +1732,10 @@ def render_markdown(d, days):
         if pub.get("starts", 0) > 0:
             L.append(f"Users who started: **{pub['starts']}** → "
                      f"published: **{pub['successes']}** "
-                     f"(conversion: **{pub['conversion']:.0%}**)")
+                     f"(conversion: **{pub['conversion']:.0%}**)"
+                     + (f" · ⚪ low-n (<{PUBLISH_ALERT_MIN_STARTS} starters, "
+                        "directional only)"
+                        if pub["starts"] < PUBLISH_ALERT_MIN_STARTS else ""))
             if pub["errors"] > 0:
                 L.append(f"⚠️ {pub['errors']} errors")
             L.append("")

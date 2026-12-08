@@ -7,6 +7,7 @@ import type { PublishDraft, UsePublishDraftOptions } from "types/publish-draft";
 const mocks = vi.hoisted(() => ({
   draftOptions: null as UsePublishDraftOptions | null,
   createEventAction: vi.fn(),
+  sendGoogleEvent: vi.fn(),
 }));
 
 vi.mock("@i18n/routing", () => ({
@@ -15,7 +16,7 @@ vi.mock("@i18n/routing", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@sentry/nextjs", () => ({ addBreadcrumb: vi.fn(), captureException: vi.fn() }));
-vi.mock("@utils/analytics", () => ({ sendGoogleEvent: vi.fn() }));
+vi.mock("@utils/analytics", () => ({ sendGoogleEvent: mocks.sendGoogleEvent }));
 vi.mock("../app/[locale]/publica/actions", () => ({ createEventAction: mocks.createEventAction }));
 vi.mock("@components/hooks/useAuth", () => ({
   useAuth: () => ({ user: { id: "u1", profileCompleted: true }, signIn: vi.fn(), isAuthenticated: true, isLoading: false }),
@@ -66,6 +67,7 @@ describe("publish form default dates (#534)", () => {
   afterEach(() => {
     vi.useRealTimers();
     mocks.createEventAction.mockReset();
+    mocks.sendGoogleEvent.mockReset();
   });
 
   it("uses the day the form opens, not the day the module loaded", async () => {
@@ -147,6 +149,10 @@ describe("publish form default dates (#534)", () => {
     expect(await screen.findByText(/ja s'ha acabat/)).toBeTruthy();
     expect(mocks.createEventAction).not.toHaveBeenCalled();
     expect(screen.getByTestId("start").textContent).toBe("2026-11-18T19:00");
+    // The GA publish funnel sees the blocked press (#902).
+    expect(mocks.sendGoogleEvent).toHaveBeenCalledWith("publish_submit_blocked",
+      expect.objectContaining({ source: "publica", reason: "date_ended" }));
+    expect(mocks.sendGoogleEvent).not.toHaveBeenCalledWith("publish_submit_attempt", expect.anything());
   });
 
   it("flags a form left open overnight on its next render without moving its dates", async () => {
