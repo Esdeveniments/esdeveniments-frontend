@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { siteUrl } from "@config/index";
 import { fetchCategories } from "@lib/api/categories";
 import { fetchWithHmac } from "@lib/api/fetch-wrapper";
 import { readNewsList } from "@lib/api/news";
@@ -838,6 +839,33 @@ describe("MCP route", () => {
     expect(body.result.content[0].text).toBe(
       "No event with this slug. Take slugs from a listEvents result.",
     );
+  });
+
+  it("localizes getEvent urls and echoes the locale", async () => {
+    vi.mocked(fetchWithHmac).mockResolvedValue(
+      Response.json({ ...eventSummary, slug: "gota", city, region, province }),
+    );
+
+    const body = await callTool(
+      "getEvent",
+      { slug: "gota", locale: "es" },
+      "203.0.113.76",
+    );
+
+    expect(body.result.structuredContent.url).toBe(`${siteUrl}/es/e/gota`);
+    expect(body.result.structuredContent.locale).toBe("es");
+  });
+
+  it("rejects an unsupported getEvent locale without calling the backend", async () => {
+    const body = await callTool(
+      "getEvent",
+      { slug: "gota", locale: "fr" },
+      "203.0.113.77",
+    );
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe("locale must be one of: ca, es, en.");
+    expect(fetchWithHmac).not.toHaveBeenCalled();
   });
 
   it("declares the new listEvents parameters", async () => {

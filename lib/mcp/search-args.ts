@@ -4,11 +4,13 @@ import { MS_PER_DAY } from "@utils/constants";
 import {
   BY_DATE_VALUES,
   type ByDateValue,
+  type McpGetEventArgs,
   type McpNewsArgs,
   type McpPageSize,
   type McpSearchArgs,
   type ParseResult,
 } from "types/mcp";
+import { SUPPORTED_LOCALES, type AppLocale } from "types/i18n";
 
 export const MAX_RANGE_DAYS = 31;
 export const DEFAULT_SIZE = 8;
@@ -19,9 +21,11 @@ export const DEFAULT_NEWS_SIZE = 15;
 // Keep in sync with listEvents' inputSchema.properties (test enforces it).
 export const SEARCH_ARG_KEYS: readonly string[] = [
   "place", "category", "term", "from", "to", "byDate", "free",
-  "lat", "lon", "radiusKm", "page", "size",
+  "lat", "lon", "radiusKm", "page", "size", "locale",
 ];
 export const NEWS_ARG_KEYS: readonly string[] = ["place", "page", "size"];
+// Keep in sync with getEvent's inputSchema.properties (test enforces it).
+export const GET_EVENT_ARG_KEYS: readonly string[] = ["slug", "locale"];
 
 const TEXT_KEYS = ["place", "category", "term"] as const;
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,6 +81,17 @@ function parseText(key: string, value: unknown): ParseResult<string | undefined>
     return fail(`${key} must be ${MAX_TEXT_LENGTH} characters or fewer.`);
   }
   return { ok: true, value: text || undefined };
+}
+
+function parseLocale(value: unknown): ParseResult<AppLocale | undefined> {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (
+    typeof value !== "string" ||
+    !SUPPORTED_LOCALES.includes(value as AppLocale)
+  ) {
+    return fail(`locale must be one of: ${SUPPORTED_LOCALES.join(", ")}.`);
+  }
+  return { ok: true, value: value as AppLocale };
 }
 
 // Date.parse rolls 2026-02-30 into March, so the day must survive a round trip.
@@ -167,6 +182,9 @@ export function parseSearchArgs(args: Record<string, unknown>): ParseResult<McpS
   const pageSize = parsePageSize(given, DEFAULT_SIZE);
   if (!pageSize.ok) return pageSize;
 
+  const locale = parseLocale(given.locale);
+  if (!locale.ok) return locale;
+
   return {
     ok: true,
     value: {
@@ -179,6 +197,7 @@ export function parseSearchArgs(args: Record<string, unknown>): ParseResult<McpS
       lat: coords?.lat,
       lon: coords?.lon,
       radiusKm: coords?.radiusKm,
+      locale: locale.value,
       ...pageSize.value,
     },
   };
@@ -198,16 +217,22 @@ export function parseNewsArgs(args: Record<string, unknown>): ParseResult<McpNew
   return { ok: true, value: { place: place.value, ...pageSize.value } };
 }
 
-export function parseGetEventArgs(args: Record<string, unknown>): ParseResult<string> {
+export function parseGetEventArgs(
+  args: Record<string, unknown>,
+): ParseResult<McpGetEventArgs> {
   const given = stripEmptyArgs(args);
-  const unknown = checkUnknownKey(given, ["slug"]);
+  const unknown = checkUnknownKey(given, GET_EVENT_ARG_KEYS);
   if (unknown) return fail(unknown);
 
   if (given.slug === undefined) return fail("Error: slug parameter is required");
   if (typeof given.slug !== "string") return fail("Error: slug must be a string");
   const slug = given.slug.trim();
   if (!slug) return fail("Error: slug parameter is required");
-  return { ok: true, value: slug };
+
+  const locale = parseLocale(given.locale);
+  if (!locale.ok) return locale;
+
+  return { ok: true, value: { slug, locale: locale.value } };
 }
 
 export function parseNoArgs(args: Record<string, unknown>): ParseResult<undefined> {

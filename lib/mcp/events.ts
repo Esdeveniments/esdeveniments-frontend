@@ -9,6 +9,8 @@ import {
 import { madridTodayYmd } from "@lib/dates";
 import { McpToolError } from "@lib/mcp/tool-result";
 import { buildOptimizedImageUrl } from "@utils/image-cache";
+import { toLocalizedUrl } from "@utils/i18n-seo";
+import { DEFAULT_LOCALE, type AppLocale } from "types/i18n";
 import { resolveEventWindow } from "@utils/event-window";
 import type {
   EventDetailResponseDTO,
@@ -56,13 +58,17 @@ function toImage(
   return `${siteUrl}${url}`;
 }
 
-function toSummary(event: EventSummaryResponseDTO, imageWidth: number): McpEventSummary {
+function toSummary(
+  event: EventSummaryResponseDTO,
+  imageWidth: number,
+  locale: AppLocale = DEFAULT_LOCALE,
+): McpEventSummary {
   const eventWindow = resolveEventWindow(event);
   return {
     id: event.id,
     slug: event.slug,
     title: event.title,
-    url: `${siteUrl}/e/${event.slug}`,
+    url: toLocalizedUrl(`/e/${event.slug}`, locale),
     startDate: eventWindow ? eventWindow.startDay : event.startDate,
     startTime: eventWindow ? eventWindow.startTime : event.startTime,
     endDate: eventWindow ? eventWindow.endDay : event.endDate,
@@ -77,13 +83,19 @@ function toSummary(event: EventSummaryResponseDTO, imageWidth: number): McpEvent
   };
 }
 
-export function toMcpEventSummary(event: EventSummaryResponseDTO): McpEventSummary {
-  return toSummary(event, 480);
+export function toMcpEventSummary(
+  event: EventSummaryResponseDTO,
+  locale: AppLocale = DEFAULT_LOCALE,
+): McpEventSummary {
+  return toSummary(event, 480, locale);
 }
 
-export function toMcpEventDetail(event: EventDetailResponseDTO): McpEventDetail {
+export function toMcpEventDetail(
+  event: EventDetailResponseDTO,
+  locale?: AppLocale,
+): McpEventDetail {
   return {
-    ...toSummary(event, 800),
+    ...toSummary(event, 800, locale ?? DEFAULT_LOCALE),
     description: event.description.slice(0, 2000),
     price: event.price ?? null,
     coordinates:
@@ -92,6 +104,7 @@ export function toMcpEventDetail(event: EventDetailResponseDTO): McpEventDetail 
       typeof event.longitude === "number"
         ? { lat: event.latitude, lon: event.longitude }
         : null,
+    locale: locale ?? null,
   };
 }
 
@@ -126,6 +139,7 @@ async function readRange(query: FetchEventsParams): Promise<AllEventPages> {
 
 export async function searchEvents(args: McpSearchArgs): Promise<McpSearchResult> {
   const { place, category, term, free, lat, lon, radiusKm, page, size, from, to } = args;
+  // locale stays out of the query so rangeCache shares fetches across locales.
   const filters = { place, category, term, free, lat, lon, radius: radiusKm };
   const today = madridTodayYmd();
 
@@ -136,6 +150,7 @@ export async function searchEvents(args: McpSearchArgs): Promise<McpSearchResult
     const total = read.events.length;
     return {
       today,
+      locale: args.locale ?? null,
       range: { from, to },
       total,
       complete: read.complete,
@@ -144,7 +159,7 @@ export async function searchEvents(args: McpSearchArgs): Promise<McpSearchResult
       hasMore: (page + 1) * size < total,
       events: read.events
         .slice(page * size, (page + 1) * size)
-        .map(toMcpEventSummary),
+        .map((event) => toMcpEventSummary(event, args.locale ?? DEFAULT_LOCALE)),
     };
   }
 
@@ -152,20 +167,26 @@ export async function searchEvents(args: McpSearchArgs): Promise<McpSearchResult
   if (!data) throw new McpToolError(UNAVAILABLE);
   return {
     today,
+    locale: args.locale ?? null,
     range: null,
     total: data.totalElements,
     complete: true,
     page,
     size,
     hasMore: !data.last,
-    events: data.content.map(toMcpEventSummary),
+    events: data.content.map((event) =>
+      toMcpEventSummary(event, args.locale ?? DEFAULT_LOCALE),
+    ),
   };
 }
 
-export async function getEventForMcp(slug: string): Promise<McpEventDetail | null> {
+export async function getEventForMcp(
+  slug: string,
+  locale?: AppLocale,
+): Promise<McpEventDetail | null> {
   try {
     const event = await fetchEventBySlug(slug);
-    return event ? toMcpEventDetail(event) : null;
+    return event ? toMcpEventDetail(event, locale) : null;
   } catch {
     throw new McpToolError(UNAVAILABLE);
   }

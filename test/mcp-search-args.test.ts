@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MCP_TOOLS } from "@config/mcp-tools";
 import {
+  GET_EVENT_ARG_KEYS,
   NEWS_ARG_KEYS,
   SEARCH_ARG_KEYS,
   parseGetEventArgs,
@@ -24,6 +25,9 @@ describe("argument key lists", () => {
     expect([...NEWS_ARG_KEYS].sort()).toEqual(
       Object.keys(schema("listNews")).sort(),
     );
+    expect([...GET_EVENT_ARG_KEYS].sort()).toEqual(
+      Object.keys(schema("getEvent")).sort(),
+    );
   });
 });
 
@@ -32,7 +36,7 @@ describe("parseSearchArgs", () => {
     expect(parseSearchArgs({ foo: 1 })).toEqual({
       ok: false,
       message:
-        "Unknown parameter: foo. Valid parameters: place, category, term, from, to, byDate, free, lat, lon, radiusKm, page, size.",
+        "Unknown parameter: foo. Valid parameters: place, category, term, from, to, byDate, free, lat, lon, radiusKm, page, size, locale.",
     });
   });
 
@@ -194,6 +198,7 @@ describe("parseSearchArgs", () => {
         radiusKm: null,
         page: null,
         size: null,
+        locale: null,
       }),
     ).toEqual({
       ok: true,
@@ -203,6 +208,19 @@ describe("parseSearchArgs", () => {
       ok: true,
       value: { page: 0, size: 8 },
     });
+  });
+
+  it("accepts a supported locale and rejects invalid ones", () => {
+    expect(parseSearchArgs({ locale: "en" })).toEqual({
+      ok: true,
+      value: { locale: "en", page: 0, size: 8 },
+    });
+    for (const locale of ["fr", 123]) {
+      expect(parseSearchArgs({ locale })).toEqual({
+        ok: false,
+        message: "locale must be one of: ca, es, en.",
+      });
+    }
   });
 });
 
@@ -261,7 +279,7 @@ describe("parseGetEventArgs", () => {
   it("returns a trimmed slug", () => {
     expect(parseGetEventArgs({ slug: "  gota " })).toEqual({
       ok: true,
-      value: "gota",
+      value: { slug: "gota", locale: undefined },
     });
   });
 
@@ -287,7 +305,26 @@ describe("parseGetEventArgs", () => {
     });
     expect(parseGetEventArgs({ slug: "gota", extra: 1 })).toEqual({
       ok: false,
-      message: "Unknown parameter: extra. Valid parameters: slug.",
+      message: "Unknown parameter: extra. Valid parameters: slug, locale.",
+    });
+  });
+
+  it("accepts a supported locale and rejects invalid ones", () => {
+    expect(parseGetEventArgs({ slug: "gota", locale: "es" })).toEqual({
+      ok: true,
+      value: { slug: "gota", locale: "es" },
+    });
+    expect(parseGetEventArgs({ slug: "gota", locale: "fr" })).toEqual({
+      ok: false,
+      message: "locale must be one of: ca, es, en.",
+    });
+    expect(parseGetEventArgs({ slug: "gota", locale: 123 })).toEqual({
+      ok: false,
+      message: "locale must be one of: ca, es, en.",
+    });
+    expect(parseGetEventArgs({ slug: "gota", locale: null })).toEqual({
+      ok: true,
+      value: { slug: "gota", locale: undefined },
     });
   });
 });

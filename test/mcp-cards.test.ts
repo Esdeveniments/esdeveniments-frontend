@@ -231,6 +231,71 @@ describe("MCP App cards", () => {
     expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
   });
 
+  it("lets structuredContent.locale override the host locale", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, { locale: "en-US" });
+    handlers.toolresult?.({
+      structuredContent: {
+        events: [cardEvent],
+        page: 0,
+        hasMore: false,
+        locale: "ca",
+      },
+    });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
+
+    handlers.hostcontextchanged?.({ locale: "en-US" });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Veure l'acte");
+  });
+
+  it("renders a forced Spanish result and falls back to the host on null locale", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, { locale: "en-US" });
+    handlers.toolresult?.({
+      structuredContent: {
+        events: [cardEvent],
+        page: 0,
+        hasMore: false,
+        locale: "es",
+      },
+    });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("Ver el evento");
+
+    handlers.toolresult?.({
+      structuredContent: {
+        events: [cardEvent],
+        page: 0,
+        hasMore: false,
+        locale: null,
+      },
+    });
+
+    expect(document.querySelector(".card a")?.textContent).toBe("See event");
+  });
+
+  it("does not repeat the city in the place line", () => {
+    const handlers = runCard(MCP_CARD_SEARCH_URI, {});
+    handlers.toolresult?.({
+      structuredContent: {
+        events: [
+          { ...cardEvent, id: "e1", place: "Cardedeu", city: "Cardedeu" },
+          { ...cardEvent, id: "e2", place: "", city: "Cardedeu" },
+          { ...cardEvent, id: "e3", place: "Sala, Cardedeu", city: "Cardedeu" },
+        ],
+        page: 0,
+        hasMore: false,
+      },
+    });
+
+    const metas = [...document.querySelectorAll(".card .meta")].map(
+      (node) => node.textContent,
+    );
+    expect(metas.filter((meta) => meta === "Cardedeu")).toHaveLength(2);
+    expect(metas).toContain("Sala, Cardedeu");
+    expect(metas).not.toContain("Cardedeu, Cardedeu");
+  });
+
   it("shows the last day of a multi-day event", () => {
     const handlers = runCard(MCP_CARD_SEARCH_URI, {});
     showResult(handlers);

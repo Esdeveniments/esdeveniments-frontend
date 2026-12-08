@@ -27,6 +27,7 @@ function summary(overrides: Partial<McpEventSummary> = {}): McpEventSummary {
 function searchResult(overrides: Partial<McpSearchResult> = {}): McpSearchResult {
   return {
     today: "2026-12-07",
+    locale: null,
     range: { from: "2026-12-12", to: "2026-12-13" },
     total: 2,
     complete: true,
@@ -44,6 +45,7 @@ function detail(overrides: Partial<McpEventDetail> = {}): McpEventDetail {
     description: "Una obra de teatre.",
     price: "10 €",
     coordinates: null,
+    locale: null,
     ...overrides,
   };
 }
@@ -123,6 +125,21 @@ describe("formatSearchText", () => {
 
     expect(text).toBe("No events match this search. Today is 2026-12-07.");
   });
+
+  it("does not repeat the city when the place already is it", () => {
+    const text = formatSearchText(
+      searchResult({
+        events: [
+          summary({ place: "Cardedeu", city: "Cardedeu" }),
+          summary({ place: "", city: "Cardedeu" }),
+          summary({ place: "Diferents espais", city: "" }),
+        ],
+      }),
+    );
+
+    expect(text).toContain("· Gota · Cardedeu ·");
+    expect(text).not.toContain("Cardedeu, Cardedeu");
+  });
 });
 
 describe("formatDetailText", () => {
@@ -189,5 +206,26 @@ describe("formatDetailText", () => {
     const text = formatDetailText(detail({ region: null }));
 
     expect(text).toContain("Where: Teatre Auditori Cardedeu (Cardedeu)");
+  });
+
+  it("does not repeat the city when the place already is it", () => {
+    expect(
+      formatDetailText(
+        detail({ place: "Cardedeu", city: "Cardedeu", region: "Vallès Oriental" }),
+      ),
+    ).toContain("Where: Cardedeu (Vallès Oriental)");
+    expect(
+      formatDetailText(detail({ place: "", city: "Cardedeu", region: null })),
+    ).toContain("Where: Cardedeu");
+    expect(
+      formatDetailText(
+        detail({ place: "Cardedeu", city: "Cardedeu", region: null }),
+      ),
+    ).toContain("Where: Cardedeu");
+    expect(
+      formatDetailText(
+        detail({ place: "Cardedeu", city: "Cardedeu", region: null }),
+      ),
+    ).not.toContain("Cardedeu, Cardedeu");
   });
 });

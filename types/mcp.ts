@@ -1,5 +1,7 @@
 /** JSON-RPC 2.0 types for the MCP Streamable HTTP endpoint */
 
+import type { AppLocale } from "./i18n";
+
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
   id?: string | number | null;
@@ -38,12 +40,18 @@ export interface McpSearchArgs extends McpPageSize {
   lat?: number;
   lon?: number;
   radiusKm?: number;
+  locale?: AppLocale;
 }
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
 export interface McpNewsArgs extends McpPageSize {
   place?: string;
+}
+
+export interface McpGetEventArgs {
+  slug: string;
+  locale?: AppLocale;
 }
 
 export interface McpEventSummary {
@@ -68,10 +76,12 @@ export interface McpEventDetail extends McpEventSummary {
   description: string;
   price: string | null;
   coordinates: { lat: number; lon: number } | null;
+  locale: AppLocale | null;
 }
 
 export interface McpSearchResult {
   today: string;
+  locale: AppLocale | null;
   range: { from: string; to: string } | null;
   total: number;
   complete: boolean;
