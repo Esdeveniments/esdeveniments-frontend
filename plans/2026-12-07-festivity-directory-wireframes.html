@@ -520,7 +520,7 @@
             <div class="abox vm"><p class="t">FestaMajorCalendar / FestaMajorPageData</p><p class="d">Town summaries by month for Catalunya, or one region's towns.</p></div>
           </div>
         </div>
-        <div class="conn">▼ 2 derived fields only: <b>isThisWeekend</b> (weekend() in lib/dates.ts) · <b>regionSlug/regionName</b> on card wrappers</div>
+        <div class="conn">▼ 2 derived fields only: <b>isThisWeekend</b> (weekendFor(today) in lib/dates.ts) · <b>regionSlug/regionName</b> on card wrappers</div>
         <div class="layer">
           <span class="lbl">Readers (the swap boundary)</span>
           <div class="row">
@@ -640,19 +640,13 @@ const FESTES_TOWNS = [
   { t: "El Pont de Vilomara i Rocafort", r: "Bages", rs: "bages", d: "1–3 maig", acts: 6, m: 5 },
   { t: "Cerdanyola del Vallès", r: "Vallès Occidental", rs: "valles-occidental", d: "3–4 maig", label: "Roser de Maig", acts: 2, m: 5 },
   { t: "Badalona", r: "Barcelonès", rs: "barcelones", d: "7–17 maig", label: "Festes de Maig", acts: 27, m: 5 },
-  { t: "Barcelona", r: "Barcelonès", rs: "barcelones", d: "8–17 maig", label: "Gòtic", acts: 9, m: 5 },
   { t: "Lleida", r: "Segrià", rs: "segria", d: "8–11 maig", acts: 2, m: 5 },
   { t: "Arenys de Mar", r: "Maresme", rs: "maresme", d: "4–12 jul.", label: "Sant Zenon", acts: 12, m: 7 },
-  { t: "El Pont de Vilomara", r: "Bages", rs: "bages", d: "15–18 jul.", acts: 4, m: 7 },
   { t: "Sant Julià de Vilatorta", r: "Osona", rs: "osona", d: "17–26 jul.", acts: 5, m: 7, prev: 2025 },
   { t: "Sant Esteve Sesrovires", r: "Baix Llobregat", rs: "baix-llobregat", d: "18–25 jul.", acts: 8, m: 7 },
   { t: "Alella", r: "Maresme", rs: "maresme", d: "20 jul. – 2 ago.", acts: 48, m: 7, prev: 2025 },
-  { t: "Begues", r: "Baix Llobregat", rs: "baix-llobregat", d: "24–26 jul.", acts: 5, m: 7 },
   { t: "Seva", r: "Osona", rs: "osona", d: "10–14 ago.", acts: 4, m: 8 },
-  { t: "Malgrat de Mar", r: "Maresme", rs: "maresme", d: "11–16 ago.", label: "Sant Roc", acts: 64, m: 8 },
   { t: "Tarragona", r: "Tarragonès", rs: "tarragones", d: "15–25 ago.", label: "Sant Bartomeu", acts: 10, m: 8, prev: 2025 },
-  { t: "Sant Vicenç de Montalt", r: "Maresme", rs: "maresme", d: "15–22 ago.", acts: 8, m: 8 },
-  { t: "Castellbisbal", r: "Vallès Occidental", rs: "valles-occidental", d: "19–23 ago.", label: "Aigua i Llum", acts: 6, m: 8 },
   { t: "Llinars del Vallès", r: "Vallès Oriental", rs: "valles-oriental", d: "28 ago. – 13 set.", acts: 100, m: 9 },
   { t: "Sant Hipòlit de Voltregà", r: "Osona", rs: "osona", d: "1–7 set.", acts: 7, m: 9 },
   { t: "Santa Perpètua de Mogoda", r: "Vallès Occidental", rs: "valles-occidental", d: "4–6 set.", acts: 11, m: 9 },
@@ -667,19 +661,19 @@ function card(e) {
   const img = e.img
     ? '<div class="ev-img">imatge de l\'esdeveniment</div>'
     : '<div class="ev-img noimg"><span class="mark">ESDEVENIMENTS.CAT</span></div>';
-  return `<article class="ev-card" data-region="${e.rs}" data-weekend="${e.wk}" data-search="${norm(e.t + " " + e.title)}">
+  return `<article class="ev-card" data-region="${e.rs || ""}" data-weekend="${e.wk}" data-search="${norm(e.t + " " + e.title)}">
     ${img}
     <div class="ev-body">
       <p class="ev-when ${e.wk ? "urgent" : ""}">${e.d}${e.wk ? " · aquest cap de setmana" : ""}</p>
       <h3 class="ev-title">${e.title}</h3>
-      <p class="ev-where"><svg class="ico"><use href="#i-pin"/></svg>${e.t} · ${e.r}</p>
+      <p class="ev-where"><svg class="ico"><use href="#i-pin"/></svg>${[e.t, e.r].filter(Boolean).join(" · ")}</p>
     </div>
   </article>`;
 }
 
 function regionCounts(list) {
   const m = new Map();
-  list.forEach((e) => m.set(e.rs, { name: e.r, n: (m.get(e.rs)?.n || 0) + 1 }));
+  list.forEach((e) => { if (e.rs && e.r) m.set(e.rs, { name: e.r, n: (m.get(e.rs)?.n || 0) + 1 }); });
   return [...m.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, "ca"));
 }
 
@@ -723,13 +717,15 @@ function applyFilters(scope) {
     return n;
   };
   const pendSect = $("[data-pendsect]", scope);
+  const pendAll = pendSect ? $$("[data-row]", pendSect).length : 0;
   const pendN = filterRows(pendSect);
   if (pendSect) pendSect.hidden = pendN === 0;
   const pastBox = $(".pastbox", scope);
   const pastN = filterRows(pastBox);
   if (pastBox) {
     pastBox.hidden = pastN === 0;
-    pastBox.open = shown === 0 && pastN > 0;
+    pastBox.open = (cards.length === 0 && pendAll === 0 && pastN > 0)
+      || (shown === 0 && pendN === 0 && pastN > 0 && Boolean(region || q));
   }
   $$("[data-quan]", scope).forEach((b) => { b.hidden = cards.length === 0; });
   const count = $("[data-count]", scope);
@@ -798,7 +794,9 @@ function monthGroups(list) {
   return by;
 }
 
-const REGION_LINKS = [["Maresme", "maresme"], ["Vallès Oriental", "valles-oriental"], ["Vallès Occidental", "valles-occidental"], ["Osona", "osona"], ["Barcelonès", "barcelones"], ["Baix Llobregat", "baix-llobregat"], ["Garraf", "garraf"], ["Alt Penedès", "alt-penedes"], ["Lluçanès", "llucanes"], ["Selva", "selva"], ["Gironès", "girones"], ["Bages", "bages"], ["Segrià", "segria"], ["Tarragonès", "tarragones"], ["Berguedà", "bergueda"], ["Moianès", "moianes"]];
+const REGION_LINKS = [...new Map(FESTES_TOWNS.filter((t) => t.r && t.rs).map((t) => [t.rs, t.r])).entries()]
+  .sort((a, b) => a[1].localeCompare(b[1], "ca"))
+  .map(([s, n]) => [n, s]);
 const REGION_NAME = Object.fromEntries(REGION_LINKS.map(([n, s]) => [s, n]));
 
 function townCard(t) {

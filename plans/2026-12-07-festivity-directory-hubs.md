@@ -35,7 +35,7 @@ Semantic classes only. Zero `gray-*`. Cards are a hairline border with no shadow
 
 ### Shared `HubHeader`
 
-- Left-aligned. `lib/seo/festa-major.ts` builds the full `breadcrumbs` trail (including the current place) for JSON-LD `BreadcrumbList`, while the view passes `breadcrumbs.slice(0, -1)` to the visual `SitemapBreadcrumb`, so visual breadcrumbs end at the parent per `DESIGN.md`, matching `app/[locale]/e/[eventId]/page.tsx:514-531`.
+- Left-aligned. `getFestivityCopy` in `lib/seo/festivity.ts` builds the full `breadcrumbs` trail for the 4 seasonal hubs, `app/[locale]/festes-majors/page.tsx` builds it for `/festes-majors`, and `lib/seo/festa-major.ts` builds it for `/festa-major/<region>`. Today all three pass the full trail to `SitemapBreadcrumb`, so PR 1 and PR 2 update them to pass `breadcrumbs.slice(0, -1)` to visual `SitemapBreadcrumb` while keeping the full trail in JSON-LD `BreadcrumbList`. Visual breadcrumbs end at the parent per `DESIGN.md`, matching `app/[locale]/e/[eventId]/page.tsx:514-531`.
 - `heading-1` title, `body-large` lead, then an inline live stat line: "88 pobles · N aquest cap de setmana" built from the view-model counts.
 - Replaces the centred `text-center` header in `FestivityPageView` and the festes-majors header.
 

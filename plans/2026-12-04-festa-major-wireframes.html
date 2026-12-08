@@ -999,7 +999,7 @@ function wireFrame(frame) {
 
 function setVariant(screen, variant) {
   screen.dataset.variant = variant;
-  $$(".seg button", screen).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.variant === variant)));
+  $$(".seg button[data-variant]", screen).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.variant === variant)));
   const frame = $("[data-frame]", screen);
   const set = SETS[frame.dataset.set || "llinars"];
   frame.dataset.variant = variant;
