@@ -596,7 +596,7 @@
       "showingCount": "Showing {shown} of {total}",
       "noUpcomingMatchesPending": "No upcoming dates match these filters. There {pending, plural, one {is # match} other {are # matches}} in “Not confirmed yet” below.",
       "noUpcomingMatchesPast": "No upcoming dates match these filters. There {past, plural, one {is # match} other {are # matches}} in “Already happened” below.",
-      "noUpcomingMatchesBoth": "No upcoming dates match these filters. There {pending, plural, one {is # match} other {are # matches}} in “Not confirmed yet” and {past} in “Already happened” below.",
+      "noUpcomingMatchesBoth": "No upcoming dates match these filters. There {pending, plural, one {is # match} other {are # matches}} in “Not confirmed yet” and {past, plural, one {# match} other {# matches}} in “Already happened” below.",
       "noResults": "No results match these filters.",
       "resetFilters": "Clear filters"
     },
@@ -1659,7 +1659,6 @@
       "lead": "Parades, correfocs, giants, concerts and havaneres: every town has its own festa major, and they run all year round. Find yours or discover new ones."
     },
     "Festivity": {
-      "intro": "{count, plural, one {# town has announced its date.} other {# towns have announced their dates.}}",
       "townsStat": "{count, plural, one {# town announced} other {# towns announced}}",
       "weekendStat": "{count} this weekend",
       "upcomingTitle": "Coming up",

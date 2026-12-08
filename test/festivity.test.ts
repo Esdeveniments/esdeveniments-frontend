@@ -15,6 +15,7 @@ import {
   getFestivityType,
   indexableFestivityPaths,
   isInFestivitySeason,
+  normalizeRegionSlug,
   seasonYearOf,
   selectSeasonEvents,
 } from "@utils/festivity";
@@ -527,5 +528,20 @@ describe("buildDirectorySearchText", () => {
       "mataro fira de santa llucia",
     );
     expect(buildDirectorySearchText(null, undefined)).toBe("");
+  });
+
+  it("strips HTML tags and decodes entities", () => {
+    expect(buildDirectorySearchText("<b>Fira</b> d&#39;Avet &amp; Tió")).toBe(
+      "fira d'avet & tio",
+    );
+  });
+});
+
+describe("normalizeRegionSlug", () => {
+  it("trims and turns nullish into an empty string", () => {
+    expect(normalizeRegionSlug("  maresme ")).toBe("maresme");
+    expect(normalizeRegionSlug(null)).toBe("");
+    expect(normalizeRegionSlug(undefined)).toBe("");
+    expect(normalizeRegionSlug("")).toBe("");
   });
 });

@@ -1652,6 +1652,14 @@ export interface FestivityActListProps {
   muted?: boolean;
 }
 
+/** One compact directory row shared by the pending and past lists. */
+export interface FestivityActRowProps {
+  item: FestivityListItem;
+  locale: AppLocale;
+  section: "pending" | "past";
+  muted?: boolean;
+}
+
 /** Left-aligned hub header: breadcrumb trail minus the current page, title, lead, live stats. */
 export interface HubHeaderProps {
   breadcrumbs: BreadcrumbItem[];

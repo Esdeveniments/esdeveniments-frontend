@@ -23,6 +23,7 @@ import {
   festivityPath,
   getFestivityType,
   isThisWeekend,
+  normalizeRegionSlug,
 } from "@utils/festivity";
 import { toLocalizedUrl } from "@utils/i18n-seo";
 import { isEventSummaryResponseDTO } from "types/api/isEventSummaryResponseDTO";
@@ -131,7 +132,7 @@ export default async function FestivityPageView({
                     if (!isEventSummaryResponseDTO(event)) return undefined;
                     return {
                       "data-directory-item": "upcoming",
-                      "data-region": event.region?.slug ?? "",
+                      "data-region": normalizeRegionSlug(event.region?.slug),
                       "data-weekend": isThisWeekend(event, data.today)
                         ? "1"
                         : "0",

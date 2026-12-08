@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 // SitemapBreadcrumb pulls the async PressableAnchor; a sync stand-in keeps
 // server components renderable under renderToStaticMarkup/RTL.
-vi.mock("@components/ui/primitives/PressableAnchor", () => ({
-  default: ({
+vi.mock("@components/ui/primitives/PressableAnchor", () => {
+  const AnchorMock = ({
     href,
     className,
     children,
@@ -17,12 +17,23 @@ vi.mock("@components/ui/primitives/PressableAnchor", () => ({
     <a href={href} className={className}>
       {children}
     </a>
-  ),
+  );
+  return { default: AnchorMock, LocalizedPressableAnchor: AnchorMock };
+});
+
+vi.mock("@components/ui/common/image/Thumbnail", () => ({
+  default: () => <span aria-hidden="true" />,
+}));
+
+vi.mock("@heroicons/react/24/solid", () => ({
+  ChevronDownIcon: () => <span aria-hidden="true" />,
 }));
 
 import HubHeader from "@components/ui/directory/HubHeader";
 import DirectoryFilterBar from "@components/ui/directory/DirectoryFilterBar";
+import FestivityActList from "@components/ui/festivity/FestivityActList";
 import { buildDirectorySearchText } from "@utils/festivity";
+import type { FestivityListItem } from "types/festivity";
 
 describe("HubHeader", () => {
   const breadcrumbs = [
@@ -84,7 +95,7 @@ const secondaryItem = (section: "pending" | "past", search: string, region = "")
   </li>
 );
 
-function renderBar({
+function barJsx({
   regions = REGIONS,
   totalUpcoming = 2,
   totalPending = 1,
@@ -108,7 +119,7 @@ function renderBar({
   pending: React.ReactNode[];
   past: React.ReactNode[];
 }> = {}) {
-  return render(
+  return (
     <DirectoryFilterBar
       regions={regions}
       totalUpcoming={totalUpcoming}
@@ -122,15 +133,19 @@ function renderBar({
       <section data-directory-section="pending">
         <ul>{pending}</ul>
       </section>
-      <details data-directory-section="past" open={pastOpen}>
-        <summary>
-          <span data-past-count="">{past.length}</span>
-        </summary>
-        <ul>{past}</ul>
-      </details>
-    </DirectoryFilterBar>,
+      <section data-directory-section="past">
+        <details open={pastOpen}>
+          <summary>
+            <span data-past-count="">{past.length}</span>
+          </summary>
+          <ul>{past}</ul>
+        </details>
+      </section>
+    </DirectoryFilterBar>
   );
 }
+
+const renderBar = (opts?: Parameters<typeof barJsx>[0]) => render(barJsx(opts));
 
 const items = (section: string) =>
   Array.from(
@@ -139,6 +154,8 @@ const items = (section: string) =>
 
 const section = (name: string) =>
   document.querySelector<HTMLElement>(`[data-directory-section="${name}"]`)!;
+
+const pastDetails = () => section("past").querySelector("details")!;
 
 describe("DirectoryFilterBar", () => {
   it("Quan weekend hides non-weekend upcoming rows and never touches pending or past", () => {
@@ -219,10 +236,9 @@ describe("DirectoryFilterBar", () => {
     expect(
       screen.getByTestId("directory-cross-section-note").textContent,
     ).toContain("Ja han passat");
-    const details = section("past") as HTMLDetailsElement;
-    expect(details.hidden).toBe(false);
-    expect(details.open).toBe(true);
-    expect(details.querySelector("[data-past-count]")!.textContent).toBe("1");
+    expect(section("past").hidden).toBe(false);
+    expect(pastDetails().open).toBe(true);
+    expect(section("past").querySelector("[data-past-count]")!.textContent).toBe("1");
   });
 
   it("empty state only when all three sections are empty; reset restores rows and closes past", () => {
@@ -239,7 +255,7 @@ describe("DirectoryFilterBar", () => {
         (el) => !el.hidden,
       ),
     ).toBe(true);
-    expect((section("past") as HTMLDetailsElement).open).toBe(false);
+    expect(pastDetails().open).toBe(false);
     expect(screen.getByTestId("directory-region-select")).toHaveValue("");
     expect(screen.getByTestId("directory-search-input")).toHaveValue("");
     expect(screen.getByTestId("directory-when-all")).toHaveAttribute(
@@ -257,17 +273,91 @@ describe("DirectoryFilterBar", () => {
       pending: [],
       pastOpen: true,
     });
-    const details = section("past") as HTMLDetailsElement;
-    expect(details.open).toBe(true);
+    expect(pastDetails().open).toBe(true);
     fireEvent.change(screen.getByTestId("directory-search-input"), {
       target: { value: "reus" },
     });
-    expect(details.open).toBe(true);
+    expect(pastDetails().open).toBe(true);
     // Reset only exists on the global empty state, so filter everything out first.
     fireEvent.change(screen.getByTestId("directory-search-input"), {
       target: { value: "zzz" },
     });
     fireEvent.click(screen.getByTestId("directory-reset-filters"));
-    expect(details.open).toBe(true);
+    expect(pastDetails().open).toBe(true);
+  });
+
+  it("a manually opened past details stays open when a search matches upcoming", () => {
+    renderBar();
+    pastDetails().open = true;
+    fireEvent.change(screen.getByTestId("directory-search-input"), {
+      target: { value: "mataro" },
+    });
+    expect(pastDetails().open).toBe(true);
+    expect(items("past").map((el) => el.hidden)).toEqual([true]);
+  });
+
+  it("recalculates counts and the past badge when rows refresh", () => {
+    const { rerender } = renderBar();
+    expect(section("past").querySelector("[data-past-count]")!.textContent).toBe("1");
+    rerender(
+      barJsx({
+        totalPast: 2,
+        past: [
+          secondaryItem("past", buildDirectorySearchText("Reus", "Fira"), "baix-camp"),
+          secondaryItem("past", buildDirectorySearchText("Tarragona", "Fira"), "tarragones"),
+        ],
+      }),
+    );
+    expect(section("past").querySelector("[data-past-count]")!.textContent).toBe("2");
+    fireEvent.change(screen.getByTestId("directory-search-input"), {
+      target: { value: "tarragona" },
+    });
+    expect(section("past").querySelector("[data-past-count]")!.textContent).toBe("1");
+  });
+});
+
+describe("FestivityActList", () => {
+  const act = (over: Partial<FestivityListItem> = {}): FestivityListItem => ({
+    id: "1",
+    slug: "fira-olot",
+    title: "Fira de Nadal",
+    startDate: "2026-12-20",
+    startTime: null,
+    endDate: "2026-12-20",
+    endTime: null,
+    location: "Plaça Major",
+    citySlug: "olot",
+    cityName: "Olot",
+    regionSlug: "garrotxa",
+    regionName: "Garrotxa",
+    ...over,
+  });
+
+  it("keeps item.title on pending rows so same-town acts read differently", () => {
+    render(
+      <FestivityActList
+        title="Pendents de confirmar"
+        items={[act(), act({ id: "2", slug: "mercat-olot", title: "Mercat de Nadal" })]}
+        locale="ca"
+        section="pending"
+      />,
+    );
+    const rows = items("pending").map((el) => el.textContent);
+    expect(rows[0]).toContain("Fira de Nadal");
+    expect(rows[1]).toContain("Mercat de Nadal");
+  });
+
+  it("keeps the past heading outside the summary", () => {
+    render(
+      <FestivityActList
+        title="Ja han passat"
+        items={[act()]}
+        locale="ca"
+        section="past"
+      />,
+    );
+    const past = section("past");
+    expect(past.querySelector("h2")?.textContent).toBe("Ja han passat");
+    expect(past.querySelector("summary h2")).toBeNull();
   });
 });

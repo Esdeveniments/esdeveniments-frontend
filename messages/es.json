@@ -1659,7 +1659,6 @@
       "lead": "Pasacalles, correfocs, gigantes, conciertos y habaneras: cada pueblo tiene su fiesta mayor, y las hay todo el año. Busca la de tu pueblo o descubre otras nuevas."
     },
     "Festivity": {
-      "intro": "{count, plural, one {# pueblo ya ha anunciado la fecha.} other {# pueblos ya han anunciado la fecha.}}",
       "townsStat": "{count, plural, one {# pueblo anunciado} other {# pueblos anunciados}}",
       "weekendStat": "{count} este fin de semana",
       "upcomingTitle": "Próximas fechas",

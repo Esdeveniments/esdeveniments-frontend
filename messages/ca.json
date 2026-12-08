@@ -1659,7 +1659,6 @@
       "lead": "Cercaviles, correfocs, gegants, concerts i havaneres: cada poble té la seva festa major, i n'hi ha tot l'any. Busca la del teu poble o descobreix-ne de noves."
     },
     "Festivity": {
-      "intro": "{count, plural, one {# poble ja ha anunciat la data.} other {# pobles ja han anunciat la data.}}",
       "townsStat": "{count, plural, one {# poble anunciat} other {# pobles anunciats}}",
       "weekendStat": "{count} aquest cap de setmana",
       "upcomingTitle": "Properes dates",

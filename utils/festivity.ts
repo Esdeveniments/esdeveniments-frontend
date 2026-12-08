@@ -193,6 +193,11 @@ export function isThisWeekend(
   return start <= weekendUntil && effectiveEnd >= weekendFrom;
 }
 
+/** Trims a region slug to a data-attribute-safe value ("" when absent). */
+export const normalizeRegionSlug = (
+  slug: string | null | undefined,
+): string => slug?.trim() ?? "";
+
 /**
  * Comarca options for the directory `<select>`: counts per region across the
  * given items, sorted by name. Regionless items produce no blank option.
@@ -203,7 +208,7 @@ export function buildDirectoryRegionOptions(
 ): DirectoryRegionOption[] {
   const bySlug = new Map<string, DirectoryRegionOption>();
   for (const item of items) {
-    const slug = item.regionSlug?.trim();
+    const slug = normalizeRegionSlug(item.regionSlug);
     const name = item.regionName?.trim();
     if (!slug || !name) continue;
     const entry = bySlug.get(slug);
@@ -237,7 +242,7 @@ export const buildDirectorySearchText = (
   ...parts: (string | null | undefined)[]
 ): string =>
   parts
-    .map((part) => normalizeForSearch(part ?? ""))
+    .map((part) => normalizeForSearch(stripHtmlTags(part ?? "")))
     .filter(Boolean)
     .join(" ");
 
