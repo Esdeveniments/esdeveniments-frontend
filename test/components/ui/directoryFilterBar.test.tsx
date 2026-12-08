@@ -333,6 +333,147 @@ describe("DirectoryFilterBar", () => {
   });
 });
 
+const MONTHS = [
+  {
+    month: "07",
+    anchorId: "mes-07",
+    label: "Jul.",
+    count: 2,
+    isCurrent: true,
+  },
+  { month: "08", anchorId: "mes-08", label: "Ago.", count: 1 },
+];
+
+const MONTH_REGIONS = [
+  {
+    slug: "maresme",
+    name: "Maresme",
+    count: 2,
+    href: "/festa-major/maresme",
+    linkLabel: "Veure pàgina del Maresme",
+  },
+  { slug: "selva", name: "Selva", count: 1 },
+];
+
+function monthsBarJsx({ regions = MONTH_REGIONS } = {}) {
+  return (
+    <DirectoryFilterBar
+      regions={regions}
+      totalUpcoming={3}
+      totalPending={0}
+      totalPast={0}
+      showWhenFilter={false}
+      months={MONTHS}
+    >
+      <section data-directory-section="upcoming">
+        <section data-directory-month="07" id="mes-07">
+          <ul>
+            {upcomingItem(buildDirectorySearchText("Mataró", "Festa Major"), "maresme")}
+            {upcomingItem(buildDirectorySearchText("Blanes", "Festa Major"), "selva")}
+          </ul>
+        </section>
+        <section data-directory-month="08" id="mes-08">
+          <ul>
+            {upcomingItem(buildDirectorySearchText("Calella", "Festa Major"), "maresme")}
+          </ul>
+        </section>
+      </section>
+    </DirectoryFilterBar>
+  );
+}
+
+const monthSection = (month: string) =>
+  document.querySelector<HTMLElement>(`[data-directory-month="${month}"]`)!;
+
+describe("DirectoryFilterBar month rail", () => {
+  it("renders a sticky rail with SSR counts and aria-current on the current month", () => {
+    const ssr = renderToStaticMarkup(monthsBarJsx());
+    expect(ssr).toMatch(/data-month-count=""[^>]*>2</);
+    expect(ssr).toMatch(/data-month-count=""[^>]*>1</);
+    render(monthsBarJsx());
+    const rail = screen.getByTestId("directory-month-rail");
+    expect(rail.hidden).toBe(false);
+    const jul = screen.getByTestId("directory-month-07");
+    const ago = screen.getByTestId("directory-month-08");
+    expect(jul).toHaveAttribute("href", "#mes-07");
+    expect(jul).toHaveAttribute("aria-current", "true");
+    expect(ago.getAttribute("aria-current")).toBeNull();
+    expect(jul.querySelector("[data-month-count]")!.textContent).toBe("2");
+    expect(ago.querySelector("[data-month-count]")!.textContent).toBe("1");
+    // WCAG 2.5.3: the accessible name is the visible label + count.
+    expect(jul).not.toHaveAttribute("aria-label");
+    expect(jul.textContent).toContain("Jul.");
+    expect(jul.textContent).toContain("2");
+  });
+
+  it("comarca filter updates rail counts and hides 0-match months and their sections", () => {
+    render(monthsBarJsx());
+    fireEvent.change(screen.getByTestId("directory-region-select"), {
+      target: { value: "selva" },
+    });
+    expect(
+      screen.getByTestId("directory-month-07").querySelector("[data-month-count]")!
+        .textContent,
+    ).toBe("1");
+    expect(screen.getByTestId("directory-month-08").hidden).toBe(true);
+    expect(monthSection("08").hidden).toBe(true);
+    expect(monthSection("07").hidden).toBe(false);
+  });
+
+  it.each(["mataro", "Mataró"])(
+    "town search is accent-insensitive and updates the rail (%s)",
+    (query) => {
+      render(monthsBarJsx());
+      fireEvent.change(screen.getByTestId("directory-search-input"), {
+        target: { value: query },
+      });
+      expect(
+        screen.getByTestId("directory-month-07").querySelector("[data-month-count]")!
+          .textContent,
+      ).toBe("1");
+      expect(screen.getByTestId("directory-month-08").hidden).toBe(true);
+      expect(monthSection("08").hidden).toBe(true);
+    },
+  );
+
+  it("hides the rail when filters match nothing, then restores on reset", () => {
+    render(monthsBarJsx());
+    fireEvent.change(screen.getByTestId("directory-search-input"), {
+      target: { value: "zzzzz" },
+    });
+    expect(screen.getByTestId("directory-month-rail").hidden).toBe(true);
+    fireEvent.click(screen.getByTestId("directory-reset-filters"));
+    expect(screen.getByTestId("directory-month-rail").hidden).toBe(false);
+    expect(screen.getByTestId("directory-month-08").hidden).toBe(false);
+    expect(monthSection("08").hidden).toBe(false);
+    expect(
+      items("upcoming").every((el) => !el.hidden),
+    ).toBe(true);
+  });
+
+  it("reveals the inline comarca link only for href-carrying options", () => {
+    render(monthsBarJsx());
+    const select = screen.getByTestId("directory-region-select");
+    fireEvent.change(select, { target: { value: "maresme" } });
+    const link = screen.getByTestId("directory-region-link");
+    expect(link).toHaveAttribute("href", "/festa-major/maresme");
+    expect(link.textContent).toContain("Veure pàgina del Maresme");
+    expect(monthSection("08").hidden).toBe(false);
+
+    // A 1-town comarca filters rows but shows no link to its noindex hub.
+    fireEvent.change(select, { target: { value: "selva" } });
+    expect(screen.queryByTestId("directory-region-link")).toBeNull();
+    expect(items("upcoming").map((el) => el.hidden)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+
+    fireEvent.change(select, { target: { value: "" } });
+    expect(screen.queryByTestId("directory-region-link")).toBeNull();
+  });
+});
+
 describe("FestivityActList", () => {
   const act = (over: Partial<FestivityListItem> = {}): FestivityListItem => ({
     id: "1",

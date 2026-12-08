@@ -606,7 +606,8 @@
       "noUpcomingMatchesPast": "Cap data propera amb aquests filtres. Hi ha {past, plural, one {# resultat} other {# resultats}} a «Ja han passat» a sota.",
       "noUpcomingMatchesBoth": "Cap data propera amb aquests filtres. Hi ha {pending, plural, one {# resultat} other {# resultats}} a «Pendents de confirmar» i {past, plural, one {# resultat} other {# resultats}} a «Ja han passat» a sota.",
       "noResults": "Cap resultat amb aquests filtres.",
-      "resetFilters": "Treu els filtres"
+      "resetFilters": "Treu els filtres",
+      "monthsNavLabel": "Salta a un mes"
     },
     "HowTo": {
       "name": "Com assistir a {title}",
@@ -1647,24 +1648,28 @@
       "townAgenda": "Agenda {placeOf}",
       "regionHub": "Festes majors {placeOf}",
       "allFestes": "Calendari de festes majors de Catalunya",
-      "regionIntro": "{count, plural, one {# poble} other {# pobles}} amb festa major al calendari.",
       "regionEmpty": "Encara no tenim festes majors {placeOf}.",
-      "lastYearDates": "dates del {year}"
+      "lastYearDates": "dates del {year}",
+      "actsCount": "{count, plural, one {# acte} other {# actes}}",
+      "regionLead": "Totes les festes majors de la comarca, mes a mes."
     },
     "FestesMajors": {
       "metaTitle": "Festes majors de Catalunya {year}: calendari per mesos",
       "metaDescription": "Quan és la festa major de cada poble? Calendari de les festes majors de Catalunya del {year}, mes a mes, amb el programa d'actes.",
       "title": "Festes majors de Catalunya {year}",
-      "intro": "{count, plural, one {# poble} other {# pobles}}, ordenats per data. Si encara no han publicat el programa del {year}, et posem les dates de l'any passat.",
       "weekendTitle": "Aquest cap de setmana",
       "nowTitle": "Aquests dies",
-      "monthsTitle": "Per mesos",
       "calendarTitle": "Tot el {year}, mes a mes",
-      "regionsTitle": "Per comarques",
       "festivitiesTitle": "Festes de temporada",
       "empty": "Encara no tenim festes majors al calendari.",
       "unavailable": "Ara mateix no podem carregar el calendari. Torna-ho a provar d'aquí a una estona.",
-      "lead": "Cercaviles, correfocs, gegants, concerts i havaneres: cada poble té la seva festa major, i n'hi ha tot l'any. Busca la del teu poble o descobreix-ne de noves."
+      "lead": "Cercaviles, correfocs, gegants, concerts i havaneres: cada poble té la seva festa major, i n'hi ha tot l'any. Busca la del teu poble o descobreix-ne de noves.",
+      "townsStat": "{count, plural, one {# poble} other {# pobles}}",
+      "weekendStat": "{count, plural, one {# festa major aquest cap de setmana} other {# festes majors aquest cap de setmana}}",
+      "upcomingStat": "{count, plural, one {# festa major aquests dies} other {# festes majors aquests dies}}",
+      "liveNow": "En curs",
+      "regionsGridTitle": "Festes majors per comarca",
+      "viewRegionPage": "Veure pàgina {placeOf}"
     },
     "Festivity": {
       "townsStat": "{count, plural, one {# poble anunciat} other {# pobles anunciats}}",

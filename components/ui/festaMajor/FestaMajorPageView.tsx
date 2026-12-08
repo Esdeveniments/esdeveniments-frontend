@@ -1,13 +1,16 @@
 import JsonLdServer from "@components/partials/JsonLdServer";
 import SitemapLayout from "@components/ui/sitemap/SitemapLayout";
 import SitemapBreadcrumb from "@components/ui/sitemap/SitemapBreadcrumb";
+import HubHeader from "@components/ui/directory/HubHeader";
 import SponsorBannerSlot from "@components/ui/sponsor/SponsorBannerSlot";
 import Image from "@components/ui/common/image";
 import ImagePreload from "@components/ui/common/image/ImagePreload";
+import FestaMajorDirectory, {
+  FestaMajorStats,
+} from "@components/ui/festaMajor/FestaMajorDirectory";
 import FestaMajorFestaList from "@components/ui/festaMajor/FestaMajorFestaList";
 import FestaMajorLinkList from "@components/ui/festaMajor/FestaMajorLinkList";
 import FestaMajorProgramme from "@components/ui/festaMajor/FestaMajorProgramme";
-import FestaMajorTownList from "@components/ui/festaMajor/FestaMajorTownList";
 import FestaMajorPreviousYear from "@components/ui/festaMajor/FestaMajorPreviousYear";
 import {
   buildFestaMajorSchemas,
@@ -16,6 +19,7 @@ import {
 import { formatShortDateRange } from "@utils/date-helpers";
 import { formatPlacePhrases } from "@utils/string-helpers";
 import { mainEdition } from "@utils/festa-major";
+import { splitSpotlightTowns } from "@utils/festa-major-calendar";
 import { festaMajorPath } from "@utils/festa-major-paths";
 import {
   FESTA_MAJOR_PROGRAMME_ID,
@@ -64,6 +68,61 @@ export default async function FestaMajorPageView({
     { href: `/${FESTES_MAJORS_SEGMENT}`, label: t("allFestes") },
   ];
 
+  if (place.type === "region") {
+    const { thisWeekend, upcoming } = region
+      ? splitSpotlightTowns(region, today)
+      : { thisWeekend: [], upcoming: [] };
+    return (
+      <>
+        <JsonLdServer id="festa-major-collection" data={collection} />
+        <SitemapLayout testId="festa-major-region-page">
+          <HubHeader
+            breadcrumbs={breadcrumbs}
+            title={title}
+            lead={t("regionLead")}
+            stats={
+              region && region.towns.length > 0 ? (
+                <FestaMajorStats
+                  townCount={region.towns.length}
+                  weekendCount={thisWeekend.length}
+                  upcomingCount={upcoming.length}
+                  locale={locale}
+                />
+              ) : undefined
+            }
+          />
+
+          {!data.available && (
+            <p className="body-normal text-muted-foreground">
+              {t("unavailable")}
+            </p>
+          )}
+          {region && region.towns.length === 0 && (
+            <p className="body-normal text-muted-foreground">
+              {t("regionEmpty", { placeOf })}
+            </p>
+          )}
+
+          <SponsorBannerSlot
+            place={place.slug}
+            fallbackPlaces={["catalunya"]}
+          />
+
+          {region && region.towns.length > 0 && (
+            <FestaMajorDirectory
+              calendar={region}
+              locale={locale}
+              today={today}
+              showRegion={false}
+            />
+          )}
+
+          <FestaMajorLinkList title={t("moreTitle")} links={links} />
+        </SitemapLayout>
+      </>
+    );
+  }
+
   return (
     <>
       <JsonLdServer id="festa-major-collection" data={collection} />
@@ -72,13 +131,6 @@ export default async function FestaMajorPageView({
         <SitemapBreadcrumb items={breadcrumbs} />
         <header className="stack gap-2 text-center">
           <h1 className="heading-2">{title}</h1>
-          {region && (
-            <p className="body-normal text-foreground/80">
-              {region.towns.length > 0
-                ? t("regionIntro", { count: region.towns.length })
-                : t("regionEmpty", { placeOf })}
-            </p>
-          )}
           {shown && shown.acts.length > 0 && (
             <p className="body-normal text-foreground/80">
               {t("intro", { count: shown.acts.length })}
@@ -138,24 +190,13 @@ export default async function FestaMajorPageView({
           />
         )}
 
-        {place.type === "town" && (
-          <SponsorBannerSlot
-            place={place.slug}
-            fallbackPlaces={[
-              ...(place.regionSlug ? [place.regionSlug] : []),
-              "catalunya",
-            ]}
-          />
-        )}
-
-        {region && region.towns.length > 0 && (
-          <FestaMajorTownList
-            towns={region.towns}
-            locale={locale}
-            headingLevel="h2"
-            showRegion={false}
-          />
-        )}
+        <SponsorBannerSlot
+          place={place.slug}
+          fallbackPlaces={[
+            ...(place.regionSlug ? [place.regionSlug] : []),
+            "catalunya",
+          ]}
+        />
 
         <FestaMajorFestaList
           festes={data.festes}

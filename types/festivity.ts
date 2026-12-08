@@ -76,6 +76,23 @@ export interface DirectoryRegionOption {
   slug: string;
   name: string;
   count: number;
+  /** Region hub URL, filled server-side only for `listRegions`-eligible regions. */
+  href?: string;
+  /** "Veure pàgina de <Comarca>", precomputed server-side for `href` regions. */
+  linkLabel?: string;
+}
+
+export interface DirectoryMonthOption {
+  /** Two-digit month ("01"–"12"), matches `data-directory-month`. */
+  month: string;
+  /** Anchor id without `#` (e.g. "mes-08"), precomputed via `monthAnchorId`. */
+  anchorId: string;
+  /** Short localized label ("Gen.", "Feb.", …) for compact rail pills. */
+  label: string;
+  /** Initial SSR town count for this month. */
+  count: number;
+  /** Highlights the current calendar month (from server's `today`). */
+  isCurrent?: boolean;
 }
 
 export type DirectoryWhenFilter = "all" | "weekend";

@@ -6,9 +6,12 @@ import type {
 } from "types/festa-major";
 import { buildFestaMajorPageData } from "@utils/festa-major-hub";
 import {
+  buildDirectoryMonthOptions,
+  buildFestaMajorRegionOptions,
   groupByMonth,
   indexableHubPaths,
   listRegions,
+  splitSpotlightTowns,
   summarizeTowns,
   townsBetween,
 } from "@utils/festa-major-calendar";
@@ -16,6 +19,7 @@ import {
   festaLinkPath,
   festaMajorHubPathsFor,
 } from "@utils/festa-major-paths";
+import { formatPlacePhrases } from "@utils/string-helpers";
 
 let nextId = 0;
 const act = (
@@ -256,6 +260,111 @@ describe("calendar helpers", () => {
     expect(listRegions(calendar)).toEqual([
       { slug: "maresme", name: "maresme", towns: 2 },
     ]);
+  });
+
+  it("splits spotlight towns: weekend first, then the next 14 days, each once", () => {
+    // 2026-07-20 is a Monday; its weekend runs 07-24 to 07-26, overlapping
+    // girona's 07-21/27 and calella's 07-25/29 editions.
+    const { thisWeekend, upcoming } = splitSpotlightTowns(
+      calendar,
+      "2026-07-20",
+    );
+    expect(thisWeekend.map((t) => t.slug)).toEqual(["girona", "calella"]);
+    expect(upcoming.map((t) => t.slug)).toEqual(["tordera"]);
+    // No town is in both lists.
+    expect(upcoming.some((t) => t.slug === "calella")).toBe(false);
+  });
+
+  it("counts a festa spanning the weekend as thisWeekend even when it started earlier", () => {
+    const spanning = summarizeTowns(
+      acts("Festa Major: correfoc", "2026-07-22", 5, "vic", "osona"),
+      [],
+      2026,
+      true,
+    );
+    // Edition runs 2026-07-22 to 2026-07-26, overlapping the 07-24/26 weekend.
+    expect(
+      splitSpotlightTowns(spanning, "2026-07-20").thisWeekend.map(
+        (t) => t.slug,
+      ),
+    ).toEqual(["vic"]);
+  });
+
+  it("keeps last-year-only towns out of the spotlights", () => {
+    // blanes only has a 2025 edition, so it can never be a spotlight.
+    const { thisWeekend, upcoming } = splitSpotlightTowns(
+      calendar,
+      "2025-07-21",
+    );
+    expect([...thisWeekend, ...upcoming].map((t) => t.slug)).not.toContain(
+      "blanes",
+    );
+  });
+
+  it("puts href and linkLabel only on listRegions-eligible comarques", () => {
+    const options = buildFestaMajorRegionOptions(calendar, "ca", (name) => {
+      const { placeOf } = formatPlacePhrases(name, "region", "ca");
+      return `Veure pàgina ${placeOf}`;
+    });
+    // All comarques appear: maresme (3 towns), girones (1), selva (1).
+    expect(options.map((o) => o.slug).sort()).toEqual([
+      "girones",
+      "maresme",
+      "selva",
+    ]);
+    const maresme = options.find((o) => o.slug === "maresme")!;
+    expect(maresme).toMatchObject({
+      count: 3,
+      href: "/festa-major/maresme",
+      linkLabel: "Veure pàgina del maresme",
+    });
+    // 1-town comarca and a thin-only comarca get no link (noindex thin hubs).
+    for (const slug of ["girones", "selva"]) {
+      const option = options.find((o) => o.slug === slug)!;
+      expect(option.href).toBeUndefined();
+      expect(option.linkLabel).toBeUndefined();
+    }
+  });
+
+  it("lists a comarca of only thin towns in the select but never links it", () => {
+    const thinCalendar = summarizeTowns(
+      [
+        ...acts("Festa Major: ball", "2026-07-10", 3, "vic", "osona"),
+        ...acts("Festa Major: ball", "2026-08-10", 4, "manlleu", "osona"),
+      ],
+      [],
+      2026,
+      true,
+    );
+    const options = buildFestaMajorRegionOptions(thinCalendar);
+    expect(options).toEqual([
+      {
+        slug: "osona",
+        name: "osona",
+        count: 2,
+        href: undefined,
+        linkLabel: undefined,
+      },
+    ]);
+  });
+
+  it("builds month options with short labels, anchors and counts", () => {
+    const groups = groupByMonth(calendar.towns);
+    const months = buildDirectoryMonthOptions(groups, "2026-07-20", "ca");
+    expect(months).toHaveLength(2);
+    expect(months[0]).toMatchObject({
+      month: "07",
+      anchorId: "mes-07",
+      count: 4,
+      isCurrent: true,
+    });
+    expect(months[0].label).toMatch(/^J/i);
+    expect(months[1]).toMatchObject({
+      month: "08",
+      anchorId: "mes-08",
+      count: 1,
+      isCurrent: false,
+    });
   });
 
   it("puts indexable regions and towns in the sitemap", () => {
