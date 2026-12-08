@@ -348,14 +348,13 @@ describe("calendar helpers", () => {
     ]);
   });
 
-  it("builds month options with short and full labels, anchors and counts", () => {
+  it("builds month options with short labels, anchors and counts", () => {
     const groups = groupByMonth(calendar.towns);
     const months = buildDirectoryMonthOptions(groups, "2026-07-20", "ca");
     expect(months).toHaveLength(2);
     expect(months[0]).toMatchObject({
       month: "07",
       anchorId: "mes-07",
-      fullLabel: "Juliol",
       count: 4,
       isCurrent: true,
     });
@@ -363,7 +362,6 @@ describe("calendar helpers", () => {
     expect(months[1]).toMatchObject({
       month: "08",
       anchorId: "mes-08",
-      fullLabel: "Agost",
       count: 1,
       isCurrent: false,
     });

@@ -89,8 +89,6 @@ export interface DirectoryMonthOption {
   anchorId: string;
   /** Short localized label ("Gen.", "Feb.", …) for compact rail pills. */
   label: string;
-  /** Full localized month name ("Gener", "Febrer", …) for accessible labels. */
-  fullLabel: string;
   /** Initial SSR town count for this month. */
   count: number;
   /** Highlights the current calendar month (from server's `today`). */

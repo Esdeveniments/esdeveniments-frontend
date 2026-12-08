@@ -338,11 +338,10 @@ const MONTHS = [
     month: "07",
     anchorId: "mes-07",
     label: "Jul.",
-    fullLabel: "Juliol",
     count: 2,
     isCurrent: true,
   },
-  { month: "08", anchorId: "mes-08", label: "Ago.", fullLabel: "Agost", count: 1 },
+  { month: "08", anchorId: "mes-08", label: "Ago.", count: 1 },
 ];
 
 const MONTH_REGIONS = [
@@ -401,7 +400,10 @@ describe("DirectoryFilterBar month rail", () => {
     expect(ago.getAttribute("aria-current")).toBeNull();
     expect(jul.querySelector("[data-month-count]")!.textContent).toBe("2");
     expect(ago.querySelector("[data-month-count]")!.textContent).toBe("1");
-    expect(jul).toHaveAttribute("aria-label", "Juliol (2)");
+    // WCAG 2.5.3: the accessible name is the visible label + count.
+    expect(jul).not.toHaveAttribute("aria-label");
+    expect(jul.textContent).toContain("Jul.");
+    expect(jul.textContent).toContain("2");
   });
 
   it("comarca filter updates rail counts and hides 0-match months and their sections", () => {

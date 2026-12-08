@@ -14,7 +14,6 @@ import {
 import { addDaysYmd } from "./date-helpers";
 import {
   dedupeActs,
-  formatMonthHeading,
   groupEditions,
   mainEdition,
   pickYear,
@@ -206,7 +205,6 @@ export function buildDirectoryMonthOptions(
       anchorId: monthAnchorId(month),
       label:
         rawShort.charAt(0).toLocaleUpperCase(locale) + rawShort.slice(1),
-      fullLabel: formatMonthHeading(`2000-${month}-01`, locale),
       count: monthTowns.length,
       isCurrent: month === currentMonth,
     };

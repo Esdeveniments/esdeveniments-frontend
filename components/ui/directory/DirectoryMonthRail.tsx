@@ -68,7 +68,6 @@ export default function DirectoryMonthRail({
             data-month={m.month}
             hidden={count === 0}
             aria-current={m.isCurrent ? "true" : undefined}
-            aria-label={`${m.fullLabel} (${count})`}
             className={`${PILL_BASE} ${m.isCurrent ? PILL_CURRENT : PILL_INACTIVE}`}
           >
             <span>{m.label}</span>
