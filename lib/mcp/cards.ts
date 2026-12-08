@@ -191,6 +191,7 @@ function messageOf(result) {
 const SEARCH_SCRIPT = `let lastArgs = null;
 let lastPage = 0;
 let track = null;
+let loadingMore = false;
 
 function eventCard(event) {
   const card = el("article", "card");
@@ -231,12 +232,15 @@ function render(result) {
   if (data.hasMore && lastArgs) {
     const more = text("button", "more", labels.more);
     more.type = "button";
+    more.disabled = loadingMore;
     more.addEventListener("click", () => loadMore(more));
     root.append(more);
   }
 }
 
 async function loadMore(button) {
+  if (loadingMore) return;
+  loadingMore = true;
   button.disabled = true;
   try {
     const result = await app.callServerTool({
@@ -248,7 +252,7 @@ async function loadMore(button) {
     const events = data.events || [];
     for (const event of events) track.append(eventCard(event));
     lastPage = data.page;
-    if (!data.hasMore) button.remove();
+    if (!data.hasMore) root.querySelector("button.more")?.remove();
     if (lastResult && lastResult.structuredContent) {
       const loaded = lastResult.structuredContent;
       loaded.events = (loaded.events || []).concat(events);
@@ -258,7 +262,9 @@ async function loadMore(button) {
   } catch {
     // Leave the button enabled so the reader can try again.
   } finally {
-    button.disabled = false;
+    loadingMore = false;
+    const current = root.querySelector("button.more");
+    if (current) current.disabled = false;
   }
 }`;
 

@@ -53,7 +53,7 @@ const cardEvent = {
   title: "Fira de Nadal",
   url: `${siteUrl}/e/fira`,
   startDate: "2026-12-11",
-  startTime: "00:00:00",
+  startTime: null,
   endDate: "2026-12-13",
   endTime: null,
   place: "Diferents espais",
@@ -69,6 +69,7 @@ function runCard(
   uri: string,
   hostContext: Record<string, unknown>,
   moreResult: unknown = { structuredContent: { events: [], hasMore: false } },
+  onCall: () => void = () => {},
 ): CardHandlers {
   const handlers: CardHandlers = {};
   const app = {
@@ -77,7 +78,10 @@ function runCard(
     },
     connect: async () => {},
     getHostContext: () => hostContext,
-    callServerTool: async () => moreResult,
+    callServerTool: async () => {
+      onCall();
+      return moreResult;
+    },
     openLink: async () => ({ isError: false }),
   };
   const globals = globalThis as Record<string, unknown>;
@@ -258,6 +262,34 @@ describe("MCP App cards", () => {
     expect(document.querySelectorAll(".card").length).toBe(2);
     expect(document.querySelector(".card a")?.textContent).toBe("Ver el evento");
     expect(document.querySelector(".more")).toBeNull();
+  });
+
+  it("ignores a second More click while a page is loading", async () => {
+    const second = { ...cardEvent, id: "e2", slug: "gota", title: "Gota" };
+    let calls = 0;
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    const handlers = runCard(MCP_CARD_SEARCH_URI, { locale: "en-US" }, pending, () => {
+      calls += 1;
+    });
+    handlers.toolinput?.({ arguments: { place: "cardedeu" } });
+    showResult(handlers, true);
+
+    document.querySelector<HTMLButtonElement>(".more")?.click();
+    handlers.hostcontextchanged?.({ locale: "es-ES" });
+    const replacement = document.querySelector<HTMLButtonElement>(".more");
+    replacement?.click();
+
+    expect(replacement?.disabled).toBe(true);
+    expect(calls).toBe(1);
+
+    release({ structuredContent: { events: [second], page: 1, hasMore: true } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.querySelectorAll(".card").length).toBe(2);
+    expect(document.querySelector<HTMLButtonElement>(".more")?.disabled).toBe(false);
   });
 
   it("removes the More button after the last page", async () => {

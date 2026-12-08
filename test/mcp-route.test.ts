@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchCategories } from "@lib/api/categories";
 import { fetchWithHmac } from "@lib/api/fetch-wrapper";
-import { fetchNews } from "@lib/api/news";
+import { readNewsList } from "@lib/api/news";
 import { fetchPlaces } from "@lib/api/places";
 import { captureException, captureMessage } from "@sentry/nextjs";
 import { formatSearchText } from "@lib/mcp/text";
@@ -12,7 +12,7 @@ import { POST } from "../app/mcp/route";
 
 vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
 vi.mock("@lib/api/categories", () => ({ fetchCategories: vi.fn() }));
-vi.mock("@lib/api/news", () => ({ fetchNews: vi.fn() }));
+vi.mock("@lib/api/news", () => ({ readNewsList: vi.fn() }));
 vi.mock("@lib/api/places", () => ({ fetchPlaces: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
@@ -111,6 +111,7 @@ interface OutputSchema {
   enum?: string[];
   properties?: Record<string, OutputSchema>;
   items?: OutputSchema;
+  required?: string[];
 }
 
 function schemaErrors(value: unknown, schema: OutputSchema, path = ""): string[] {
@@ -129,15 +130,33 @@ function schemaErrors(value: unknown, schema: OutputSchema, path = ""): string[]
   if (schema.enum && !schema.enum.includes(value as string)) return [`${path}: ${value} is not in the enum`];
   const { properties, items } = schema;
   if (actual === "object" && properties) {
-    return Object.entries(properties).flatMap(([key, sub]) =>
-      key in (value as object) ? schemaErrors((value as Record<string, unknown>)[key], sub, `${path}.${key}`) : [],
-    );
+    const record = value as Record<string, unknown>;
+    const missing = (schema.required ?? [])
+      .filter((key) => !(key in record))
+      .map((key) => `${path}.${key}: missing required property`);
+    return [
+      ...missing,
+      ...Object.entries(properties).flatMap(([key, sub]) =>
+        key in record ? schemaErrors(record[key], sub, `${path}.${key}`) : [],
+      ),
+    ];
   }
   if (actual === "array" && items) {
     return (value as unknown[]).flatMap((item, index) => schemaErrors(item, items, `${path}[${index}]`));
   }
   return [];
 }
+
+describe("schemaErrors", () => {
+  it("reports a missing required property", () => {
+    const errors = schemaErrors(
+      { a: 1 },
+      { type: "object", required: ["a", "b"], properties: { a: { type: "number" } } },
+    );
+
+    expect(errors).toEqual([".b: missing required property"]);
+  });
+});
 
 describe("MCP route", () => {
   beforeEach(() => {
@@ -190,6 +209,19 @@ describe("MCP route", () => {
       ),
     );
     const body = await response.json();
+
+    expect(body.result.protocolVersion).toBe("2025-06-18");
+    expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
+  });
+
+  it("answers a batched initialize with the client's protocol version", async () => {
+    const response = await POST(
+      buildMcpBodyRequest(
+        [{ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }],
+        "203.0.113.54",
+      ),
+    );
+    const [body] = await response.json();
 
     expect(body.result.protocolVersion).toBe("2025-06-18");
     expect(response.headers.get("Mcp-Protocol-Version")).toBe("2025-06-18");
@@ -431,48 +463,63 @@ describe("MCP route", () => {
   });
 
   it("returns structured news with its pagination from the cached reader", async () => {
-    vi.mocked(fetchNews).mockResolvedValue({
-      content: [
-        {
-          id: "n1",
-          slug: "festa-major",
-          title: "Festa major",
-          description: "El programa complet",
-          startDate: "2026-12-01",
-          endDate: "2026-12-02",
-          imageUrl: "https://example.com/n1.jpg",
-          readingTime: 3,
-          visits: 0,
-        },
-      ],
-      currentPage: 0,
-      pageSize: 15,
-      totalElements: 42,
-      totalPages: 3,
-      last: false,
+    vi.mocked(readNewsList).mockResolvedValue({
+      kind: "fresh",
+      data: {
+        content: [
+          {
+            id: "n1",
+            slug: "festa-major",
+            title: "Festa major",
+            description: "El programa complet",
+            startDate: "2026-12-01",
+            endDate: "2026-12-02",
+            imageUrl: "https://example.com/n1.jpg",
+            readingTime: 3,
+            visits: 0,
+          },
+        ],
+        currentPage: 0,
+        pageSize: 15,
+        totalElements: 42,
+        totalPages: 3,
+        last: false,
+      },
     });
 
     const body = await callTool("listNews", {}, "203.0.113.61");
 
-    expect(fetchNews).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
+    expect(readNewsList).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
     expect(body.result.structuredContent.news[0].title).toBe("Festa major");
     expect(body.result.structuredContent.pagination.totalElements).toBe(42);
     expect(body.result.content[0].text).toBe(JSON.stringify(body.result.structuredContent));
   });
 
   it("treats null listNews arguments as not given", async () => {
-    vi.mocked(fetchNews).mockResolvedValue({
-      content: [],
-      currentPage: 0,
-      pageSize: 15,
-      totalElements: 0,
-      totalPages: 0,
-      last: true,
+    vi.mocked(readNewsList).mockResolvedValue({
+      kind: "fresh",
+      data: {
+        content: [],
+        currentPage: 0,
+        pageSize: 15,
+        totalElements: 0,
+        totalPages: 0,
+        last: true,
+      },
     });
 
     await callTool("listNews", { place: null, page: null, size: null }, "203.0.113.65");
 
-    expect(fetchNews).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
+    expect(readNewsList).toHaveBeenCalledWith({ place: undefined, page: 0, size: 15 });
+  });
+
+  it("returns a tool error when the news service is unavailable", async () => {
+    vi.mocked(readNewsList).mockResolvedValue({ kind: "unavailable" });
+
+    const body = await callTool("listNews", {}, "203.0.113.67");
+
+    expect(body.result.isError).toBe(true);
+    expect(body.result.structuredContent).toBeUndefined();
   });
 
   it("links each news item to its article page under its place", async () => {
@@ -484,30 +531,33 @@ describe("MCP route", () => {
       readingTime: 3,
       visits: 0,
     };
-    vi.mocked(fetchNews).mockResolvedValue({
-      content: [
-        {
-          ...article,
-          id: "n1",
-          slug: "festa-major",
-          title: "Festa major",
-          city,
-          region,
-        },
-        {
-          ...article,
-          id: "n2",
-          slug: "sense-ciutat",
-          title: "Sense ciutat",
-          region,
-        },
-        { ...article, id: "n3", slug: "general", title: "General" },
-      ],
-      currentPage: 0,
-      pageSize: 15,
-      totalElements: 3,
-      totalPages: 1,
-      last: true,
+    vi.mocked(readNewsList).mockResolvedValue({
+      kind: "fresh",
+      data: {
+        content: [
+          {
+            ...article,
+            id: "n1",
+            slug: "festa-major",
+            title: "Festa major",
+            city,
+            region,
+          },
+          {
+            ...article,
+            id: "n2",
+            slug: "sense-ciutat",
+            title: "Sense ciutat",
+            region,
+          },
+          { ...article, id: "n3", slug: "general", title: "General" },
+        ],
+        currentPage: 0,
+        pageSize: 15,
+        totalElements: 3,
+        totalPages: 1,
+        last: true,
+      },
     });
 
     const body = await callTool("listNews", {}, "203.0.113.66");
@@ -748,13 +798,16 @@ describe("MCP route", () => {
         "listNews",
         {},
         () =>
-          vi.mocked(fetchNews).mockResolvedValue({
-            content: [newsItem],
-            currentPage: 0,
-            pageSize: 15,
-            totalElements: 1,
-            totalPages: 1,
-            last: true,
+          vi.mocked(readNewsList).mockResolvedValue({
+            kind: "fresh",
+            data: {
+              content: [newsItem],
+              currentPage: 0,
+              pageSize: 15,
+              totalElements: 1,
+              totalPages: 1,
+              last: true,
+            },
           }),
       ],
       [

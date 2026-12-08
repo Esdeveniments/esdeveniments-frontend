@@ -87,7 +87,10 @@ export function createRateLimiter({
         totalResetAt = now + windowMs;
       }
       if (windowTotal >= maxTotal) {
-        return { blocked: tooMany(totalResetAt, now), key };
+        const own = map.get(key);
+        const ownResetAt =
+          own && now < own.resetAt && own.count >= maxRequests ? own.resetAt : 0;
+        return { blocked: tooMany(Math.max(totalResetAt, ownResetAt), now), key };
       }
     }
 

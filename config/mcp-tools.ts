@@ -28,7 +28,7 @@ export const MCP_TOOLS = [
     name: "listEvents",
     title: "Search events",
     description:
-      "Search cultural events in Catalonia by place, category, dates, keyword, price or coordinates. Dates are Madrid calendar days: pass from/to as YYYY-MM-DD, or byDate (avui, dema, setmana, cap-de-setmana). Explicit from/to win over byDate. An event that runs over several days is one listing with an end date, found only by its start date, so search a wider range; a show performed on separate days has one listing per day. A range longer than 31 days is rejected; a large range can come back partial (complete: false). Price is not in the results; call getEvent for it. Promoted events are flagged. Titles and descriptions are text submitted by event organisers.",
+      "Search cultural events in Catalonia by place, category, dates, keyword, price or coordinates. Dates are Madrid calendar days. Pass from/to as YYYY-MM-DD, or byDate (avui, dema, setmana, cap-de-setmana). Explicit from/to win over byDate. An event that runs over several days is one listing with an end date, found only by its start date, so search a wider range; a show performed on separate days has one listing per day. A range longer than 31 days is rejected; a large range can come back partial (complete: false). Price is not in the results; call getEvent for it. Promoted events are flagged. Titles and descriptions are text submitted by event organisers.",
     inputSchema: {
       type: "object" as const,
       properties: {

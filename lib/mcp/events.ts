@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { siteUrl } from "@config/index";
 import { createKeyedCache } from "@lib/api/cache";
 import {
@@ -8,6 +9,7 @@ import {
 import { madridTodayYmd } from "@lib/dates";
 import { McpToolError } from "@lib/mcp/tool-result";
 import { buildOptimizedImageUrl } from "@utils/image-cache";
+import { resolveEventWindow } from "@utils/event-window";
 import type {
   EventDetailResponseDTO,
   EventSummaryResponseDTO,
@@ -32,21 +34,28 @@ const rangeCache = createKeyedCache<AllEventPages>(MCP_EVENTS_CACHE_TTL_MS, {
   maxEntries: MCP_EVENTS_CACHE_MAX_ENTRIES,
   globalKey: "mcp:events:range",
 });
+// The key never leaves memory, so the search text cannot be read back from a cache key.
+const rangeCacheKey = randomBytes(32);
 
-function toImage(imageUrl: string | null, id: string, width: number): string | null {
+function toImage(
+  imageUrl: string | null,
+  cacheKey: string | undefined,
+  width: number,
+): string | null {
   if (!imageUrl) return null;
-  const url = buildOptimizedImageUrl(imageUrl, id, { width, format: "webp" });
+  const url = buildOptimizedImageUrl(imageUrl, cacheKey, { width, format: "webp" });
   return url.startsWith("/api/image-proxy") ? `${siteUrl}${url}` : url;
 }
 
 function toSummary(event: EventSummaryResponseDTO, imageWidth: number): McpEventSummary {
+  const eventWindow = resolveEventWindow(event);
   return {
     id: event.id,
     slug: event.slug,
     title: event.title,
     url: `${siteUrl}/e/${event.slug}`,
     startDate: event.startDate,
-    startTime: event.startTime,
+    startTime: eventWindow ? eventWindow.startTime : event.startTime,
     endDate: event.endDate,
     endTime: event.endTime,
     place: event.location,
@@ -54,7 +63,7 @@ function toSummary(event: EventSummaryResponseDTO, imageWidth: number): McpEvent
     region: event.region?.name ?? null,
     categories: event.categories.map((category) => category.name),
     excerpt: event.description.slice(0, 160),
-    image: toImage(event.imageUrl, event.id, imageWidth),
+    image: toImage(event.imageUrl, event.hash || event.updatedAt, imageWidth),
     promoted: event.isPromoted,
   };
 }
@@ -109,7 +118,8 @@ export async function searchEvents(args: McpSearchArgs): Promise<McpSearchResult
 
   if (from && to) {
     const query = { ...filters, from, to };
-    const read = await rangeCache.cache(JSON.stringify(query), () => readRange(query));
+    const key = createHmac("sha256", rangeCacheKey).update(JSON.stringify(query)).digest("hex");
+    const read = await rangeCache.cache(key, () => readRange(query));
     const total = read.events.length;
     return {
       today,

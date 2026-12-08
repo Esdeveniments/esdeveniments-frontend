@@ -133,6 +133,25 @@ describe("createRateLimiter", () => {
     vi.useRealTimers();
   });
 
+  it("waits for the later window when the total and the key both block", () => {
+    vi.useFakeTimers();
+
+    const limiter = createRateLimiter({ maxRequests: 1, maxTotal: 2, windowMs: 60_000 });
+    const reqA = makeRequest({ "x-real-ip": "1.2.3.4" });
+    const reqB = makeRequest({ "x-real-ip": "5.6.7.8" });
+
+    limiter.check(reqB);
+    vi.advanceTimersByTime(30_000);
+    limiter.check(reqA);
+    vi.advanceTimersByTime(1_000);
+
+    const blocked = limiter.check(reqA);
+
+    expect(blocked!.headers.get("Retry-After")).toBe("59");
+
+    vi.useRealTimers();
+  });
+
   it("extracts IP from x-forwarded-for (last entry)", () => {
     const limiter = createRateLimiter({ maxRequests: 1, windowMs: 60_000 });
 

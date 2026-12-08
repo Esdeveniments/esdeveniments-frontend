@@ -35,6 +35,7 @@ yarn build:development && yarn start:development
 ## Scripts
 
 - prebuild: generate `public/sw.js` (from `public/sw-template.js`) and `public/robots.txt`. `dev` and `build` do not run it.
+- build/dev/dev:inspect/prebuild: also copy the MCP Apps bundle to `public/static/ext-apps-v*/` (gitignored) for the MCP cards.
 - dev: start Next.js.
 - dev:inspect: start Next.js with Node.js debugger enabled (`next dev --inspect`)
 - build/start: production build and serve. Sitemaps are App Router routes (`app/sitemap.xml`, `app/server-*-sitemap.xml`).
@@ -53,6 +54,7 @@ yarn build:development && yarn start:development
 - lib/, utils/, config/, types/
 - styles/, public/, scripts/ (e.g., `generate-sw.mjs`), docs/
 - test/ (Vitest), e2e/ (Playwright)
+- plugins/ (OpenAI app package for the MCP connector)
 - Path aliases in tsconfig: `@components/*`, `@utils/*`, etc.
 - Next.js 16 note: the old `middleware.ts` is now `proxy.ts`; keep locale detection, canonical redirects, CSP, and cache headers centralized there.
 

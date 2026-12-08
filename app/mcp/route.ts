@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import { siteUrl } from "@config/index";
 import { captureException, captureMessage } from "@sentry/nextjs";
-import { fetchNews } from "@lib/api/news";
+import { readNewsList } from "@lib/api/news";
 import { fetchCategories } from "@lib/api/categories";
 import { fetchPlaces } from "@lib/api/places";
 import type { JsonRpcRequest, JsonRpcResponse, McpToolResult } from "types/mcp";
@@ -40,6 +40,12 @@ function pickProtocolVersion(value: unknown): string {
   return typeof value === "string" && isSupportedProtocolVersion(value)
     ? value
     : MCP_PROTOCOL_VERSION;
+}
+
+function versionFor(req: JsonRpcRequest, headerVersion: string): string {
+  return req.method === "initialize"
+    ? pickProtocolVersion(req.params?.protocolVersion)
+    : headerVersion;
 }
 const MAX_MCP_BODY_BYTES = 100_000;
 const MAX_MCP_BATCH_SIZE = 5;
@@ -137,11 +143,15 @@ async function handleToolCall(
     }
 
     case "listNews": {
-      const data = await fetchNews({
+      const news = await readNewsList({
         place: typeof args.place === "string" ? args.place : undefined,
         page: Number.isInteger(args.page) ? Math.max(0, args.page as number) : 0,
         size: Number.isInteger(args.size) ? Math.max(1, Math.min(args.size as number, 50)) : 15,
       });
+      if (news.kind === "unavailable") {
+        return toolError("The news service is temporarily unavailable. Try again in a moment.");
+      }
+      const data = news.data;
       const result = {
         news: data.content.map((n) => ({
           title: n.title,
@@ -356,20 +366,23 @@ export async function POST(request: NextRequest) {
     }
 
     const responses: JsonRpcResponse[] = [];
+    let responseVersion = headerVersion;
     for (const req of body) {
       if (!isJsonRpcRequest(req)) {
         responses.push(jsonRpcError(null, -32600, "Invalid JSON-RPC request"));
       } else if ("id" in req) {
-        responses.push(await handleRequest(req, headerVersion));
+        const version = versionFor(req, headerVersion);
+        if (req.method === "initialize") responseVersion = version;
+        responses.push(await handleRequest(req, version));
       }
     }
 
     if (wantsSse) {
-      return sseResponse(responses, headerVersion);
+      return sseResponse(responses, responseVersion);
     }
     return new Response(JSON.stringify(responses), {
       status: 200,
-      headers: mcpHeaders(headerVersion),
+      headers: mcpHeaders(responseVersion),
     });
   }
 
@@ -378,10 +391,7 @@ export async function POST(request: NextRequest) {
     return jsonRpcErrorResponse(400, -32600, "Invalid JSON-RPC request");
   }
 
-  const version =
-    body.method === "initialize"
-      ? pickProtocolVersion(body.params?.protocolVersion)
-      : headerVersion;
+  const version = versionFor(body, headerVersion);
 
   // A request without an id is a notification: the server accepts it and answers nothing.
   if (!("id" in body)) {

@@ -199,6 +199,49 @@ describe("searchEvents", () => {
     expect(image).toContain("format=webp");
   });
 
+  it("keys the image URL by the event hash, so a new poster gets a new URL", async () => {
+    respondWith([summary({ hash: "abc123", imageUrl: "https://example.com/poster.jpg" })], 1);
+
+    const result = await searchEvents(args({ place: "reus" }));
+    const image = decodeURIComponent(result.events[0].image ?? "");
+
+    expect(image).toContain("poster.jpg?v=abc123");
+  });
+
+  it("keys the image URL by updatedAt when the event has no hash", async () => {
+    respondWith(
+      [
+        summary({
+          hash: "",
+          updatedAt: "2026-12-01T10:00:00Z",
+          imageUrl: "https://example.com/poster.jpg",
+        }),
+      ],
+      1,
+    );
+
+    const result = await searchEvents(args({ place: "reus" }));
+    const image = decodeURIComponent(decodeURIComponent(result.events[0].image ?? ""));
+
+    expect(image).toContain("poster.jpg?v=2026-12-01T10:00:00Z");
+  });
+
+  it("leaves the start time out for an all-day event", async () => {
+    respondWith([summary({ startTime: "00:00" })], 1);
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].startTime).toBeNull();
+  });
+
+  it("keeps a real start time", async () => {
+    respondWith([summary({ startTime: "17:30:00" })], 1);
+
+    const result = await searchEvents(args({ place: "vic" }));
+
+    expect(result.events[0].startTime).toBe("17:30");
+  });
+
   it("throws a tool error when the backend fails", async () => {
     vi.mocked(fetchWithHmac).mockResolvedValue(new Response("boom", { status: 500 }));
 

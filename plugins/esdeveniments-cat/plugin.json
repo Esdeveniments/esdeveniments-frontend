@@ -45,7 +45,7 @@
               "description": "Search weekend events",
               "prompt": "Què podem fer a Cardedeu dissabte i diumenge? Dona'm tres plans amb la data i l'enllaç.",
               "tools_triggered": "listEvents",
-              "expected_behavior": "Calls listEvents for Cardedeu with the weekend range. Every plan falls on Saturday or Sunday, links to its event page and appears once. A start time the listing does not have is not invented."
+              "expected_behavior": "Calls listEvents for Cardedeu with the weekend range. Every plan falls on Saturday or Sunday, links to its event page and appears once. It does not invent a start time the listing lacks."
             },
             {
               "description": "Open the first listing",

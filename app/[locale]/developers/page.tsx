@@ -15,6 +15,10 @@ import {
   DocsLink,
 } from "@components/ui/developers/DocsPrimitives";
 import { toLocalizedUrl } from "@utils/i18n-seo";
+import {
+  MCP_RATE_LIMIT_PER_MINUTE,
+  MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
+} from "@utils/constants";
 import type { AppLocale } from "types/i18n";
 
 const QUICKSTART = [
@@ -99,7 +103,12 @@ const DevelopersPage: NextPage = async () => {
 
           <section className="stack gap-2">
             <h2 className="heading-3">{t("keysTitle")}</h2>
-            <p className="body-normal text-foreground/80">{t("keysBody")}</p>
+            <p className="body-normal text-foreground/80">
+              {t("keysBody", {
+                perIp: MCP_RATE_LIMIT_PER_MINUTE,
+                total: MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
+              })}
+            </p>
           </section>
 
           <section className="stack gap-3">

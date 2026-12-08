@@ -127,7 +127,7 @@ export async function GET() {
               name: "free",
               in: "query",
               schema: { type: "boolean" },
-              description: "true for free events (the price is in the event detail), false for paid events only",
+              description: "true for free events (no price given counts as free), false for paid events only",
             },
             {
               name: "lat",
