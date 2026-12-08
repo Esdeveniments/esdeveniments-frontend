@@ -1,9 +1,13 @@
 import type { EventSummaryResponseDTO } from "types/api/event";
 import type {
   FestaMajorAct,
+  FestaMajorActState,
+  FestaMajorDayGroup,
+  FestaMajorDayNeighborResult,
   FestaMajorEdition,
   FestaMajorEditionSummary,
   FestaMajorName,
+  FestaMajorTimeSlot,
   FestaMajorYearChoice,
 } from "types/festa-major";
 import {
@@ -11,7 +15,11 @@ import {
   FESTA_MAJOR_MIN_INDEXABLE_ACTS,
   MS_PER_DAY,
 } from "./constants";
+import { addDaysYmd } from "./date-helpers";
+import { madridWallClockMs, wallClockDay, wallClockMs } from "./event-window";
+import { computeTemporalStatus } from "./event-status";
 import { consolidateKeys, extractFestaName } from "./festa-major-name";
+import { festaDayAnchorId } from "./festa-major-paths";
 import { dropPlaceParts, normalizeForSearch } from "./string-helpers";
 import { stripHtmlTags } from "./sanitize";
 
@@ -56,6 +64,7 @@ export function toFestaMajorAct(
   const title = stripHtmlTags(event.title ?? "");
   if (!startDate || !event.slug || !title) return null;
   const endDate = ymd(event.endDate);
+  const url = event.url?.trim();
   return {
     id: String(event.id),
     slug: event.slug,
@@ -71,6 +80,7 @@ export function toFestaMajorAct(
       event.region?.name,
     ),
     ...(event.imageUrl?.trim() ? { imageUrl: event.imageUrl } : {}),
+    ...(url && /^https?:\/\//i.test(url) ? { url } : {}),
   };
 }
 
@@ -83,7 +93,10 @@ export function dedupeActs<T extends FestaMajorAct>(acts: T[]): T[] {
   const seen = new Set<string>();
   const kept = new Set<T>();
   const preferred = acts.toSorted(
-    (a, b) => b.endDate.localeCompare(a.endDate) || a.id.localeCompare(b.id),
+    (a, b) =>
+      b.endDate.localeCompare(a.endDate) ||
+      Number(a.id) - Number(b.id) ||
+      a.id.localeCompare(b.id),
   );
   for (const act of preferred) {
     const keys = [
@@ -281,4 +294,177 @@ export const formatMonthHeading = (date: string, locale: string): string =>
     new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
       new Date(`${date}T12:00:00Z`),
     ),
+  );
+
+/**
+ * Acts sent without a real hour arrive as "00:00": the backend's "no time".
+ */
+export const isUntimedAct = (startTime?: string | null): boolean =>
+  !startTime || startTime.slice(0, 5) === "00:00";
+
+/** Timed acts before 06:00 belong to the previous evening's festa day. */
+export const isAfterMidnightAct = (startTime?: string | null): boolean =>
+  !isUntimedAct(startTime) && Number(startTime!.slice(0, 2)) < 6;
+
+/** The festa day an act belongs to: after-midnight acts count as the night before. */
+export const festaDayOf = (
+  act: Pick<FestaMajorAct, "startDate" | "startTime">,
+): string =>
+  isAfterMidnightAct(act.startTime)
+    ? addDaysYmd(act.startDate, -1)
+    : act.startDate;
+
+/** The festa day a wall-clock instant falls in (before 06:00 Madrid, the night before). */
+export const festaDayForInstant = (instant: Date): string => {
+  const ms = madridWallClockMs(instant);
+  const day = wallClockDay(ms);
+  return new Date(ms).getUTCHours() < 6 ? addDaysYmd(day, -1) : day;
+};
+
+/** Minutes into the festa day (06:00–06:00); untimed acts sort near the end. */
+export const minutesSinceFestaDayStart = (
+  startTime?: string | null,
+): number => {
+  if (isUntimedAct(startTime)) return 2000;
+  const hour = Number(startTime!.slice(0, 2));
+  const min = Number(startTime!.slice(3, 5));
+  return hour < 6 ? (hour + 18) * 60 + min : (hour - 6) * 60 + min;
+};
+
+/** The time-of-day filter slot an act falls in; "" for untimed acts. */
+export const getTimeSlot = (
+  startTime?: string | null,
+): FestaMajorTimeSlot | "" => {
+  if (isUntimedAct(startTime)) return "";
+  const hour = Number(startTime!.slice(0, 2));
+  if (hour < 6) return "nit";
+  if (hour < 13) return "mati";
+  if (hour < 20) return "tarda";
+  return "vespre";
+};
+
+export const compareFestaDayActs = (
+  a: FestaMajorAct,
+  b: FestaMajorAct,
+): number =>
+  festaDayOf(a).localeCompare(festaDayOf(b)) ||
+  minutesSinceFestaDayStart(a.startTime) -
+    minutesSinceFestaDayStart(b.startTime) ||
+  a.title.localeCompare(b.title);
+
+/** The Madrid wall-clock ms when an act stops covering the programme. */
+export const actEndWallClockMs = (
+  act: Pick<
+    FestaMajorAct,
+    "startDate" | "startTime" | "endDate" | "endTime"
+  >,
+): number => {
+  const endTime = act.endTime?.slice(0, 5);
+  if (endTime && endTime !== "00:00") {
+    let endMs = wallClockMs(act.endDate, endTime);
+    if (
+      !isUntimedAct(act.startTime) &&
+      act.endDate === act.startDate &&
+      endMs <= wallClockMs(act.startDate, act.startTime!.slice(0, 5))
+    ) {
+      endMs += MS_PER_DAY; // ends past midnight on the "same" date
+    }
+    return endMs;
+  }
+  // An explicit midnight end means it stops at 00:00, covering nothing that day.
+  if (endTime === "00:00" && act.endDate > act.startDate) {
+    return wallClockMs(act.endDate, "00:00");
+  }
+  return wallClockMs(addDaysYmd(act.endDate, 1), "00:00");
+};
+
+/** Whether a multi-day act still runs during `day` (which starts at 06:00). */
+export const actCoversFestaDay = (
+  act: FestaMajorAct,
+  day: string,
+): boolean =>
+  day > festaDayOf(act) && actEndWallClockMs(act) > wallClockMs(day, "06:00");
+
+export const isMultiDayAct = (act: FestaMajorAct): boolean =>
+  actCoversFestaDay(act, addDaysYmd(festaDayOf(act), 1));
+
+/** An edition's acts grouped into festa days, with carried-over "also" acts. */
+export function groupEditionDays(
+  edition: FestaMajorEdition,
+): FestaMajorDayGroup[] {
+  const byDay = new Map<string, FestaMajorAct[]>();
+  for (const act of edition.acts) {
+    const day = festaDayOf(act);
+    byDay.set(day, [...(byDay.get(day) ?? []), act]);
+  }
+  return [...byDay.keys()].sort().map((day) => ({
+    day,
+    anchorId: festaDayAnchorId(edition.key, day),
+    acts: (byDay.get(day) ?? []).sort(compareFestaDayActs),
+    also: edition.acts
+      .filter((act) => actCoversFestaDay(act, day))
+      .sort(compareFestaDayActs),
+  }));
+}
+
+/** How an act shows against `now` on the programme. */
+export const getActDisplayState = (
+  act: FestaMajorAct,
+  now: Date,
+): FestaMajorActState => {
+  const status = computeTemporalStatus(
+    act.startDate,
+    act.endDate,
+    now,
+    act.startTime,
+    act.endTime,
+  );
+  if (status.state === "past") return "past";
+  if (status.state === "upcoming") return "upcoming";
+  if (isUntimedAct(act.startTime)) return "upcoming";
+  return act.endTime && act.endTime.slice(0, 5) !== "00:00"
+    ? "live"
+    : "started";
+};
+
+const MAX_NEIGHBOR_ACTS = 5;
+
+/**
+ * The acts sharing `currentAct`'s festa day inside its own edition (never a
+ * neighbouring named festa's), centered on the current act, at most 5.
+ */
+export function selectSameDayNeighbors(
+  acts: FestaMajorAct[],
+  currentAct: Pick<FestaMajorAct, "id" | "startDate" | "startTime">,
+  townLabel: string,
+): FestaMajorDayNeighborResult | null {
+  const editions = groupEditions(dedupeActs(acts), townLabel);
+  const edition = editions.find((e) =>
+    e.acts.some((a) => a.id === currentAct.id),
+  );
+  if (!edition) return null;
+  const festaDay = festaDayOf(currentAct);
+  const list = edition.acts
+    .filter((a) => festaDayOf(a) === festaDay)
+    .sort(compareFestaDayActs);
+  const idx = list.findIndex((a) => a.id === currentAct.id);
+  if (idx === -1 || list.length <= 1) return null;
+  const from = Math.max(0, Math.min(idx - 2, list.length - MAX_NEIGHBOR_ACTS));
+  return {
+    festaDay,
+    editionLabel: edition.label,
+    editionKey: edition.key,
+    acts: list.slice(from, from + MAX_NEIGHBOR_ACTS),
+    currentIndex: idx - from,
+  };
+}
+
+/** "Dv 4" / "Fri 4" for a day chip on the programme rail. */
+export const formatShortDayChip = (date: string, locale: string): string =>
+  capitalize(
+    new Intl.DateTimeFormat(locale, {
+      weekday: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${date}T12:00:00Z`)),
   );

@@ -356,4 +356,34 @@ describe("FestaMajorPageView", () => {
     expect(html).not.toContain('data-testid="festa-major-directory"');
     expect(html).toContain('data-testid="festa-major-programme"');
   });
+
+  it("town place renders the hub header without a cover; past editions link the source", async () => {
+    const data = buildFestaMajorPageData({
+      place: townPlace,
+      years: years(
+        [],
+        [
+          {
+            ...act("Festa Major: ball", "2025-08-10"),
+            imageUrl: "https://x/p.jpg",
+            url: "https://malgrat.cat/festa-major",
+          },
+          ...acts("Festa Major: concert", "2025-08-11", 5),
+        ],
+      ),
+      currentYear: 2026,
+      today: "2026-01-20",
+    });
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({ data, locale: "ca" }),
+    );
+    // HubHeader: parent-only visual breadcrumbs, no 3:2 cover, no preload.
+    expect(html).toContain('href="/festes-majors"');
+    expect(html).not.toContain("aspect-[3/2]");
+    expect(html).not.toContain('rel="preload"');
+    // Past-edition notice + official source link.
+    expect(html).toContain("Mostrant el programa del 2025.");
+    expect(html).toContain('href="https://malgrat.cat/festa-major"');
+    expect(html).toContain("Font oficial");
+  });
 });

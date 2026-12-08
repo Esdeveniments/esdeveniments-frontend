@@ -1,10 +1,7 @@
 import JsonLdServer from "@components/partials/JsonLdServer";
 import SitemapLayout from "@components/ui/sitemap/SitemapLayout";
-import SitemapBreadcrumb from "@components/ui/sitemap/SitemapBreadcrumb";
 import HubHeader from "@components/ui/directory/HubHeader";
 import SponsorBannerSlot from "@components/ui/sponsor/SponsorBannerSlot";
-import Image from "@components/ui/common/image";
-import ImagePreload from "@components/ui/common/image/ImagePreload";
 import FestaMajorDirectory, {
   FestaMajorStats,
 } from "@components/ui/festaMajor/FestaMajorDirectory";
@@ -18,7 +15,11 @@ import {
 } from "@lib/seo/festa-major";
 import { formatShortDateRange } from "@utils/date-helpers";
 import { formatPlacePhrases } from "@utils/string-helpers";
-import { mainEdition } from "@utils/festa-major";
+import {
+  festaDayForInstant,
+  groupEditionDays,
+  mainEdition,
+} from "@utils/festa-major";
 import { splitSpotlightTowns } from "@utils/festa-major-calendar";
 import { festaMajorPath } from "@utils/festa-major-paths";
 import {
@@ -31,6 +32,7 @@ import type { FestaMajorPageViewProps } from "types/props";
 export default async function FestaMajorPageView({
   data,
   locale,
+  now: propNow,
 }: FestaMajorPageViewProps) {
   const { t, title, metaDescription, breadcrumbs, placeOf } =
     await getFestaMajorCopy(data, locale);
@@ -44,13 +46,12 @@ export default async function FestaMajorPageView({
     breadcrumbs,
   });
 
+  const now = propNow ?? new Date();
+  const festaToday = festaDayForInstant(now);
+
   // The hub gives its main festa's dates.
   const main = shown ? mainEdition(shown.editions) : null;
   const dates = main ? formatShortDateRange(main.start, main.end, locale) : "";
-  // The first act with an image (often the festa's poster) is the page's LCP.
-  const cover = [...(main?.acts ?? []), ...(shown?.announced ?? [])].find(
-    (act) => act.imageUrl,
-  );
   const regionPhrases = place.regionLabel
     ? formatPlacePhrases(place.regionLabel, "region", locale)
     : null;
@@ -123,52 +124,64 @@ export default async function FestaMajorPageView({
     );
   }
 
+  const totalDays = shown
+    ? shown.editions.reduce((n, e) => n + groupEditionDays(e).length, 0)
+    : 0;
+  const townStats =
+    shown && shown.acts.length > 0 ? (
+      <>
+        {dates && <span>{dates}</span>}
+        {dates && <span aria-hidden="true">·</span>}
+        <span>{t("actsCount", { count: shown.acts.length })}</span>
+        <span aria-hidden="true">·</span>
+        <span>{t("daysCount", { count: totalDays })}</span>
+      </>
+    ) : undefined;
+  const officialUrl = shown?.acts.find((act) => act.url)?.url;
+  const showPastNotice = Boolean(
+    shown &&
+      (!shown.isCurrentYear ||
+        shown.acts.every((act) => act.endDate < festaToday)),
+  );
+
   return (
     <>
       <JsonLdServer id="festa-major-collection" data={collection} />
       {itemList && <JsonLdServer id="festa-major-itemlist" data={itemList} />}
-      <SitemapLayout>
-        <SitemapBreadcrumb items={breadcrumbs} />
-        <header className="stack gap-2 text-center">
-          <h1 className="heading-2">{title}</h1>
-          {shown && shown.acts.length > 0 && (
-            <p className="body-normal text-foreground/80">
-              {t("intro", { count: shown.acts.length })}
-              {dates &&
-                ` ${
-                  main?.label
-                    ? t("introFestaDates", { festa: main.label, dates })
-                    : t("introDates", { dates })
-                }`}
-            </p>
-          )}
-          {shown && !shown.isCurrentYear && (
-            <p className="body-small text-muted-foreground">
-              {t("previousYearNotice", { currentYear, year: shown.year })}
-            </p>
-          )}
-        </header>
+      <SitemapLayout testId="festa-major-town-page">
+        <HubHeader
+          breadcrumbs={breadcrumbs}
+          title={title}
+          lead={main?.label ?? undefined}
+          stats={townStats}
+        />
 
-        {cover?.imageUrl && (
-          <>
-            <ImagePreload image={cover.imageUrl} context="featured" />
-            <div className="relative w-full max-w-2xl mx-auto aspect-[3/2] overflow-hidden rounded-card bg-muted">
-              <Image
-                image={cover.imageUrl}
-                title={cover.title}
-                priority
-                context="featured"
-                className="w-full h-full"
-              />
-            </div>
-          </>
+        {shown && showPastNotice && (
+          <p className="body-small text-muted-foreground">
+            {t("previousYearNotice", { year: shown.year })}
+            {officialUrl && (
+              <>
+                {" "}
+                <a
+                  href={officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-primary-dark hover:underline"
+                >
+                  {t("officialSourceLink")}
+                </a>
+              </>
+            )}
+          </p>
         )}
 
         {!data.available && (
-          <p className="body-normal text-center">{t("unavailable")}</p>
+          <p className="body-normal text-muted-foreground">{t("unavailable")}</p>
         )}
         {shown && shown.acts.length === 0 && (
-          <p className="body-normal text-center">{t("empty", { placeOf })}</p>
+          <p className="body-normal text-muted-foreground">
+            {t("empty", { placeOf })}
+          </p>
         )}
 
         {shown && shown.announced.length > 0 && (
@@ -184,7 +197,8 @@ export default async function FestaMajorPageView({
               },
             ]}
             locale={locale}
-            today={today}
+            today={festaToday}
+            now={now}
             mutePast
             ownFestaLabel={ownFestaLabel}
           />
@@ -213,8 +227,10 @@ export default async function FestaMajorPageView({
             title={t("programmeTitle")}
             editions={shown.editions}
             locale={locale}
-            today={today}
+            today={festaToday}
+            now={now}
             mutePast={shown.isCurrentYear}
+            showControls
             ownFestaLabel={ownFestaLabel}
           />
         )}

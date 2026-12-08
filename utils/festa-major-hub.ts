@@ -52,6 +52,7 @@ const leanAct = ({
   endTime,
   location,
   imageUrl,
+  url,
 }: FestaMajorAct): FestaMajorAct => ({
   id,
   slug,
@@ -62,6 +63,7 @@ const leanAct = ({
   endTime,
   location,
   ...(imageUrl ? { imageUrl } : {}),
+  ...(url ? { url } : {}),
 });
 
 const yearEditions = (

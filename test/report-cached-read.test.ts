@@ -23,7 +23,7 @@ vi.mock("@utils/festa-major-calendar", async (importOriginal) => {
 });
 
 import { reportCachedReadFailure } from "@lib/api/report-cached-read";
-import { fetchFestaMajorCalendar, fetchFestaMajorPlace } from "@lib/api/festes-majors";
+import { fetchFestaMajorCalendar, fetchFestaMajorPlace, getFestaDayActs } from "@lib/api/festes-majors";
 import { fetchFestivityPage } from "@lib/api/festivities";
 
 const backendFailure = new Error("fetchAllEventPagesExternal: HTTP 503");
@@ -105,6 +105,18 @@ describe("reads inside use cache report their own failure", () => {
 
     expect(cacheLife).toHaveBeenCalledWith(life);
     expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("festa major day acts: reports the failed read and rethrows", async () => {
+    await expect(getFestaDayActs("cardedeu", "2026-08-15")).rejects.toBe(
+      backendFailure,
+    );
+
+    expect(captureException).toHaveBeenCalledOnce();
+    expect(captureException).toHaveBeenCalledWith(backendFailure, {
+      tags: { section: "festes-majors" },
+      extra: { place: "cardedeu", festaDay: "2026-08-15" },
+    });
   });
 
   it("festivity page: reports once and renders as unavailable", async () => {

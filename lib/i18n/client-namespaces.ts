@@ -75,7 +75,10 @@ const EVENT_FORM_PATHS = [
 // so other pages don't carry them in their RSC payload. A nested route gets
 // its parents' scopes too. The guard test checks which files may read each.
 export const ROUTE_CLIENT_PATHS: Record<RouteMessagesScope, readonly string[]> = {
-  directory: ["Components.DirectoryFilterBar"],
+  directory: [
+    "Components.DirectoryFilterBar",
+    "Components.FestaMajorProgramme",
+  ],
   publish: ["App.Publish", ...EVENT_FORM_PATHS],
   eventEdit: ["App.EventEdit", ...EVENT_FORM_PATHS],
   eventPromote: ["App.EventPromote"],

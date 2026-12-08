@@ -9,7 +9,7 @@ import {
 } from "@utils/event-helpers";
 import { getCachedEventBySlug } from "@lib/api/events";
 import { cacheLife, cacheTag } from "next/cache";
-import { eventsTag, eventTag } from "@lib/cache/tags";
+import { eventsTag, eventTag, placeTag } from "@lib/cache/tags";
 import { Metadata } from "next";
 import { siteUrl } from "@config/index";
 import { generateEventMetadata } from "@lib/meta";
@@ -30,6 +30,11 @@ import FestaMajorHubLink from "@components/ui/festaMajor/FestaMajorHubLink";
 import FestivityHubLink from "@components/ui/festivity/FestivityHubLink";
 import NextEditionLink from "./components/NextEditionLink";
 import { isFestaMajorTitle } from "@utils/festa-major-name";
+import { festaDayOf, selectSameDayNeighbors } from "@utils/festa-major";
+import { formatPlacePhrases } from "@utils/string-helpers";
+import { getFestaDayActs } from "@lib/api/festes-majors";
+import FestaMajorActBlock from "@components/ui/festaMajor/FestaMajorActBlock";
+import type { FestaMajorDayNeighborResult } from "types/festa-major";
 import Breadcrumbs from "@components/ui/common/Breadcrumbs";
 import PwaBackButton from "@components/ui/common/PwaBackButton";
 import type {
@@ -401,6 +406,48 @@ async function EventPageBody({
     event.endTime,
     statusLabels
   );
+  // On a festa major act, the acts sharing its festa day (06:00–06:00) in the
+  // same edition replace the hub link and report link.
+  let festaNeighbors: FestaMajorDayNeighborResult | null = null;
+  const isFestaMajorAct =
+    Boolean(citySlug && cityName) && isFestaMajorTitle(event.title);
+  if (isFestaMajorAct && citySlug) {
+    cacheTag(placeTag(citySlug));
+    const actStartDay = event.startDate?.slice(0, 10);
+    if (actStartDay && /^\d{4}-\d{2}-\d{2}$/.test(actStartDay)) {
+      try {
+        const actFestaDay = festaDayOf({
+          startDate: actStartDay,
+          startTime: event.startTime || null,
+        });
+        const dayResult = await getFestaDayActs(citySlug, actFestaDay);
+        if (dayResult.complete) {
+          festaNeighbors = selectSameDayNeighbors(
+            dayResult.acts,
+            {
+              id: String(event.id),
+              startDate: actStartDay,
+              startTime: event.startTime || null,
+            },
+            cityName || "",
+          );
+        }
+      } catch {
+        // Fall back to the plain hub link.
+      }
+    }
+  }
+  const festaLabel = festaNeighbors
+    ? (festaNeighbors.editionLabel ??
+      (await getTranslations({ locale, namespace: "Pages.FestaMajor" }))(
+        "ownFesta",
+        {
+          placeOf: formatPlacePhrases(cityName || "", "town", locale as AppLocale)
+            .placeOf,
+        },
+      ))
+    : null;
+
   // One object for the sidebar and the action bar, so the RSC payload sends it once.
   const calendar = buildCalendarEventData(event, locale as AppLocale);
 
@@ -570,7 +617,7 @@ async function EventPageBody({
                       </>
                     }
                   >
-                    {citySlug && cityName && isFestaMajorTitle(event.title) && (
+                    {isFestaMajorAct && !festaNeighbors && citySlug && cityName && (
                       <FestaMajorHubLink citySlug={citySlug} cityName={cityName} />
                     )}
                     <FestivityHubLink title={event.title} />
@@ -587,6 +634,21 @@ async function EventPageBody({
                     shareEvent={shareEvent}
                   />
                 </div>
+
+                {festaNeighbors && citySlug && cityName && (
+                  <FestaMajorActBlock
+                    citySlug={citySlug}
+                    festaLabel={festaLabel!}
+                    year={Number(festaNeighbors.festaDay.slice(0, 4))}
+                    festaDay={festaNeighbors.festaDay}
+                    acts={festaNeighbors.acts}
+                    currentActId={String(event.id)}
+                    locale={locale as AppLocale}
+                    reportOwnerId={event.owner?.id}
+                    reportTitle={title}
+                    reportUrl={toLocalizedUrl(`/e/${eventSlug}`, locale)}
+                  />
+                )}
 
                 <DetailSectionTracker section="description">
                   <CollapsibleDescription fold={fold}>
@@ -662,11 +724,13 @@ async function EventPageBody({
                   placeSlug={primaryPlaceSlug}
                 />
 
-                <EventReportLink
-                  ownerId={event.owner?.id}
-                  title={title}
-                  url={toLocalizedUrl(`/e/${eventSlug}`, locale)}
-                />
+                {!festaNeighbors && (
+                  <EventReportLink
+                    ownerId={event.owner?.id}
+                    title={title}
+                    url={toLocalizedUrl(`/e/${eventSlug}`, locale)}
+                  />
+                )}
 
                 {/* Restaurant Promotion */}
                 <Suspense fallback={null}>

@@ -1,0 +1,293 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { FestaMajorAct, FestaMajorEdition } from "types/festa-major";
+
+vi.mock("@components/ui/primitives/PressableAnchor", () => {
+  const AnchorMock = ({
+    href,
+    className,
+    children,
+  }: {
+    href: string;
+    className?: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  );
+  return { default: AnchorMock, LocalizedPressableAnchor: AnchorMock };
+});
+
+vi.mock("@app/[locale]/e/[eventId]/components/EventReportLink", () => ({
+  default: () => <span data-testid="event-report-link" />,
+}));
+
+import FestaMajorProgramme from "@components/ui/festaMajor/FestaMajorProgramme";
+import FestaMajorProgrammeControls from "@components/ui/festaMajor/FestaMajorProgrammeControls";
+import FestaMajorActBlock from "@components/ui/festaMajor/FestaMajorActBlock";
+
+let nextId = 0;
+const act = (
+  title: string,
+  startDate: string,
+  extra: Partial<FestaMajorAct> = {},
+): FestaMajorAct => ({
+  id: String(++nextId),
+  slug: `act-${nextId}`,
+  title,
+  startDate,
+  startTime: null,
+  endDate: startDate,
+  endTime: null,
+  location: "",
+  ...extra,
+});
+
+describe("FestaMajorProgrammeControls", () => {
+  const days = [
+    {
+      day: "2026-08-15",
+      anchorId: "festa-major-2026-08-15",
+      label: "Ds 15",
+      count: 2,
+      isToday: false,
+      isPast: false,
+    },
+    {
+      day: "2026-08-16",
+      anchorId: "festa-major-2026-08-16",
+      label: "Dg 16",
+      count: 1,
+      isToday: true,
+      isPast: false,
+    },
+  ];
+
+  const body = (
+    <>
+      <div data-programme-day="2026-08-15" id="festa-major-2026-08-15">
+        <span data-slot="mati">Act 1</span>
+        <span data-slot="nit">Act 2</span>
+      </div>
+      <div data-programme-day="2026-08-16" id="festa-major-2026-08-16">
+        <span data-slot="nit">Act 3</span>
+      </div>
+    </>
+  );
+
+  const renderControls = () =>
+    render(
+      <FestaMajorProgrammeControls
+        days={days}
+        hasSlots
+        programmeAnchorId="programa"
+      >
+        {body}
+      </FestaMajorProgrammeControls>,
+    );
+
+  it("renders day chips linking to #festa-… anchors, today labeled Avui", () => {
+    renderControls();
+    const chip = screen.getByTestId("festa-day-chip-2026-08-15");
+    expect(chip).toHaveAttribute("href", "#festa-major-2026-08-15");
+    expect(screen.getByTestId("festa-day-chip-2026-08-16")).toHaveTextContent(
+      "Avui",
+    );
+    expect(screen.getByTestId("festa-day-rail")).toBeInTheDocument();
+  });
+
+  it("filters acts by slot, hides empty days and shows the reset notice", () => {
+    const { container } = renderControls();
+    const scope = container.querySelector("[data-programme-scope]")!;
+
+    fireEvent.click(screen.getByRole("button", { name: "Matí" }));
+    expect(scope).toHaveAttribute("data-active-slot", "mati");
+    const day15 = container.querySelector<HTMLElement>(
+      '[data-programme-day="2026-08-15"]',
+    )!;
+    const day16 = container.querySelector<HTMLElement>(
+      '[data-programme-day="2026-08-16"]',
+    )!;
+    expect(day15.hidden).toBe(false);
+    expect(day16.hidden).toBe(true);
+
+    // No day has a "tarda" act: the empty notice offers the reset.
+    fireEvent.click(screen.getByRole("button", { name: "Tarda" }));
+    expect(screen.getByTestId("festa-slot-empty")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mostra tots" }));
+    expect(scope).not.toHaveAttribute("data-active-slot");
+    expect(day15.hidden).toBe(false);
+    expect(day16.hidden).toBe(false);
+  });
+
+  it("scrolls to the programme anchor when the hash matches nothing", () => {
+    window.location.hash = "#festa-gone";
+    renderControls();
+    // No matching element, so the fallback ran without throwing.
+    expect(document.getElementById("festa-gone")).toBeNull();
+    window.location.hash = "";
+  });
+});
+
+describe("FestaMajorProgramme", () => {
+  const now = new Date("2026-08-15T20:00:00Z"); // 22:00 CEST on the 15th
+  const edition: FestaMajorEdition = {
+    key: "",
+    label: null,
+    start: "2026-08-14",
+    end: "2026-08-17",
+    acts: [
+      act("Festa Major: Pregó", "2026-08-14", {
+        startTime: "20:00",
+        endTime: "21:00",
+      }),
+      act("Expo", "2026-08-14", { endDate: "2026-08-17" }),
+      act("Festa Major: Concert", "2026-08-15", {
+        startTime: "21:00",
+        endTime: "23:00",
+      }),
+      act("Afterparty", "2026-08-16", { startTime: "01:00", endTime: "03:00" }),
+      act("Festa Major: Ball", "2026-08-16", { startTime: "22:00" }),
+    ],
+  };
+
+  it("renders festa-day anchors, stripped titles and live/started tags", async () => {
+    const html = renderToStaticMarkup(
+      await FestaMajorProgramme({
+        id: "programa",
+        title: "Programa",
+        editions: [edition],
+        locale: "ca",
+        today: "2026-08-15",
+        now,
+        mutePast: true,
+        showControls: true,
+        ownFestaLabel: "Festa Major",
+      }),
+    );
+    expect(html).toContain('id="festa-major-2026-08-15"');
+    expect(html).toContain('data-programme-day="2026-08-15"');
+    expect(html).toContain('data-testid="festa-day-rail"');
+    // Afterparty (01:00 on the 16th) belongs to the 15th's festa day.
+    const day15 = html.indexOf('id="festa-major-2026-08-15"');
+    const day16 = html.indexOf('id="festa-major-2026-08-16"');
+    expect(html.indexOf("Afterparty", day15)).toBeLessThan(day16);
+    expect(html).toContain("de matinada");
+    // Title prefix stripped, live act flagged.
+    expect(html).toContain(">Concert<");
+    expect(html).toContain("En curs");
+    // Multi-day act shows under "També:" with its slot hook.
+    expect(html).toContain("També:");
+    expect(html).toContain('data-slot=""');
+    // Past days fold behind the details summary.
+    expect(html).toContain('data-testid="festa-past-days"');
+    expect(html).toContain("1 dia ja passat");
+  });
+
+  it("omits the rail and time filter on a 1-day 1-slot edition", async () => {
+    const single: FestaMajorEdition = {
+      key: "",
+      label: null,
+      start: "2026-08-15",
+      end: "2026-08-15",
+      acts: [act("Ball", "2026-08-15", { startTime: "21:00" })],
+    };
+    const html = renderToStaticMarkup(
+      await FestaMajorProgramme({
+        id: "programa",
+        title: "Programa",
+        editions: [single],
+        locale: "ca",
+        today: "2026-08-15",
+        now,
+        showControls: true,
+        ownFestaLabel: "Festa Major",
+      }),
+    );
+    expect(html).not.toContain("festa-day-rail");
+    expect(html).not.toContain("festa-time-filters");
+    expect(html).toContain('id="festa-major-2026-08-15"');
+  });
+
+  it("renders rail and time filter on a 2-day 2-slot edition", async () => {
+    const two: FestaMajorEdition = {
+      key: "",
+      label: null,
+      start: "2026-08-15",
+      end: "2026-08-16",
+      acts: [
+        act("Pregó", "2026-08-15", { startTime: "10:00" }),
+        act("Ball", "2026-08-16", { startTime: "22:00" }),
+      ],
+    };
+    const html = renderToStaticMarkup(
+      await FestaMajorProgramme({
+        id: "programa",
+        title: "Programa",
+        editions: [two],
+        locale: "ca",
+        today: "2026-08-15",
+        now,
+        showControls: true,
+        ownFestaLabel: "Festa Major",
+      }),
+    );
+    expect(html).toContain('data-testid="festa-day-rail"');
+    expect(html).toContain('data-testid="festa-time-filters"');
+  });
+
+  it("omits controls on editions without showControls", async () => {
+    const html = renderToStaticMarkup(
+      await FestaMajorProgramme({
+        title: "Programa",
+        editions: [edition],
+        locale: "ca",
+        today: "2026-08-15",
+        now,
+        ownFestaLabel: "Festa Major",
+      }),
+    );
+    expect(html).not.toContain("festa-day-rail");
+    expect(html).toContain('id="festa-major-2026-08-15"');
+  });
+});
+
+describe("FestaMajorActBlock", () => {
+  const acts = [
+    act("Festa Major: Pregó", "2026-08-15", { startTime: "19:00" }),
+    act("Festa Major: Concert", "2026-08-15", { startTime: "21:00" }),
+    act("Afterparty", "2026-08-16", { startTime: "01:00" }),
+  ];
+  const props = {
+    citySlug: "cardedeu",
+    festaLabel: "Festa Major",
+    year: 2026,
+    festaDay: "2026-08-15",
+    acts,
+    currentActId: acts[1].id,
+    locale: "ca" as const,
+    reportTitle: "Concert",
+    reportUrl: "https://www.esdeveniments.cat/e/act-2",
+  };
+
+  it("links siblings, marks the current act and links the full programme", async () => {
+    const html = renderToStaticMarkup(
+      await FestaMajorActBlock({ ...props }),
+    );
+    expect(html).toContain('data-testid="festa-major-act-block"');
+    expect(html).toContain("Dissabte, 15 d’agost");
+    expect(html).toContain(`href="/e/${acts[0].slug}"`);
+    // The current act shows "Ets aquí" and is not linked.
+    expect(html).toContain("Ets aquí");
+    expect(html).not.toContain(`href="/e/${acts[1].slug}"`);
+    expect(html).toContain("de matinada");
+    expect(html).toContain('href="/festa-major/cardedeu#programa"');
+    expect(html).toContain("Veure el programa complet");
+    expect(html).toContain('data-testid="event-report-link"');
+    // Titles render without the "Festa Major: " prefix.
+    expect(html).toContain(">Concert<");
+    expect(html).not.toContain("Festa Major: Pregó");
+  });
+});
