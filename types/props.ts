@@ -183,6 +183,7 @@ import type { NewsListResult, NewsSummaryResponseDTO } from "types/api/news";
 import type { AppLocale, NonDefaultLocale } from "types/i18n";
 import type { EventFormProps, EventPriceFormFields } from "types/event";
 import type {
+  FestaMajorCalendar,
   FestaMajorEdition,
   FestaMajorEditionSummary,
   FestaMajorFestaLink,
@@ -190,6 +191,7 @@ import type {
   FestaMajorTownSummary,
 } from "types/festa-major";
 import type {
+  DirectoryMonthOption,
   DirectoryRegionOption,
   FestivityListItem,
   FestivitySlug,
@@ -1576,17 +1578,39 @@ export interface FestaMajorProgrammeProps {
   ownFestaLabel: string;
 }
 
-export interface FestaMajorTownListProps {
-  towns: FestaMajorTownSummary[];
+export interface FestaMajorTownGridProps {
+  groups: [string, FestaMajorTownSummary[]][];
   locale: AppLocale;
   /** Heading level of the month headings. */
   headingLevel: "h2" | "h3";
-  /** Lists festes already on under this YYYY-MM-DD date's month, not their start's. */
-  today?: string;
   /** Gives each month section its `#mes-MM` id (once per page). */
   monthAnchors?: boolean;
   /** Adds each town's comarca; off on a comarca's own page. Default true. */
   showRegion?: boolean;
+}
+
+export interface FestaMajorDirectoryProps {
+  calendar: FestaMajorCalendar;
+  locale: AppLocale;
+  today: string;
+  showRegion?: boolean;
+  calendarTitle?: string;
+}
+
+export interface FestaMajorSpotlightProps {
+  title: string;
+  towns: FestaMajorTownSummary[];
+  locale: AppLocale;
+  today: string;
+  showRegion?: boolean;
+  testId?: string;
+}
+
+export interface FestaMajorStatsProps {
+  townCount: number;
+  weekendCount: number;
+  upcomingCount: number;
+  locale: AppLocale;
 }
 
 export interface FestaMajorFestaListProps {
@@ -1675,7 +1699,16 @@ export interface DirectoryFilterBarProps {
   totalPast: number;
   /** Shows the "Quan" pills; off when there are no upcoming dates to filter. */
   showWhenFilter?: boolean;
+  /** Month rail options (festes majors hubs); replaces the sticky controls row. */
+  months?: DirectoryMonthOption[];
   children: ReactNode;
+}
+
+export interface DirectoryMonthRailProps {
+  months: DirectoryMonthOption[];
+  /** Live counts per two-digit month, updated as filters run. */
+  counts: Record<string, number>;
+  ariaLabel: string;
 }
 
 export interface FestivityPageViewProps {

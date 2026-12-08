@@ -1,0 +1,333 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+// Nested async Server Components suspend under renderToStaticMarkup, so the
+// ones not under test are mocked; the real ones come from vi.importActual.
+const { gridProps, spotlightProps, directoryProps } = vi.hoisted(() => ({
+  gridProps: [] as { testId?: string }[],
+  spotlightProps: [] as { testId?: string; towns: unknown[] }[],
+  directoryProps: [] as { showRegion?: boolean; calendar?: unknown }[],
+}));
+
+vi.mock("@components/ui/primitives/PressableAnchor", () => {
+  const AnchorMock = ({
+    href,
+    className,
+    children,
+  }: {
+    href: string;
+    className?: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  );
+  return { default: AnchorMock, LocalizedPressableAnchor: AnchorMock };
+});
+
+vi.mock("@components/ui/common/image/Thumbnail", () => ({
+  default: () => <span aria-hidden="true" />,
+}));
+
+vi.mock("@components/ui/sponsor/SponsorBannerSlot", () => ({
+  default: () => null,
+}));
+
+vi.mock("@components/ui/festaMajor/FestaMajorTownGrid", () => ({
+  default: (props: { testId?: string }) => {
+    gridProps.push(props);
+    return <div data-testid="festa-major-town-grid" />;
+  },
+}));
+
+vi.mock("@components/ui/festaMajor/FestaMajorSpotlight", () => ({
+  default: (props: { testId?: string; towns: unknown[] }) => {
+    spotlightProps.push(props);
+    return props.towns.length > 0 ? <section data-testid={props.testId} /> : null;
+  },
+}));
+
+vi.mock("@components/ui/festaMajor/FestaMajorDirectory", () => ({
+  default: (props: { showRegion?: boolean; calendar?: unknown }) => {
+    directoryProps.push(props);
+    return <div data-testid="festa-major-directory" />;
+  },
+  FestaMajorStats: () => <span data-testid="festa-major-stats" />,
+}));
+
+vi.mock("@components/ui/festaMajor/FestaMajorFestaList", () => ({
+  default: () => null,
+}));
+
+vi.mock("@components/ui/festaMajor/FestaMajorProgramme", () => ({
+  default: (props: { title: string }) => (
+    <div data-testid="festa-major-programme">{props.title}</div>
+  ),
+}));
+
+const { default: TownGrid } = await vi.importActual<
+  typeof import("@components/ui/festaMajor/FestaMajorTownGrid")
+>("@components/ui/festaMajor/FestaMajorTownGrid");
+const { default: Spotlight } = await vi.importActual<
+  typeof import("@components/ui/festaMajor/FestaMajorSpotlight")
+>("@components/ui/festaMajor/FestaMajorSpotlight");
+const { default: Directory } = await vi.importActual<
+  typeof import("@components/ui/festaMajor/FestaMajorDirectory")
+>("@components/ui/festaMajor/FestaMajorDirectory");
+
+import FestaMajorPageView from "@components/ui/festaMajor/FestaMajorPageView";
+import {
+  groupByMonth,
+  summarizeTowns,
+} from "@utils/festa-major-calendar";
+import { buildFestaMajorPageData } from "@utils/festa-major-hub";
+import type {
+  FestaMajorPlaceInfo,
+  FestaMajorPlacedAct,
+  FestaMajorPlaceYears,
+} from "types/festa-major";
+
+let nextId = 0;
+const act = (
+  title: string,
+  startDate: string,
+  town = "malgrat-de-mar",
+  region = "maresme",
+): FestaMajorPlacedAct => ({
+  id: String(++nextId),
+  slug: `act-${nextId}`,
+  title,
+  startDate,
+  startTime: null,
+  endDate: startDate,
+  endTime: null,
+  location: "",
+  citySlug: town,
+  cityName: town,
+  regionSlug: region,
+  regionName: region,
+});
+
+const acts = (
+  title: string,
+  start: string,
+  count: number,
+  town?: string,
+  region?: string,
+): FestaMajorPlacedAct[] =>
+  Array.from({ length: count }, (_, i) =>
+    act(
+      `${title} ${i}`,
+      `${start.slice(0, 8)}${String(Number(start.slice(8)) + i).padStart(2, "0")}`,
+      town,
+      region,
+    ),
+  );
+
+const calendar = summarizeTowns(
+  [
+    ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
+    ...acts("Festa Major: ball", "2026-07-18", 3, "tordera"),
+    ...acts("Festa Major: ball", "2026-07-21", 7, "girona", "girones"),
+    ...acts("Festa Major: concert", "2026-08-10", 6, "malgrat-de-mar"),
+  ],
+  acts("Festa Major: ball", "2025-07-22", 9, "blanes", "selva"),
+  2026,
+  true,
+);
+
+describe("FestaMajorTownGrid", () => {
+  const groups = groupByMonth(calendar.towns);
+
+  it("renders a responsive grid with month anchors and filter hooks", async () => {
+    const html = renderToStaticMarkup(
+      await TownGrid({
+        groups,
+        locale: "ca",
+        headingLevel: "h2",
+        monthAnchors: true,
+      }),
+    );
+    expect(html).toContain('data-testid="festa-major-town-grid"');
+    expect(html).toContain("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3");
+    expect(html).toContain('id="mes-07"');
+    expect(html).toContain("scroll-mt-16 nav:scroll-mt-sticky-offset");
+    expect(html).toContain('data-directory-month="07"');
+    expect(html).toContain('data-directory-item="upcoming"');
+    expect(html).toContain('data-month="07"');
+    expect(html).toContain('data-region="maresme"');
+    expect(html).toContain("data-search=");
+    expect(html).toContain("5 actes");
+    expect(html).toContain('href="/festa-major/calella"');
+  });
+
+  it("shows last-year dates only for towns without this year's edition", async () => {
+    const html = renderToStaticMarkup(
+      await TownGrid({ groups, locale: "ca", headingLevel: "h2" }),
+    );
+    expect(html.match(/dates del 2025/g)).toHaveLength(1);
+  });
+
+  it("omits the comarca when showRegion is false", async () => {
+    const html = renderToStaticMarkup(
+      await TownGrid({
+        groups,
+        locale: "ca",
+        headingLevel: "h3",
+        showRegion: false,
+      }),
+    );
+    expect(html).not.toContain("maresme ·");
+    expect(html).toContain("<h3");
+  });
+});
+
+describe("FestaMajorSpotlight", () => {
+  const towns = calendar.towns.filter((t) => t.slug === "calella");
+
+  it("marks a festa live when today falls inside its dates", async () => {
+    const html = renderToStaticMarkup(
+      await Spotlight({
+        title: "Aquest cap de setmana",
+        towns,
+        locale: "ca",
+        today: "2026-07-26",
+      }),
+    );
+    expect(html).toContain("En curs");
+    expect(html).toContain("5 actes");
+    expect(html).toContain("maresme");
+  });
+
+  it("omits the live marker for a future festa", async () => {
+    const html = renderToStaticMarkup(
+      await Spotlight({
+        title: "Aquests dies",
+        towns,
+        locale: "ca",
+        today: "2026-07-20",
+      }),
+    );
+    expect(html).not.toContain("En curs");
+  });
+
+  it("renders nothing with no towns", async () => {
+    expect(
+      await Spotlight({
+        title: "Aquests dies",
+        towns: [],
+        locale: "ca",
+        today: "2026-07-20",
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("FestaMajorDirectory", () => {
+  it("Catalunya scope renders spotlights, rail, comarca select, grid and the region link grid", async () => {
+    const html = renderToStaticMarkup(
+      await Directory({
+        calendar,
+        locale: "ca",
+        today: "2026-07-20",
+        showRegion: true,
+        calendarTitle: "Calendari 2026",
+      }),
+    );
+    expect(html).toContain('data-testid="festa-major-spotlight-weekend"');
+    expect(html).toContain('data-testid="festa-major-spotlight-upcoming"');
+    expect(html).toContain('data-testid="directory-month-rail"');
+    expect(html).toContain('data-testid="directory-region-select"');
+    expect(html).toContain('data-testid="festa-major-town-grid"');
+    expect(html).toContain('data-testid="festa-major-regions-grid"');
+    const regionsGrid = html.match(
+      /data-testid="festa-major-regions-grid"[\s\S]*?<\/nav>/,
+    )?.[0] ?? "";
+    expect(regionsGrid).toContain('href="/festa-major/maresme"');
+    expect(regionsGrid).toContain("rounded-badge border border-border");
+    // 1-town and thin-only comarques are noindex: never linked.
+    expect(regionsGrid).not.toContain("/festa-major/girones");
+    expect(regionsGrid).not.toContain("/festa-major/selva");
+  });
+
+  it("region scope omits the comarca select and the region grid", async () => {
+    const html = renderToStaticMarkup(
+      await Directory({
+        calendar,
+        locale: "ca",
+        today: "2026-07-20",
+        showRegion: false,
+      }),
+    );
+    expect(html).not.toContain("directory-region-select");
+    expect(html).not.toContain("festa-major-regions-grid");
+    expect(html).toContain('data-testid="festa-major-town-grid"');
+  });
+});
+
+const years = (
+  current: FestaMajorPlacedAct[],
+  previous: FestaMajorPlacedAct[] = [],
+): FestaMajorPlaceYears => ({ year: 2026, current, previous, complete: true });
+
+const regionPlace: FestaMajorPlaceInfo = {
+  slug: "maresme",
+  label: "Maresme",
+  type: "region",
+  regionSlug: null,
+  regionLabel: null,
+};
+
+const townPlace: FestaMajorPlaceInfo = {
+  slug: "malgrat-de-mar",
+  label: "Malgrat de Mar",
+  type: "town",
+  regionSlug: "maresme",
+  regionLabel: "Maresme",
+};
+
+describe("FestaMajorPageView", () => {
+  it("region place renders the directory hub without comarca select or region grid", async () => {
+    const data = buildFestaMajorPageData({
+      place: regionPlace,
+      years: years([
+        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
+        ...acts("Festa Major: concert", "2026-08-10", 6, "malgrat-de-mar"),
+      ]),
+      currentYear: 2026,
+      today: "2026-07-20",
+    });
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({ data, locale: "ca" }),
+    );
+    expect(html).toContain('data-testid="festa-major-region-page"');
+    expect(html).toContain('data-testid="festa-major-directory"');
+    expect(directoryProps.at(-1)).toMatchObject({ showRegion: false });
+    // Visual breadcrumbs end at the parent; the JSON-LD keeps the full trail.
+    expect(html).toContain('href="/festes-majors"');
+    expect(html).not.toContain('href="/festa-major/maresme"');
+    const jsonLd = html.match(
+      /<script id="festa-major-collection"[^>]*>([\s\S]*?)<\/script>/,
+    )?.[1];
+    expect(jsonLd).toContain("/festa-major/maresme");
+    expect(jsonLd).toContain("/festes-majors");
+  });
+
+  it("town place keeps the programme timetable without directory chrome", async () => {
+    const data = buildFestaMajorPageData({
+      place: townPlace,
+      years: years(acts("Festa Major: correfoc", "2026-08-10", 5)),
+      currentYear: 2026,
+      today: "2026-07-20",
+    });
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({ data, locale: "ca" }),
+    );
+    expect(html).not.toContain("directory-month-rail");
+    expect(html).not.toContain("festa-major-town-grid");
+    expect(html).not.toContain("data-directory-scope");
+    expect(html).not.toContain('data-testid="festa-major-directory"');
+    expect(html).toContain('data-testid="festa-major-programme"');
+  });
+});

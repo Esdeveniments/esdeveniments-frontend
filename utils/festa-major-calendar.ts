@@ -4,16 +4,25 @@ import type {
   FestaMajorRegionLink,
   FestaMajorTownSummary,
 } from "types/festa-major";
-import { FESTA_MAJOR_MIN_INDEXABLE_ACTS } from "./constants";
+import type { DirectoryMonthOption, DirectoryRegionOption } from "types/festivity";
+import type { AppLocale } from "types/i18n";
+import { weekendFor } from "@lib/dates";
+import {
+  FESTA_MAJOR_MIN_INDEXABLE_ACTS,
+  getShortMonthNames,
+} from "./constants";
+import { addDaysYmd } from "./date-helpers";
 import {
   dedupeActs,
+  formatMonthHeading,
   groupEditions,
   mainEdition,
   pickYear,
   startingIn,
   summarizeEdition,
 } from "./festa-major";
-import { festaMajorPath } from "./festa-major-paths";
+import { festaMajorPath, monthAnchorId } from "./festa-major-paths";
+import { buildDirectoryRegionOptions } from "./festivity";
 import { comparePlaceNames } from "./string-helpers";
 
 /** Acts per town, deduped per town: two towns can share an act title and day. */
@@ -135,6 +144,73 @@ export function groupByMonth(
     months.set(month, [...(months.get(month) ?? []), town]);
   }
   return [...months];
+}
+
+const SPOTLIGHT_UPCOMING_DAYS = 14;
+
+/** Towns with a festa on this weekend, then more towns with one within a fortnight; each town once. */
+export function splitSpotlightTowns(
+  calendar: FestaMajorCalendar,
+  today: string,
+): { thisWeekend: FestaMajorTownSummary[]; upcoming: FestaMajorTownSummary[] } {
+  const { from, until } = weekendFor(today);
+  const thisWeekend = townsBetween(
+    calendar,
+    from.toISOString().slice(0, 10),
+    until.toISOString().slice(0, 10),
+  );
+  const onWeekend = new Set(thisWeekend.map((town) => town.slug));
+  const upcoming = townsBetween(
+    calendar,
+    today,
+    addDaysYmd(today, SPOTLIGHT_UPCOMING_DAYS),
+  ).filter((town) => !onWeekend.has(town.slug));
+  return { thisWeekend, upcoming };
+}
+
+/**
+ * Comarca options for the directory `<select>`; `listRegions`-eligible
+ * comarques also carry their hub `href` for the inline "Veure pàgina de" link.
+ */
+export function buildFestaMajorRegionOptions(
+  calendar: FestaMajorCalendar,
+  locale: AppLocale = "ca",
+  formatLinkLabel?: (regionName: string) => string,
+): DirectoryRegionOption[] {
+  const indexable = new Set(listRegions(calendar).map((r) => r.slug));
+  return buildDirectoryRegionOptions(calendar.towns, locale).map((option) =>
+    indexable.has(option.slug)
+      ? {
+          ...option,
+          href: festaMajorPath(option.slug),
+          ...(formatLinkLabel
+            ? { linkLabel: formatLinkLabel(option.name) }
+            : {}),
+        }
+      : option,
+  );
+}
+
+/** Month-rail options from `groupByMonth` groups; anchor ids and labels precomputed server-side. */
+export function buildDirectoryMonthOptions(
+  groups: readonly [string, FestaMajorTownSummary[]][],
+  today: string,
+  locale: AppLocale = "ca",
+): DirectoryMonthOption[] {
+  const shortMonths = getShortMonthNames(locale);
+  const currentMonth = today.slice(5, 7);
+  return groups.map(([month, monthTowns]) => {
+    const rawShort = shortMonths[Number(month) - 1] ?? month;
+    return {
+      month,
+      anchorId: monthAnchorId(month),
+      label:
+        rawShort.charAt(0).toLocaleUpperCase(locale) + rawShort.slice(1),
+      fullLabel: formatMonthHeading(`2000-${month}-01`, locale),
+      count: monthTowns.length,
+      isCurrent: month === currentMonth,
+    };
+  });
 }
 
 /** Indexable hub paths for the sitemap: regions and towns. */

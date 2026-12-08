@@ -305,6 +305,8 @@ const ROUTE_SCOPES: Record<
       "app/[locale]/pessebres-vivents/layout.tsx",
       "app/[locale]/cavalcades-de-reis/layout.tsx",
       "app/[locale]/carnaval/layout.tsx",
+      "app/[locale]/festes-majors/layout.tsx",
+      "app/[locale]/festa-major/layout.tsx",
     ],
     files: ["components/ui/directory/"],
   },

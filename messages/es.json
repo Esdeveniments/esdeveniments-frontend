@@ -606,7 +606,8 @@
       "noUpcomingMatchesPast": "Ninguna fecha próxima con estos filtros. Hay {past, plural, one {# resultado} other {# resultados}} en «Ya han pasado» más abajo.",
       "noUpcomingMatchesBoth": "Ninguna fecha próxima con estos filtros. Hay {pending, plural, one {# resultado} other {# resultados}} en «Pendientes de confirmar» y {past, plural, one {# resultado} other {# resultados}} en «Ya han pasado» más abajo.",
       "noResults": "Ningún resultado con estos filtros.",
-      "resetFilters": "Quitar filtros"
+      "resetFilters": "Quitar filtros",
+      "monthsNavLabel": "Ir a un mes"
     },
     "HowTo": {
       "name": "Cómo asistir a {title}",
@@ -1647,24 +1648,28 @@
       "townAgenda": "Agenda {placeOf}",
       "regionHub": "Fiestas mayores {placeOf}",
       "allFestes": "Calendario de fiestas mayores de Cataluña",
-      "regionIntro": "{count, plural, one {# pueblo} other {# pueblos}} con fiesta mayor en el calendario.",
       "regionEmpty": "Aún no tenemos fiestas mayores {placeOf}.",
-      "lastYearDates": "fechas de {year}"
+      "lastYearDates": "fechas de {year}",
+      "actsCount": "{count, plural, one {# acto} other {# actos}}",
+      "regionLead": "Todas las fiestas mayores de la comarca, mes a mes."
     },
     "FestesMajors": {
       "metaTitle": "Fiestas mayores de Cataluña {year}: calendario por meses",
       "metaDescription": "¿Cuándo es la fiesta mayor de cada pueblo? Calendario de las fiestas mayores de Cataluña de {year}, mes a mes, con el programa de actos.",
       "title": "Fiestas mayores de Cataluña {year}",
-      "intro": "{count, plural, one {# pueblo} other {# pueblos}}, ordenados por fecha. Si aún no han publicado el programa de {year}, te ponemos las fechas del año pasado.",
       "weekendTitle": "Este fin de semana",
       "nowTitle": "Estos días",
-      "monthsTitle": "Por meses",
       "calendarTitle": "Todo {year}, mes a mes",
-      "regionsTitle": "Por comarcas",
       "festivitiesTitle": "Fiestas de temporada",
       "empty": "Aún no tenemos fiestas mayores en el calendario.",
       "unavailable": "Ahora mismo no podemos cargar el calendario. Vuelve a probarlo dentro de un rato.",
-      "lead": "Pasacalles, correfocs, gigantes, conciertos y habaneras: cada pueblo tiene su fiesta mayor, y las hay todo el año. Busca la de tu pueblo o descubre otras nuevas."
+      "lead": "Pasacalles, correfocs, gigantes, conciertos y habaneras: cada pueblo tiene su fiesta mayor, y las hay todo el año. Busca la de tu pueblo o descubre otras nuevas.",
+      "townsStat": "{count, plural, one {# pueblo} other {# pueblos}}",
+      "weekendStat": "{count, plural, one {# este fin de semana} other {# este fin de semana}}",
+      "upcomingStat": "{count, plural, one {# estos días} other {# estos días}}",
+      "liveNow": "En curso",
+      "regionsGridTitle": "Fiestas mayores por comarca",
+      "viewRegionPage": "Ver página {placeOf}"
     },
     "Festivity": {
       "townsStat": "{count, plural, one {# pueblo anunciado} other {# pueblos anunciados}}",

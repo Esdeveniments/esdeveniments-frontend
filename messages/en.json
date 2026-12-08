@@ -606,7 +606,8 @@
       "noUpcomingMatchesPast": "No upcoming dates match these filters. There {past, plural, one {is # match} other {are # matches}} in “Already happened” below.",
       "noUpcomingMatchesBoth": "No upcoming dates match these filters. There {pending, plural, one {is # match} other {are # matches}} in “Not confirmed yet” and {past, plural, one {# match} other {# matches}} in “Already happened” below.",
       "noResults": "No results match these filters.",
-      "resetFilters": "Clear filters"
+      "resetFilters": "Clear filters",
+      "monthsNavLabel": "Jump to a month"
     },
     "HowTo": {
       "name": "How to attend {title}",
@@ -1647,24 +1648,28 @@
       "townAgenda": "The agenda {placeOf}",
       "regionHub": "Festes majors {placeOf}",
       "allFestes": "Catalonia festes majors calendar",
-      "regionIntro": "{count, plural, one {# town} other {# towns}} with a festa major in the calendar.",
       "regionEmpty": "We don't have any festes majors {placeOf} yet.",
-      "lastYearDates": "{year} dates"
+      "lastYearDates": "{year} dates",
+      "actsCount": "{count, plural, one {# event} other {# events}}",
+      "regionLead": "Every festa major in the comarca, month by month."
     },
     "FestesMajors": {
       "metaTitle": "Catalonia festes majors {year}: calendar by month",
       "metaDescription": "When is each town's festa major? The {year} calendar of Catalonia's festes majors, month by month, with every programme.",
       "title": "Catalonia festes majors {year}",
-      "intro": "{count, plural, one {# town} other {# towns}}, sorted by date. If a town hasn't published its {year} programme yet, we show last year's dates.",
       "weekendTitle": "This weekend",
       "nowTitle": "On now and coming up",
-      "monthsTitle": "By month",
       "calendarTitle": "All of {year}, month by month",
-      "regionsTitle": "By comarca",
       "festivitiesTitle": "Seasonal festivities",
       "empty": "We don't have any festes majors in the calendar yet.",
       "unavailable": "We can't load the calendar right now. Please try again in a while.",
-      "lead": "Parades, correfocs, giants, concerts and havaneres: every town has its own festa major, and they run all year round. Find yours or discover new ones."
+      "lead": "Parades, correfocs, giants, concerts and havaneres: every town has its own festa major, and they run all year round. Find yours or discover new ones.",
+      "townsStat": "{count, plural, one {# town} other {# towns}}",
+      "weekendStat": "{count, plural, one {# this weekend} other {# this weekend}}",
+      "upcomingStat": "{count, plural, one {# on now} other {# on now}}",
+      "liveNow": "On now",
+      "regionsGridTitle": "Festes majors by comarca",
+      "viewRegionPage": "View festes majors {placeOf}"
     },
     "Festivity": {
       "townsStat": "{count, plural, one {# town announced} other {# towns announced}}",
