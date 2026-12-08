@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import { Link } from "@i18n/routing";
 import Button from "@components/ui/common/button";
 import { useIsClient } from "@components/hooks/useIsClient";
-import DirectoryMonthRail from "@components/ui/directory/DirectoryMonthRail";
+import DirectoryMonthRail, {
+  sameMonthCounts,
+  syncMonthSections,
+} from "@components/ui/directory/DirectoryMonthRail";
 import { normalizeForSearch } from "@utils/sanitize-segment";
 import type { DirectoryFilterBarProps } from "types/props";
 import type { DirectoryFilterCounts, DirectoryWhenFilter } from "types/festivity";
@@ -78,27 +81,10 @@ export default function DirectoryFilterBar({
     );
 
     if (hasMonths) {
-      const nextMonthCounts: Record<string, number> = {};
-      scope
-        .querySelectorAll<HTMLElement>("[data-directory-month]")
-        .forEach((monthSection) => {
-          const monthKey = monthSection.dataset.directoryMonth;
-          if (!monthKey) return;
-          let visible = 0;
-          monthSection
-            .querySelectorAll<HTMLElement>("[data-directory-item]")
-            .forEach((el) => {
-              if (!el.hidden) visible += 1;
-            });
-          monthSection.hidden = visible === 0;
-          nextMonthCounts[monthKey] = visible;
-        });
-      setMonthCounts((prev) => {
-        const same =
-          Object.keys(nextMonthCounts).length === Object.keys(prev).length &&
-          Object.entries(nextMonthCounts).every(([k, v]) => prev[k] === v);
-        return same ? prev : nextMonthCounts;
-      });
+      const nextMonthCounts = syncMonthSections(scope);
+      setMonthCounts((prev) =>
+        sameMonthCounts(prev, nextMonthCounts) ? prev : nextMonthCounts,
+      );
     }
 
     const pastSection = scope.querySelector<HTMLElement>('[data-directory-section="past"]');

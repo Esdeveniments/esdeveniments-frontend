@@ -1,5 +1,40 @@
 import type { DirectoryMonthRailProps } from "types/props";
 
+/**
+ * Counts the visible `[data-directory-item]` rows inside each
+ * `[data-directory-month]` section, hides 0-match sections, and returns the
+ * new per-month counts. The rail module owns this DOM contract: filter code
+ * only calls `syncMonthSections` after rows are (un)hidden.
+ */
+export function syncMonthSections(scope: HTMLElement): Record<string, number> {
+  const counts: Record<string, number> = {};
+  scope
+    .querySelectorAll<HTMLElement>("[data-directory-month]")
+    .forEach((monthSection) => {
+      const monthKey = monthSection.dataset.directoryMonth;
+      if (!monthKey) return;
+      let visible = 0;
+      monthSection
+        .querySelectorAll<HTMLElement>("[data-directory-item]")
+        .forEach((el) => {
+          if (!el.hidden) visible += 1;
+        });
+      monthSection.hidden = visible === 0;
+      counts[monthKey] = visible;
+    });
+  return counts;
+}
+
+export function sameMonthCounts(
+  prev: Record<string, number>,
+  next: Record<string, number>,
+): boolean {
+  return (
+    Object.keys(next).length === Object.keys(prev).length &&
+    Object.entries(next).every(([key, value]) => prev[key] === value)
+  );
+}
+
 const PILL_BASE =
   "inline-flex items-center gap-1.5 shrink-0 min-h-button-sm rounded-button border px-3 text-xs sm:text-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 const PILL_CURRENT =
