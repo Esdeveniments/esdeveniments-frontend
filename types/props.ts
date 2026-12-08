@@ -1574,6 +1574,8 @@ export interface FestaMajorProgrammeProps {
   locale: AppLocale;
   /** Madrid YYYY-MM-DD: acts whose page is gone (actHasPage) aren't linked. */
   today: string;
+  /** Madrid calendar YYYY-MM-DD for actHasPage expiry (default: `today`, which is a festa day). */
+  calendarToday?: string;
   /** Mute the days before `today`. */
   mutePast?: boolean;
   /** Heading for a festa without its own name. */

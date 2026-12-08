@@ -82,15 +82,31 @@ export default function FestaMajorProgrammeControls({
     );
     let any = false;
     let anyOutsidePast = false;
+    const visibleDays = new Set<string>();
     sections.forEach((section) => {
       const matches =
         !value || section.querySelector(`[data-slot="${value}"]`);
       section.hidden = !matches;
       if (matches) {
         any = true;
+        if (section.dataset.programmeDay) {
+          visibleDays.add(section.dataset.programmeDay);
+        }
         if (!pastDetails?.contains(section)) anyOutsidePast = true;
       }
     });
+    const rail = scope.querySelector<HTMLElement>(
+      '[data-testid="festa-day-rail"]',
+    );
+    const chips = scope.querySelectorAll<HTMLElement>(
+      '[data-testid="festa-day-rail"] [data-day]',
+    );
+    let visibleChipCount = 0;
+    chips.forEach((chip) => {
+      chip.hidden = Boolean(value) && !visibleDays.has(chip.dataset.day ?? "");
+      if (!chip.hidden) visibleChipCount++;
+    });
+    if (rail) rail.hidden = Boolean(value) && visibleChipCount === 0;
     if (pastDetails) {
       const pastMatch = [...sections].some(
         (s) => pastDetails.contains(s) && !s.hidden,

@@ -17,6 +17,7 @@ import { formatShortDateRange } from "@utils/date-helpers";
 import { formatPlacePhrases } from "@utils/string-helpers";
 import {
   festaDayForInstant,
+  getActDisplayState,
   groupEditionDays,
   mainEdition,
 } from "@utils/festa-major";
@@ -140,8 +141,11 @@ export default async function FestaMajorPageView({
   const officialUrl = shown?.acts.find((act) => act.url)?.url;
   const showPastNotice = Boolean(
     shown &&
+      shown.acts.length > 0 &&
       (!shown.isCurrentYear ||
-        shown.acts.every((act) => act.endDate < festaToday)),
+        shown.acts.every(
+          (act) => getActDisplayState(act, now) === "past",
+        )),
   );
 
   return (
@@ -198,6 +202,7 @@ export default async function FestaMajorPageView({
             ]}
             locale={locale}
             today={festaToday}
+            calendarToday={today}
             now={now}
             mutePast
             ownFestaLabel={ownFestaLabel}
@@ -228,6 +233,7 @@ export default async function FestaMajorPageView({
             editions={shown.editions}
             locale={locale}
             today={festaToday}
+            calendarToday={today}
             now={now}
             mutePast={shown.isCurrentYear}
             showControls

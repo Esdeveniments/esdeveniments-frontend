@@ -36,6 +36,7 @@ export default async function FestaMajorProgramme({
   editions,
   locale,
   today,
+  calendarToday,
   mutePast = false,
   ownFestaLabel,
   now,
@@ -50,6 +51,8 @@ export default async function FestaMajorProgramme({
     simpleRange: tTime("simpleRange", { start: "{start}", end: "{end}" }),
   };
   const nowInstant = now ?? new Date();
+  // Act pages expire on calendar days, not festa days.
+  const linkToday = calendarToday ?? today;
   const showEditionHeadings = editions.length > 1;
   const DayHeading = showEditionHeadings ? "h4" : "h3";
   const anchored = new Set<string>();
@@ -59,7 +62,7 @@ export default async function FestaMajorProgramme({
     : null;
 
   const actTitle = (act: FestaMajorAct, muted: boolean) => {
-    const linked = actHasPage(act, today);
+    const linked = actHasPage(act, linkToday);
     const state = getActDisplayState(act, nowInstant);
     const isDimmed = muted && state === "past";
     const displayTitle = stripFestaTitlePrefix(act.title);
@@ -125,7 +128,7 @@ export default async function FestaMajorProgramme({
         </span>
       </DayHeading>
       {group.also.map((act) => {
-        const linked = actHasPage(act, today);
+        const linked = actHasPage(act, linkToday);
         const inner = (
           <>
             <span className="font-semibold text-foreground">

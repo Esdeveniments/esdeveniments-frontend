@@ -67,6 +67,7 @@ describe("FestaMajorProgrammeControls", () => {
 
   const body = (
     <>
+      <div id="programa" />
       <div data-programme-day="2026-08-15" id="festa-major-2026-08-15">
         <span data-slot="mati">Act 1</span>
         <span data-slot="nit">Act 2</span>
@@ -122,12 +123,40 @@ describe("FestaMajorProgrammeControls", () => {
     expect(day16.hidden).toBe(false);
   });
 
+  it("hides the day chip of a filtered-out day and restores it on reset", () => {
+    const { container } = renderControls();
+    const chip15 = screen.getByTestId("festa-day-chip-2026-08-15");
+    const chip16 = screen.getByTestId("festa-day-chip-2026-08-16");
+    const rail = screen.getByTestId("festa-day-rail");
+
+    fireEvent.click(screen.getByRole("button", { name: "Matí" }));
+    expect(chip15.hidden).toBe(false);
+    expect(chip16.hidden).toBe(true);
+    expect(rail.hidden).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tarda" }));
+    expect(rail.hidden).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tots" }));
+    expect(chip15.hidden).toBe(false);
+    expect(chip16.hidden).toBe(false);
+    expect(rail.hidden).toBe(false);
+    expect(
+      container.querySelector("[data-programme-scope]"),
+    ).not.toHaveAttribute("data-active-slot");
+  });
+
   it("scrolls to the programme anchor when the hash matches nothing", () => {
+    Element.prototype.scrollIntoView ??= () => {};
+    const spy = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
     window.location.hash = "#festa-gone";
     renderControls();
-    // No matching element, so the fallback ran without throwing.
     expect(document.getElementById("festa-gone")).toBeNull();
+    expect(spy).toHaveBeenCalledTimes(1);
     window.location.hash = "";
+    spy.mockRestore();
   });
 });
 
@@ -173,7 +202,9 @@ describe("FestaMajorProgramme", () => {
     // Afterparty (01:00 on the 16th) belongs to the 15th's festa day.
     const day15 = html.indexOf('id="festa-major-2026-08-15"');
     const day16 = html.indexOf('id="festa-major-2026-08-16"');
-    expect(html.indexOf("Afterparty", day15)).toBeLessThan(day16);
+    const afterparty = html.indexOf("Afterparty", day15);
+    expect(afterparty).toBeGreaterThan(day15);
+    expect(afterparty).toBeLessThan(day16);
     expect(html).toContain("de matinada");
     // Title prefix stripped, live act flagged.
     expect(html).toContain(">Concert<");

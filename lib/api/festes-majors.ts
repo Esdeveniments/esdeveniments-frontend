@@ -176,7 +176,7 @@ export const fetchFestaMajorPage = cache(
 const MAX_DAY_BLOCK_REQUESTS = 3;
 const DAY_BLOCK_TIMEOUT_MS = 2000;
 
-/** Same-day festa major acts for the /e/[slug] block; shared across all acts and locales of that day. */
+/** Festa major acts starting on the festa day or the next calendar day, for the /e/[slug] block; shared across all acts and locales of that day. Callers filter to their own festa day. */
 export async function getFestaDayActs(
   place: string,
   festaDay: string,

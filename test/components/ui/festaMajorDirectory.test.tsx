@@ -386,4 +386,17 @@ describe("FestaMajorPageView", () => {
     expect(html).toContain('href="https://malgrat.cat/festa-major"');
     expect(html).toContain("Font oficial");
   });
+
+  it("empty current-year town hub shows no past-edition notice", async () => {
+    const data = buildFestaMajorPageData({
+      place: townPlace,
+      years: years([]),
+      currentYear: 2026,
+      today: "2026-07-20",
+    });
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({ data, locale: "ca" }),
+    );
+    expect(html).not.toContain("Mostrant el programa del");
+  });
 });

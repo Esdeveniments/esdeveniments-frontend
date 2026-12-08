@@ -492,6 +492,7 @@ describe("stripFestaTitlePrefix", () => {
     "Festa Major - ok",
     "Concert de Festa Major",
     "Festa Major: x",
+    "Festa Major: ...",
     "Sardanes",
   ])("keeps %s unchanged", (title) => {
     expect(stripFestaTitlePrefix(title)).toBe(title);

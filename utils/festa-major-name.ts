@@ -221,6 +221,6 @@ export const stripFestaTitlePrefix = (title: string): string => {
   const match = /[:：]\s*|\s+[-–—]\s+/.exec(text);
   if (!match) return title;
   const rest = text.slice(match.index + match[0].length).trim();
-  if (rest.replace(/\s/g, "").length < 3) return title;
+  if (rest.replace(/[^\p{L}\p{N}]/gu, "").length < 3) return title;
   return rest.charAt(0).toLocaleUpperCase() + rest.slice(1);
 };
