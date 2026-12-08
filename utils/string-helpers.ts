@@ -15,7 +15,11 @@ import type {
 } from "types/common";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type AppLocale } from "types/i18n";
 import localeLabels from "../i18n/locale-labels.generated.json";
-import { sanitize, sanitizeLegacyApostrophe } from "./sanitize-segment";
+import {
+  normalizeForSearch,
+  sanitize,
+  sanitizeLegacyApostrophe,
+} from "./sanitize-segment";
 
 const stringHelperLabels: StringHelperLabels = localeLabels.utils
   .StringHelpers as StringHelperLabels;
@@ -29,7 +33,7 @@ const {
 } =
   stringHelperLabels;
 
-export { sanitize, sanitizeLegacyApostrophe };
+export { normalizeForSearch, sanitize, sanitizeLegacyApostrophe };
 
 export const slug = (
   title: string,
@@ -99,20 +103,6 @@ export function dropPlaceParts(
     .map((part) => part.trim())
     .filter((part) => part && !names.includes(part.toLowerCase()))
     .join(", ");
-}
-
-/**
- * Normalizes a string for search/filtering by removing accents and converting to lowercase.
- * Useful for case-insensitive and accent-insensitive text matching.
- * Example: "Premià" -> "premia", "Barcelona" -> "barcelona"
- */
-export function normalizeForSearch(input: string): string {
-  if (!input) return "";
-  return input
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
 }
 
 // Letters NFKD doesn't split into base + mark.

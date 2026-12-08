@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, LiHTMLAttributes } from "react";
 import type { LinkProps } from "next/link";
 import { CategorySummaryResponseDTO } from "types/api/category";
 import { EventSummaryResponseDTO, ListEvent } from "types/api/event";
@@ -484,6 +484,12 @@ export interface ListItem {
   isAd?: boolean;
 }
 
+export interface ListItemProps
+  extends Omit<LiHTMLAttributes<HTMLLIElement>, "className"> {
+  className?: string;
+  [key: `data-${string}`]: string | number | boolean | undefined;
+}
+
 export interface ListProps<T extends ListItem = ListEvent> {
   events: T[];
   children: (event: T, index: number) => React.ReactElement;
@@ -491,6 +497,8 @@ export interface ListProps<T extends ListItem = ListEvent> {
   inlineSlot?: React.ReactNode;
   /** 0-based index after which `inlineSlot` renders (clamped to the last item). */
   inlineSlotAfterIndex?: number;
+  /** Extra props (e.g. data-* filters, hidden) merged onto each item's `<li>`. */
+  getItemProps?: (event: T, index: number) => ListItemProps | undefined;
 }
 
 export interface ViewCounterProps {
@@ -742,6 +750,8 @@ export interface SitemapLayoutProps {
 
 export interface SitemapBreadcrumbProps {
   items: BreadcrumbItem[];
+  /** Link the last item too (hubs pass the trail minus the current page). */
+  linkLast?: boolean;
 }
 
 // PlacePageShell JSON-LD script type

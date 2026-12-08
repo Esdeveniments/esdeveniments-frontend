@@ -73,11 +73,13 @@ export const getDaylightSaving = (): number => {
 
 // Ranges hold Madrid calendar days at 12:00 UTC, both ends inclusive, so
 // toISOString() gives the Madrid date in any server or browser time zone.
+const parseMadridYmd = (ymd: string): Date => new Date(`${ymd}T12:00:00Z`);
+
 const madridToday = (): Date => {
   const ymd = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIMEZONE_MADRID,
   }).format(new Date());
-  return new Date(`${ymd}T12:00:00Z`);
+  return parseMadridYmd(ymd);
 };
 
 /** Today's Madrid calendar date as YYYY-MM-DD. */
@@ -107,13 +109,16 @@ export const week = (): DateRange => {
   return { from, until: addDays(from, daysUntilSunday(from)) };
 };
 
-/** Friday to Sunday; from today when today is already Friday, Saturday or Sunday. */
-export const weekend = (): DateRange => {
-  const now = madridToday();
-  const weekday = now.getUTCDay();
-  const from = weekday === 0 || weekday >= 5 ? now : addDays(now, 5 - weekday);
-  return { from, until: addDays(now, daysUntilSunday(now)) };
+/** Friday to Sunday of the week a Madrid YYYY-MM-DD date falls in; from `today` when it is already Friday, Saturday or Sunday. */
+export const weekendFor = (today: string): DateRange => {
+  const day = parseMadridYmd(today);
+  const weekday = day.getUTCDay();
+  const from = weekday === 0 || weekday >= 5 ? day : addDays(day, 5 - weekday);
+  return { from, until: addDays(day, daysUntilSunday(day)) };
 };
+
+/** Friday to Sunday; from today when today is already Friday, Saturday or Sunday. */
+export const weekend = (): DateRange => weekendFor(madridTodayYmd());
 
 export const twoWeeksDefault = (): DateRange => {
   const from = madridToday();

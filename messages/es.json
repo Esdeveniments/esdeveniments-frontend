@@ -593,6 +593,21 @@
     }
   },
   "Components": {
+    "DirectoryFilterBar": {
+      "whenGroupLabel": "Cuándo",
+      "whenAll": "Todas",
+      "whenWeekend": "Este fin de semana",
+      "regionLabel": "Comarca",
+      "regionAll": "Todas las comarcas",
+      "searchPlaceholder": "Busca un pueblo",
+      "searchLabel": "Busca un pueblo",
+      "showingCount": "Mostrando {shown} de {total}",
+      "noUpcomingMatchesPending": "Ninguna fecha próxima con estos filtros. Hay {pending, plural, one {# resultado} other {# resultados}} en «Pendientes de confirmar» más abajo.",
+      "noUpcomingMatchesPast": "Ninguna fecha próxima con estos filtros. Hay {past, plural, one {# resultado} other {# resultados}} en «Ya han pasado» más abajo.",
+      "noUpcomingMatchesBoth": "Ninguna fecha próxima con estos filtros. Hay {pending, plural, one {# resultado} other {# resultados}} en «Pendientes de confirmar» y {past, plural, one {# resultado} other {# resultados}} en «Ya han pasado» más abajo.",
+      "noResults": "Ningún resultado con estos filtros.",
+      "resetFilters": "Quitar filtros"
+    },
     "HowTo": {
       "name": "Cómo asistir a {title}",
       "step1": "Consulta la fecha y hora del evento en nuestra agenda.",
@@ -1652,7 +1667,8 @@
       "lead": "Pasacalles, correfocs, gigantes, conciertos y habaneras: cada pueblo tiene su fiesta mayor, y las hay todo el año. Busca la de tu pueblo o descubre otras nuevas."
     },
     "Festivity": {
-      "intro": "{count, plural, one {# pueblo ya ha anunciado la fecha.} other {# pueblos ya han anunciado la fecha.}}",
+      "townsStat": "{count, plural, one {# pueblo anunciado} other {# pueblos anunciados}}",
+      "weekendStat": "{count, plural, one {# actividad este fin de semana} other {# actividades este fin de semana}}",
       "upcomingTitle": "Próximas fechas",
       "noUpcoming": "Todavía no se ha anunciado ninguna fecha. Los pueblos suelen publicarlas a partir de {type, select, carnaval {enero} other {noviembre}}.",
       "pendingTitle": "Pendientes de confirmar",

@@ -10,6 +10,7 @@ export default async function EventCardList({
   initialIsFavorite,
   inlineSlot,
   inlineSlotAfterIndex,
+  getItemProps,
 }: EventCardListProps) {
   if (events.length === 0) return null;
   const labels = await getCardLabels();
@@ -19,6 +20,7 @@ export default async function EventCardList({
       events={events}
       inlineSlot={inlineSlot}
       inlineSlotAfterIndex={inlineSlotAfterIndex}
+      getItemProps={getItemProps}
     >
       {(event, index) => (
         <CardServer

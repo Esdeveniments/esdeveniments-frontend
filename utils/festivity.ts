@@ -1,21 +1,27 @@
 import type { EventSummaryResponseDTO } from "types/api/event";
 import type { FestaMajorHubEvent } from "types/festa-major";
 import type {
+  DirectoryRegionOption,
   FestivityListItem,
   FestivityPageData,
   FestivitySeasons,
   FestivitySlug,
   FestivityType,
+  RegionTaggedItem,
 } from "types/festivity";
+import type { AppLocale } from "types/i18n";
 import type { SeoLinkItem } from "types/props";
 import { FESTIVITY_TYPES } from "@config/festivities";
+import { weekendFor } from "@lib/dates";
 import { FESTIVITY_MIN_INDEXABLE_TOWNS } from "./constants";
 import { addDaysYmd } from "./date-helpers";
 import { compareActs } from "./festa-major";
 import { toPlacedAct } from "./festa-major-hub";
 import { festaMajorHubPathsFor } from "./festa-major-paths";
 import { normalizeForSearch } from "./string-helpers";
+import { resolveEventWindow } from "./event-window";
 import { stripHtmlTags } from "./sanitize";
+import type { EventWindowInput } from "types/event-status";
 
 export const festivityPath = (slug: FestivitySlug): `/${FestivitySlug}` =>
   `/${slug}`;
@@ -164,6 +170,77 @@ export function buildFestivityPageData({
       FESTIVITY_MIN_INDEXABLE_TOWNS,
   };
 }
+
+/**
+ * Whether an event overlaps the Friday-to-Sunday weekend `today` falls in.
+ * Single-day events carry `endDate: null` and corrupt `endDate < startDate`
+ * falls back to the start, matching toFestaMajorAct.
+ */
+export function isThisWeekend(
+  event: EventWindowInput,
+  today: string,
+): boolean {
+  const window = resolveEventWindow(event);
+  if (!window) return false;
+  const effectiveEnd = window.endDay ?? window.startDay;
+  const { from, until } = weekendFor(today);
+  const weekendFrom = from.toISOString().slice(0, 10);
+  const weekendUntil = until.toISOString().slice(0, 10);
+  return window.startDay <= weekendUntil && effectiveEnd >= weekendFrom;
+}
+
+/** Trims a region slug to a data-attribute-safe value ("" when absent). */
+export const normalizeRegionSlug = (
+  slug: string | null | undefined,
+): string => slug?.trim() ?? "";
+
+/**
+ * Comarca options for the directory `<select>`: counts per region across the
+ * given items, sorted by name. Regionless items produce no blank option.
+ */
+export function buildDirectoryRegionOptions(
+  items: readonly RegionTaggedItem[],
+  locale: AppLocale = "ca",
+): DirectoryRegionOption[] {
+  const bySlug = new Map<string, DirectoryRegionOption>();
+  for (const item of items) {
+    const slug = normalizeRegionSlug(item.regionSlug);
+    const name = item.regionName?.trim();
+    if (!slug || !name) continue;
+    const entry = bySlug.get(slug);
+    if (entry) entry.count += 1;
+    else bySlug.set(slug, { slug, name, count: 1 });
+  }
+  return [...bySlug.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, locale),
+  );
+}
+
+/** Regions across all three directory sections, so pending/past towns are reachable. */
+export const collectFestivityRegions = (
+  data: Pick<FestivityPageData, "upcoming" | "pending" | "past">,
+  locale: AppLocale = "ca",
+): DirectoryRegionOption[] =>
+  buildDirectoryRegionOptions(
+    [
+      ...data.upcoming.map((event) => ({
+        regionSlug: event.region?.slug ?? null,
+        regionName: event.region?.name ?? null,
+      })),
+      ...data.pending,
+      ...data.past,
+    ],
+    locale,
+  );
+
+/** Accent-insensitive haystack stored on each row's data-search. */
+export const buildDirectorySearchText = (
+  ...parts: (string | null | undefined)[]
+): string =>
+  parts
+    .map((part) => normalizeForSearch(stripHtmlTags(part ?? "")))
+    .filter(Boolean)
+    .join(" ");
 
 /** Indexable collection paths, for the sitemap. */
 export const indexableFestivityPaths = (

@@ -593,6 +593,21 @@
     }
   },
   "Components": {
+    "DirectoryFilterBar": {
+      "whenGroupLabel": "When",
+      "whenAll": "All",
+      "whenWeekend": "This weekend",
+      "regionLabel": "Region",
+      "regionAll": "All regions",
+      "searchPlaceholder": "Search a town",
+      "searchLabel": "Search a town",
+      "showingCount": "Showing {shown} of {total}",
+      "noUpcomingMatchesPending": "No upcoming dates match these filters. There {pending, plural, one {is # match} other {are # matches}} in “Not confirmed yet” below.",
+      "noUpcomingMatchesPast": "No upcoming dates match these filters. There {past, plural, one {is # match} other {are # matches}} in “Already happened” below.",
+      "noUpcomingMatchesBoth": "No upcoming dates match these filters. There {pending, plural, one {is # match} other {are # matches}} in “Not confirmed yet” and {past, plural, one {# match} other {# matches}} in “Already happened” below.",
+      "noResults": "No results match these filters.",
+      "resetFilters": "Clear filters"
+    },
     "HowTo": {
       "name": "How to attend {title}",
       "step1": "Check the date and time of the event in our agenda.",
@@ -1652,7 +1667,8 @@
       "lead": "Parades, correfocs, giants, concerts and havaneres: every town has its own festa major, and they run all year round. Find yours or discover new ones."
     },
     "Festivity": {
-      "intro": "{count, plural, one {# town has announced its date.} other {# towns have announced their dates.}}",
+      "townsStat": "{count, plural, one {# town announced} other {# towns announced}}",
+      "weekendStat": "{count, plural, one {# event this weekend} other {# events this weekend}}",
       "upcomingTitle": "Coming up",
       "noUpcoming": "No dates announced yet. Towns usually publish them from {type, select, carnaval {January} other {November}}.",
       "pendingTitle": "Not confirmed yet",
