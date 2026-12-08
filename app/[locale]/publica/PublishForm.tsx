@@ -558,11 +558,23 @@ const PublishForm = () => {
       return;
     }
     if (draft.status === "loading" || draft.status === "discarding") return;
+    // These exits come before publish_submit_attempt, so without their own
+    // event the GA funnel can't tell them from users who never pressed Publish.
+    const sendSubmitBlocked = (reason: string) => sendGoogleEvent("publish_submit_blocked", {
+      ...buildPublishContext({ form, imageFile }),
+      source: "publica",
+      reason,
+    });
     if (hasPublishFormEnded(form)) {
+      sendSubmitBlocked("date_ended");
       setError(t("dateEnded"));
       return;
     }
-    if (requiredAuthStage) { await beginAuthReturn("publish"); return; }
+    if (requiredAuthStage) {
+      sendSubmitBlocked("auth_required");
+      await beginAuthReturn("publish");
+      return;
+    }
     setError(null); // Clear any previous errors
 
     addBreadcrumb({
@@ -581,11 +593,7 @@ const PublishForm = () => {
     });
 
     if (imageFile && imageFile.size > MAX_TOTAL_UPLOAD_BYTES) {
-      sendGoogleEvent("publish_submit_blocked", {
-        ...buildPublishContext({ form, imageFile }),
-        source: "publica",
-        reason: "image_too_large_client",
-      });
+      sendSubmitBlocked("image_too_large_client");
       setError(
         `La imatge supera el límit permès de ${MAX_UPLOAD_LIMIT_LABEL} MB. Si us plau, tria una imatge més petita.`
       );
@@ -598,11 +606,7 @@ const PublishForm = () => {
       let createdSlug: string | null = null;
       try {
         if (!imageFile) {
-          sendGoogleEvent("publish_submit_blocked", {
-            ...buildPublishContext({ form, imageFile }),
-            source: "publica",
-            reason: "missing_image",
-          });
+          sendSubmitBlocked("missing_image");
           setError("La imatge és obligatòria.");
           return;
         }
