@@ -1659,7 +1659,7 @@
       "title": "Catalonia festes majors {year}",
       "weekendTitle": "This weekend",
       "nowTitle": "On now and coming up",
-      "calendarTitle": "All of {year}, month by month",
+      "calendarTitle": "Calendar, month by month",
       "festivitiesTitle": "Seasonal festivities",
       "empty": "We don't have any festes majors in the calendar yet.",
       "unavailable": "We can't load the calendar right now. Please try again in a while.",

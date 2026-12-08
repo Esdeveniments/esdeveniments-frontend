@@ -1659,7 +1659,7 @@
       "title": "Festes majors de Catalunya {year}",
       "weekendTitle": "Aquest cap de setmana",
       "nowTitle": "Aquests dies",
-      "calendarTitle": "Tot el {year}, mes a mes",
+      "calendarTitle": "Calendari mes a mes",
       "festivitiesTitle": "Festes de temporada",
       "empty": "Encara no tenim festes majors al calendari.",
       "unavailable": "Ara mateix no podem carregar el calendari. Torna-ho a provar d'aquí a una estona.",

@@ -79,6 +79,7 @@ const { default: Directory } = await vi.importActual<
 import FestaMajorPageView from "@components/ui/festaMajor/FestaMajorPageView";
 import {
   groupByMonth,
+  orderMonthGroupsFrom,
   summarizeTowns,
   townsBetween,
 } from "@utils/festa-major-calendar";
@@ -146,6 +147,7 @@ describe("FestaMajorTownGrid", () => {
       await TownGrid({
         groups,
         locale: "ca",
+        today: "2026-07-20",
         headingLevel: "h2",
         monthAnchors: true,
       }),
@@ -165,7 +167,12 @@ describe("FestaMajorTownGrid", () => {
 
   it("shows last-year dates only for towns without this year's edition", async () => {
     const html = renderToStaticMarkup(
-      await TownGrid({ groups, locale: "ca", headingLevel: "h2" }),
+      await TownGrid({
+        groups,
+        locale: "ca",
+        today: "2026-07-20",
+        headingLevel: "h2",
+      }),
     );
     expect(html.match(/dates del 2025/g)).toHaveLength(1);
   });
@@ -175,12 +182,48 @@ describe("FestaMajorTownGrid", () => {
       await TownGrid({
         groups,
         locale: "ca",
+        today: "2026-07-20",
         headingLevel: "h3",
         showRegion: false,
       }),
     );
     expect(html).not.toContain("maresme ·");
     expect(html).toContain("<h3");
+  });
+
+  it("suffixes wrapped months with next year and dates ended editions", async () => {
+    const december = summarizeTowns(
+      [
+        ...acts("Festa Major: ball", "2026-12-12", 6, "vic", "osona"),
+        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
+      ],
+      [],
+      2026,
+      true,
+      acts("Festa Major: ball", "2027-01-10", 6, "valls", "alt-camp"),
+    );
+    const rolled = orderMonthGroupsFrom(
+      groupByMonth(december.towns),
+      "2026-12-08",
+    );
+    const html = renderToStaticMarkup(
+      await TownGrid({
+        groups: rolled,
+        locale: "ca",
+        today: "2026-12-08",
+        headingLevel: "h2",
+      }),
+    );
+    expect(rolled.map(([month]) => month)).toEqual(["12", "01", "07"]);
+    expect(html).toContain(">Desembre<");
+    expect(html).not.toContain("Desembre 2027");
+    expect(html).toContain(">Gener 2027<");
+    expect(html).toContain(">Juliol 2027<");
+    // calella's ended July edition is next year's guess: dated. valls's
+    // confirmed January 2027 edition is real: not dated.
+    expect(html.match(/dates del 2026/g)).toHaveLength(1);
+    const vallsCard = html.match(/valls[\s\S]*?<\/li>/)?.[0] ?? "";
+    expect(vallsCard).not.toContain("dates del");
   });
 });
 
@@ -275,6 +318,36 @@ describe("FestaMajorDirectory", () => {
     // 1-town and thin-only comarques are noindex: never linked.
     expect(regionsGrid).not.toContain("/festa-major/girones");
     expect(regionsGrid).not.toContain("/festa-major/selva");
+  });
+
+  it("rolls the month rail from today's month in December", async () => {
+    const december = summarizeTowns(
+      [
+        ...acts("Festa Major: ball", "2026-12-12", 6, "vic", "osona"),
+        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
+      ],
+      [],
+      2026,
+      true,
+      acts("Festa Major: ball", "2027-01-10", 6, "valls", "alt-camp"),
+    );
+    const html = renderToStaticMarkup(
+      await Directory({
+        calendar: december,
+        locale: "ca",
+        today: "2026-12-08",
+        showRegion: true,
+        calendarTitle: "Calendari",
+      }),
+    );
+    const rail =
+      html.match(/directory-month-rail[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const des = rail.indexOf("Des.");
+    const gen = rail.indexOf("Gen.");
+    const jul = rail.indexOf("Jul.");
+    expect(des).toBeGreaterThanOrEqual(0);
+    expect(des).toBeLessThan(gen);
+    expect(gen).toBeLessThan(jul);
   });
 
   it("region scope omits the comarca select and the region grid", async () => {

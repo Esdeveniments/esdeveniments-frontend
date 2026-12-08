@@ -10,7 +10,9 @@ import {
   buildFestaMajorRegionOptions,
   groupByMonth,
   indexableHubPaths,
+  isReferenceEdition,
   listRegions,
+  orderMonthGroupsFrom,
   splitSpotlightTowns,
   summarizeTowns,
   townsBetween,
@@ -239,6 +241,158 @@ describe("calendar helpers", () => {
         (t) => t.main.key,
       ),
     ).toEqual(["sant-nicolau"]);
+  });
+
+  it("orders month groups as a rolling 12-month window from today", () => {
+    const janCalendar = summarizeTowns(
+      [
+        ...acts("Festa Major: ball", "2026-01-10", 5, "vic", "osona"),
+        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
+        ...acts("Festa Major: ball", "2026-08-10", 5, "manlleu", "osona"),
+        ...acts("Festa Major: ball", "2026-12-10", 5, "tordera"),
+      ],
+      [],
+      2026,
+      true,
+    );
+    const janGroups = groupByMonth(janCalendar.towns);
+    const janMonths = (today: string) =>
+      orderMonthGroupsFrom(janGroups, today).map(([month]) => month);
+    expect(janMonths("2026-12-08")).toEqual(["12", "01", "07", "08"]);
+    expect(janMonths("2026-01-15")).toEqual(["01", "07", "08", "12"]);
+    expect(janMonths("2026-08-01")).toEqual(["08", "12", "01", "07"]);
+  });
+
+  it("marks past reference editions by today, not by year alone", () => {
+    const ref = (town: {
+      isCurrentYear: boolean;
+      start: string;
+      end: string;
+    }) =>
+      isReferenceEdition(
+        {
+          isCurrentYear: town.isCurrentYear,
+          main: { start: town.start, end: town.end } as Parameters<
+            typeof isReferenceEdition
+          >[0]["main"],
+        },
+        "2026-12-08",
+      );
+    expect(
+      ref({ isCurrentYear: false, start: "2025-07-22", end: "2025-07-26" }),
+    ).toBe(true);
+    // This year's edition ended in an earlier month: next year's guess.
+    expect(
+      ref({ isCurrentYear: true, start: "2026-01-15", end: "2026-01-20" }),
+    ).toBe(true);
+    // A festa that started in November and ended Dec 2 is still a guess.
+    expect(
+      ref({ isCurrentYear: true, start: "2026-11-29", end: "2026-12-02" }),
+    ).toBe(true);
+    // Confirmed next-year edition: a real programme, not a guess.
+    expect(
+      ref({ isCurrentYear: true, start: "2027-01-15", end: "2027-01-20" }),
+    ).toBe(false);
+    // Ended earlier in the current month: still this December's, not dated.
+    expect(
+      ref({ isCurrentYear: true, start: "2026-12-05", end: "2026-12-06" }),
+    ).toBe(false);
+    // Active or upcoming this month.
+    expect(
+      ref({ isCurrentYear: true, start: "2026-12-10", end: "2026-12-13" }),
+    ).toBe(false);
+  });
+
+  it("promotes a brand-new January town in December's lookahead", () => {
+    const cal = summarizeTowns(
+      [],
+      [],
+      2026,
+      true,
+      acts("Festa Major: ball", "2027-01-05", 5, "valls", "alt-camp"),
+    );
+    const town = cal.towns.find((t) => t.slug === "valls")!;
+    expect(town).toMatchObject({ year: 2027, isCurrentYear: true });
+    // And it can be spotlighted in late December.
+    const { upcoming } = splitSpotlightTowns(cal, "2026-12-25");
+    expect(upcoming.map((t) => t.slug)).toContain("valls");
+  });
+
+  it("promotes a full January edition over a thin January current year", () => {
+    const cal = summarizeTowns(
+      acts("Festa Major: ball", "2026-01-15", 5, "valls", "alt-camp"),
+      [],
+      2026,
+      true,
+      acts("Festa Major: ball", "2027-01-15", 7, "valls", "alt-camp"),
+    );
+    const town = cal.towns.find((t) => t.slug === "valls")!;
+    expect(town).toMatchObject({
+      year: 2027,
+      isCurrentYear: true,
+      count: 7,
+    });
+    expect(town.main.start).toBe("2027-01-15");
+  });
+
+  it("keeps a summer town's main edition but still spotlights its January teaser", () => {
+    const cal = summarizeTowns(
+      acts("Festa Major: ball", "2026-07-25", 10, "calella"),
+      [],
+      2026,
+      true,
+      acts("Festa Major: concert", "2027-01-10", 2, "calella"),
+    );
+    const town = cal.towns.find((t) => t.slug === "calella")!;
+    // 2 acts is below the programme threshold, so 2026 stays the town's year.
+    expect(town).toMatchObject({
+      year: 2026,
+      isCurrentYear: true,
+      count: 10,
+    });
+    expect(town.main.start).toBe("2026-07-25");
+    const january = townsBetween(cal, "2027-01-01", "2027-01-31");
+    expect(january.map((t) => t.slug)).toEqual(["calella"]);
+    expect(january[0].main.start).toBe("2027-01-10");
+  });
+
+  it("keeps the December edition main and spotlights January in late December", () => {
+    const cal = summarizeTowns(
+      acts("Festa Major: ball", "2026-12-10", 6, "vic", "osona"),
+      [],
+      2026,
+      true,
+      acts("Festa Major: concert", "2027-01-08", 3, "vic", "osona"),
+    );
+    const town = cal.towns.find((t) => t.slug === "vic")!;
+    expect(town.main.start).toBe("2026-12-10");
+    expect(town.year).toBe(2026);
+    const january = townsBetween(cal, "2027-01-01", "2027-01-31");
+    expect(january.map((t) => t.slug)).toEqual(["vic"]);
+    expect(january[0].main.start).toBe("2027-01-08");
+  });
+
+  it("does not let a bigger January edition hijack a December town's main", () => {
+    const cal = summarizeTowns(
+      acts("Festa Major: ball", "2026-12-10", 6, "vic", "osona"),
+      [],
+      2026,
+      true,
+      acts("Festa Major: concert", "2027-01-08", 8, "vic", "osona"),
+    );
+    const town = cal.towns.find((t) => t.slug === "vic")!;
+    expect(town).toMatchObject({
+      year: 2026,
+      isCurrentYear: true,
+      count: 6,
+    });
+    expect(town.main.start).toBe("2026-12-10");
+    const january = townsBetween(cal, "2027-01-01", "2027-01-31");
+    expect(january).toHaveLength(1);
+    expect(january[0].main).toMatchObject({
+      start: "2027-01-08",
+      count: 8,
+    });
   });
 
   it("groups towns by month, festes already on under today's month", () => {

@@ -1581,6 +1581,8 @@ export interface FestaMajorProgrammeProps {
 export interface FestaMajorTownGridProps {
   groups: [string, FestaMajorTownSummary[]][];
   locale: AppLocale;
+  /** Madrid YYYY-MM-DD; detects wrapped next-year months and ended reference editions. */
+  today: string;
   /** Heading level of the month headings. */
   headingLevel: "h2" | "h3";
   /** Gives each month section its `#mes-MM` id (once per page). */

@@ -187,6 +187,7 @@ export function buildFestaMajorPageData({
       years.previous,
       years.year,
       years.complete,
+      years.next,
     );
     return {
       ...base,

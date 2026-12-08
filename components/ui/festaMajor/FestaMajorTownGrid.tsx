@@ -3,6 +3,7 @@ import { LocalizedPressableAnchor } from "@components/ui/primitives/PressableAnc
 import Thumbnail from "@components/ui/common/image/Thumbnail";
 import { formatShortDateRange } from "@utils/date-helpers";
 import { formatMonthHeading } from "@utils/festa-major";
+import { isReferenceEdition } from "@utils/festa-major-calendar";
 import { festaMajorPath, monthAnchorId } from "@utils/festa-major-paths";
 import {
   buildDirectorySearchText,
@@ -14,16 +15,23 @@ import type { FestaMajorTownGridProps } from "types/props";
 export default async function FestaMajorTownGrid({
   groups,
   locale,
+  today,
   headingLevel,
   monthAnchors,
   showRegion = true,
 }: FestaMajorTownGridProps) {
   const t = await getTranslations({ locale, namespace: "Pages.FestaMajor" });
   const Heading = headingLevel;
+  const currentMonth = today.slice(5, 7);
+  const nextYear = Number(today.slice(0, 4)) + 1;
 
   return (
     <div className="stack gap-6 w-full" data-testid="festa-major-town-grid">
-      {groups.map(([month, monthTowns]) => (
+      {groups.map(([month, monthTowns]) => {
+        const monthLabel = formatMonthHeading(`2000-${month}-01`, locale);
+        const headingText =
+          month < currentMonth ? `${monthLabel} ${nextYear}` : monthLabel;
+        return (
         <section
           key={month}
           id={monthAnchors ? monthAnchorId(month) : undefined}
@@ -31,7 +39,7 @@ export default async function FestaMajorTownGrid({
           className="stack gap-3 w-full scroll-mt-16 nav:scroll-mt-sticky-offset"
         >
           <Heading className="heading-3 text-foreground-strong">
-            {formatMonthHeading(`2000-${month}-01`, locale)}
+            {headingText}
           </Heading>
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-element-gap w-full">
             {monthTowns.map((town) => {
@@ -43,7 +51,7 @@ export default async function FestaMajorTownGrid({
               const meta = [
                 town.main.label,
                 dates,
-                dates && !town.isCurrentYear
+                dates && isReferenceEdition(town, today)
                   ? t("lastYearDates", { year: town.year })
                   : null,
                 showRegion ? town.regionName : null,
@@ -91,7 +99,8 @@ export default async function FestaMajorTownGrid({
             })}
           </ul>
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }
