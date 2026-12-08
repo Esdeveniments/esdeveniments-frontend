@@ -162,6 +162,7 @@
 
   .model { display: grid; gap: 28px; max-width: 900px; }
   .boxes { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: stretch; }
+  .boxes.seasonal { grid-template-columns: 1fr auto 1fr; }
   .box { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--canvas); }
   .box .t { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 600; color: var(--fg-strong); }
   .box .d { margin: 6px 0 8px; font-size: 14px; }
@@ -181,7 +182,7 @@
 
   @media (max-width: 900px) {
     .stage { grid-template-columns: minmax(0, 1fr); }
-    .boxes { grid-template-columns: 1fr; }
+    .boxes, .boxes.seasonal { grid-template-columns: 1fr; }
     .arrow { justify-self: center; }
   }
   @media (max-width: 480px) {
@@ -557,7 +558,7 @@
         </div>
         <div>
           <h3>Seasonal collections, a second concept</h3>
-          <div class="boxes" style="grid-template-columns:1fr auto 1fr">
+          <div class="boxes seasonal">
             <div class="box"><p class="t">event</p><p class="d">The same act can sit in a town's winter Festa Major and in a Catalonia-wide seasonal collection.</p><code>event_id</code></div>
             <div class="arrow">many ↔ many</div>
             <div class="box"><p class="t">event_festivity</p><p class="d">Seasonal collections by slug. Serves GET /api/festivities for /fires-de-nadal, /pessebres-vivents, /cavalcades-de-reis, /carnaval and a future /nadal.</p><code>event_id, festivity_slug, season_year</code></div>

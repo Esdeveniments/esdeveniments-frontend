@@ -525,7 +525,7 @@
           <span class="lbl">Readers (the swap boundary)</span>
           <div class="row">
             <div class="abox"><p class="t">lib/api/festivities.ts</p><p class="d">Today: fetchSeason loops type.terms × fetchAllEventPagesExternal. Up to ~180 requests per rebuild.</p></div>
-            <div class="abox"><p class="t">lib/api/festes-majors.ts</p><p class="d">Today: up to ~150 requests for all of Catalonia, ~40 per place.</p></div>
+            <div class="abox"><p class="t">lib/api/festes-majors.ts</p><p class="d">Today: up to ~300 requests for all of Catalonia (current + previous year), ~80 per place.</p></div>
           </div>
           <div class="row">
             <div class="abox swap"><p class="t">GET /api/festivities</p><p class="d">event_festivity (event_id, festivity_slug, season_year), many-to-many. Serves fires-de-nadal, pessebres-vivents, cavalcades-de-reis, carnaval and a future nadal. One call replaces the term fan-out.</p></div>
@@ -798,6 +798,9 @@ const REGION_LINKS = [...new Map(FESTES_TOWNS.filter((t) => t.r && t.rs).map((t)
   .sort((a, b) => a[1].localeCompare(b[1], "ca"))
   .map(([s, n]) => [n, s]);
 const REGION_NAME = Object.fromEntries(REGION_LINKS.map(([n, s]) => [s, n]));
+const INDEXABLE_REGIONS = new Set(
+  regionCounts(FESTES_TOWNS.filter((t) => t.acts >= 5)).filter(([, o]) => o.n >= 2).map(([rs]) => rs)
+);
 
 function townCard(t) {
   const meta = [t.label, t.d, t.prev ? `dates del ${t.prev}` : null, t.r].filter(Boolean).join(" · ");
@@ -827,7 +830,7 @@ function renderFestes(frame, scope) {
   if (rgrid) {
     rgrid.hidden = isRegion;
     const links = $("[data-regionlinks]", rgrid);
-    if (links) links.innerHTML = REGION_LINKS.map(([n, s]) =>
+    if (links) links.innerHTML = REGION_LINKS.filter(([, s]) => INDEXABLE_REGIONS.has(s)).map(([n, s]) =>
       `<a class="rchip" href="/festa-major/${s}" data-region-chip="${s}">${n}</a>`).join("");
   }
   const cur = list.filter((t) => t.cur);
@@ -880,7 +883,7 @@ function applyFestesFilters(frame) {
   if (count) count.textContent = `Mostrant ${shown} de ${cards.length}`;
   const rl = $("[data-region-link]", frame);
   if (rl) {
-    if (region && REGION_NAME[region]) {
+    if (region && REGION_NAME[region] && INDEXABLE_REGIONS.has(region)) {
       rl.hidden = false;
       rl.textContent = `Veure pàgina de ${REGION_NAME[region]} →`;
       rl.href = `/festa-major/${region}`;
