@@ -14,12 +14,8 @@ const PILL_ACTIVE = "border-primary bg-primary/10 text-primary-dark font-semibol
 const PILL_INACTIVE =
   "border-border bg-background text-foreground font-medium hover:bg-muted hover:text-foreground-strong";
 
-/** Hides/shows a section's rows by predicate; returns how many stay visible. */
-function filterSectionItems(
-  scope: HTMLElement,
-  section: keyof DirectoryFilterCounts,
-  predicate: (el: HTMLElement) => boolean,
-): number {
+function filterSectionItems(scope: HTMLElement, section: keyof DirectoryFilterCounts,
+  predicate: (el: HTMLElement) => boolean): number {
   let shown = 0;
   scope.querySelectorAll<HTMLElement>(`[data-directory-item="${section}"]`).forEach((el) => {
     const ok = predicate(el);
@@ -42,21 +38,21 @@ export default function DirectoryFilterBar({
   const [when, setWhen] = useState<DirectoryWhenFilter>("all");
   const [region, setRegion] = useState("");
   const [query, setQuery] = useState("");
-  const [counts, setCounts] = useState<DirectoryFilterCounts>({
-    upcoming: totalUpcoming, pending: totalPending, past: totalPast,
-  });
+  const [counts, setCounts] = useState<DirectoryFilterCounts>({ upcoming: totalUpcoming, pending: totalPending, past: totalPast });
   const scopeRef = useRef<HTMLDivElement>(null);
   const isHydrated = useIsClient();
-  // Only auto-opens this component performed; user-opened details never snap shut.
+  // User toggles on <summary> relinquish our auto-open ownership, so a
+  // user-opened or user-closed details is never fought by later filter runs.
   const autoOpenedPastRef = useRef(false);
+  const wasPastOnlyMatchRef = useRef(false);
+  const expectedPastOpenRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     const scope = scopeRef.current;
     if (!scope) return;
     const q = normalizeForSearch(query);
     const hasAnyFilter = when === "weekend" || Boolean(region || q);
-    const byRegionAndQuery = (el: HTMLElement) =>
-      (!region || el.dataset.region === region) &&
+    const byRegionAndQuery = (el: HTMLElement) => (!region || el.dataset.region === region) &&
       (!q || (el.dataset.search ?? "").includes(q));
     const upcomingShown = filterSectionItems(scope, "upcoming",
       (el) => (when !== "weekend" || el.dataset.weekend === "1") && byRegionAndQuery(el));
@@ -68,40 +64,52 @@ export default function DirectoryFilterBar({
     const pendingSection = scope.querySelector<HTMLElement>('[data-directory-section="pending"]');
     if (pendingSection) pendingSection.hidden = pendingShown === 0;
 
-    const pastSection = scope.querySelector<HTMLElement>('[data-directory-section="past"]');
-    if (pastSection) {
-      pastSection.hidden = pastShown === 0;
-      const badge = pastSection.querySelector("[data-past-count]");
-      if (badge) badge.textContent = String(pastShown);
-      const pastDetails =
-        pastSection instanceof HTMLDetailsElement
-          ? pastSection
-          : pastSection.querySelector<HTMLDetailsElement>("details");
-      if (pastDetails) {
-        const defaultOpen = totalUpcoming === 0 && totalPending === 0 && pastShown > 0;
-        const autoOpenForPastMatch =
-          upcomingShown === 0 && pendingShown === 0 && pastShown > 0 && Boolean(region || q);
-        if (autoOpenForPastMatch) {
-          if (!pastDetails.open) {
-            pastDetails.open = true;
-            autoOpenedPastRef.current = true;
-          }
-        } else if (autoOpenedPastRef.current) {
-          pastDetails.open = defaultOpen;
-          autoOpenedPastRef.current = false;
-        }
-      }
-    }
-
     setCounts((prev) =>
       prev.upcoming === upcomingShown && prev.pending === pendingShown && prev.past === pastShown
         ? prev
         : { upcoming: upcomingShown, pending: pendingShown, past: pastShown },
     );
+
+    const pastSection = scope.querySelector<HTMLElement>('[data-directory-section="past"]');
+    if (!pastSection) return;
+    pastSection.hidden = pastShown === 0;
+    const badge = pastSection.querySelector("[data-past-count]");
+    if (badge) badge.textContent = String(pastShown);
+    const pastDetails = pastSection instanceof HTMLDetailsElement
+      ? pastSection
+      : pastSection.querySelector<HTMLDetailsElement>("details");
+    if (!pastDetails) return;
+
+    // `expectedPastOpenRef` marks our writes (the toggle event is async);
+    // any other toggle is a user click on <summary>.
+    const onToggle = () => {
+      const expected = expectedPastOpenRef.current;
+      expectedPastOpenRef.current = null;
+      if (expected === null || pastDetails.open !== expected) {
+        autoOpenedPastRef.current = false;
+      }
+    };
+    pastDetails.addEventListener("toggle", onToggle);
+
+    const defaultOpen = totalUpcoming === 0 && totalPending === 0 && pastShown > 0;
+    const autoOpenForPastMatch = upcomingShown === 0 && pendingShown === 0 && pastShown > 0 && Boolean(region || q);
+    const wasPastOnly = wasPastOnlyMatchRef.current;
+    wasPastOnlyMatchRef.current = autoOpenForPastMatch;
+    if (autoOpenForPastMatch && !wasPastOnly && !pastDetails.open) {
+      expectedPastOpenRef.current = true;
+      pastDetails.open = true;
+      autoOpenedPastRef.current = true;
+    } else if (!autoOpenForPastMatch && autoOpenedPastRef.current) {
+      if (pastDetails.open !== defaultOpen) {
+        expectedPastOpenRef.current = defaultOpen;
+        pastDetails.open = defaultOpen;
+      }
+      autoOpenedPastRef.current = false;
+    }
+    return () => pastDetails.removeEventListener("toggle", onToggle);
   }, [when, region, query, totalUpcoming, totalPending, totalPast, children]);
 
-  const q = normalizeForSearch(query);
-  const hasAnyFilter = when === "weekend" || Boolean(region || q);
+  const hasAnyFilter = when === "weekend" || Boolean(region || normalizeForSearch(query));
   const shown = totalUpcoming > 0 ? counts.upcoming : counts.pending + counts.past;
   const total = totalUpcoming > 0 ? totalUpcoming : totalPending + totalPast;
 
@@ -117,15 +125,9 @@ export default function DirectoryFilterBar({
             {showWhenFilter && (
               <div role="group" aria-label={t("whenGroupLabel")} className="flex items-center gap-1.5 shrink-0">
                 {(["all", "weekend"] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={when === value}
-                    data-testid={`directory-when-${value}`}
-                    onClick={() => setWhen(value)}
-                    disabled={!isHydrated}
-                    className={`${PILL_BASE} ${when === value ? PILL_ACTIVE : PILL_INACTIVE}`}
-                  >
+                  <button key={value} type="button" aria-pressed={when === value}
+                    data-testid={`directory-when-${value}`} onClick={() => setWhen(value)} disabled={!isHydrated}
+                    className={`${PILL_BASE} ${when === value ? PILL_ACTIVE : PILL_INACTIVE}`}>
                     {t(value === "all" ? "whenAll" : "whenWeekend")}
                   </button>
                 ))}
@@ -182,11 +184,7 @@ export default function DirectoryFilterBar({
           <Button
             variant="neutral"
             data-testid="directory-reset-filters"
-            onClick={() => {
-              setWhen("all");
-              setRegion("");
-              setQuery("");
-            }}>
+            onClick={() => { setWhen("all"); setRegion(""); setQuery(""); }}>
             {t("resetFilters")}
           </Button>
         </div>

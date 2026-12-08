@@ -1660,7 +1660,7 @@
     },
     "Festivity": {
       "townsStat": "{count, plural, one {# pueblo anunciado} other {# pueblos anunciados}}",
-      "weekendStat": "{count} este fin de semana",
+      "weekendStat": "{count, plural, one {# actividad este fin de semana} other {# actividades este fin de semana}}",
       "upcomingTitle": "Próximas fechas",
       "noUpcoming": "Todavía no se ha anunciado ninguna fecha. Los pueblos suelen publicarlas a partir de {type, select, carnaval {enero} other {noviembre}}.",
       "pendingTitle": "Pendientes de confirmar",

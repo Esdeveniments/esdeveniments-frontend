@@ -296,6 +296,23 @@ describe("DirectoryFilterBar", () => {
     expect(items("past").map((el) => el.hidden)).toEqual([true]);
   });
 
+  it("relinquishes auto-open ownership after the user toggles details", () => {
+    renderBar();
+    const input = screen.getByTestId("directory-search-input");
+    fireEvent.change(input, { target: { value: "reus" } });
+    expect(pastDetails().open).toBe(true);
+
+    pastDetails().open = false;
+    fireEvent(pastDetails(), new Event("toggle"));
+    fireEvent.change(input, { target: { value: "reu" } });
+    expect(pastDetails().open).toBe(false);
+
+    pastDetails().open = true;
+    fireEvent(pastDetails(), new Event("toggle"));
+    fireEvent.change(input, { target: { value: "" } });
+    expect(pastDetails().open).toBe(true);
+  });
+
   it("recalculates counts and the past badge when rows refresh", () => {
     const { rerender } = renderBar();
     expect(section("past").querySelector("[data-past-count]")!.textContent).toBe("1");

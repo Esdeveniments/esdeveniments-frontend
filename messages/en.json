@@ -1660,7 +1660,7 @@
     },
     "Festivity": {
       "townsStat": "{count, plural, one {# town announced} other {# towns announced}}",
-      "weekendStat": "{count} this weekend",
+      "weekendStat": "{count, plural, one {# event this weekend} other {# events this weekend}}",
       "upcomingTitle": "Coming up",
       "noUpcoming": "No dates announced yet. Towns usually publish them from {type, select, carnaval {January} other {November}}.",
       "pendingTitle": "Not confirmed yet",

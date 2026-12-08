@@ -19,7 +19,9 @@ import { compareActs } from "./festa-major";
 import { toPlacedAct } from "./festa-major-hub";
 import { festaMajorHubPathsFor } from "./festa-major-paths";
 import { normalizeForSearch } from "./string-helpers";
+import { resolveEventWindow } from "./event-window";
 import { stripHtmlTags } from "./sanitize";
+import type { EventWindowInput } from "types/event-status";
 
 export const festivityPath = (slug: FestivitySlug): `/${FestivitySlug}` =>
   `/${slug}`;
@@ -169,28 +171,22 @@ export function buildFestivityPageData({
   };
 }
 
-const YMD = /^\d{4}-\d{2}-\d{2}/;
-
-const toYmd = (value: string | null | undefined): string | null =>
-  value && YMD.test(value) ? value.slice(0, 10) : null;
-
 /**
  * Whether an event overlaps the Friday-to-Sunday weekend `today` falls in.
  * Single-day events carry `endDate: null` and corrupt `endDate < startDate`
  * falls back to the start, matching toFestaMajorAct.
  */
 export function isThisWeekend(
-  event: Pick<EventSummaryResponseDTO, "startDate" | "endDate">,
+  event: EventWindowInput,
   today: string,
 ): boolean {
-  const start = toYmd(event.startDate);
-  if (!start) return false;
-  const end = toYmd(event.endDate);
-  const effectiveEnd = end && end >= start ? end : start;
+  const window = resolveEventWindow(event);
+  if (!window) return false;
+  const effectiveEnd = window.endDay ?? window.startDay;
   const { from, until } = weekendFor(today);
   const weekendFrom = from.toISOString().slice(0, 10);
   const weekendUntil = until.toISOString().slice(0, 10);
-  return start <= weekendUntil && effectiveEnd >= weekendFrom;
+  return window.startDay <= weekendUntil && effectiveEnd >= weekendFrom;
 }
 
 /** Trims a region slug to a data-attribute-safe value ("" when absent). */

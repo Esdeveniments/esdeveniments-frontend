@@ -475,6 +475,13 @@ describe("isThisWeekend", () => {
     expect(isThisWeekend(ev("2026-12-11", "2026-12-13"), saturday)).toBe(true);
     expect(isThisWeekend(ev("2026-12-12", null), saturday)).toBe(true);
   });
+
+  it("reads ISO timestamps with an offset in Madrid time", () => {
+    // Friday 00:30 in Madrid.
+    expect(isThisWeekend(ev("2026-12-10T23:30:00Z", null), thursday)).toBe(true);
+    // Monday 00:30 in Madrid.
+    expect(isThisWeekend(ev("2026-12-13T23:30:00Z", null), thursday)).toBe(false);
+  });
 });
 
 describe("directory region options", () => {

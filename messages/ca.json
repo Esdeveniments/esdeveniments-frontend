@@ -1660,7 +1660,7 @@
     },
     "Festivity": {
       "townsStat": "{count, plural, one {# poble anunciat} other {# pobles anunciats}}",
-      "weekendStat": "{count} aquest cap de setmana",
+      "weekendStat": "{count, plural, one {# activitat aquest cap de setmana} other {# activitats aquest cap de setmana}}",
       "upcomingTitle": "Properes dates",
       "noUpcoming": "Encara no s'ha anunciat cap data. Els pobles les solen publicar a partir de {type, select, carnaval {gener} other {novembre}}.",
       "pendingTitle": "Pendents de confirmar",
