@@ -337,7 +337,7 @@ describe("calendar helpers", () => {
 
   it("keeps a summer town's main edition but still spotlights its January teaser", () => {
     const cal = summarizeTowns(
-      acts("Festa Major: ball", "2026-07-25", 10, "calella"),
+      acts("Festa Major: ball", "2026-07-10", 10, "calella"),
       [],
       2026,
       true,
@@ -350,7 +350,7 @@ describe("calendar helpers", () => {
       isCurrentYear: true,
       count: 10,
     });
-    expect(town.main.start).toBe("2026-07-25");
+    expect(town.main.start).toBe("2026-07-10");
     const january = townsBetween(cal, "2027-01-01", "2027-01-31");
     expect(january.map((t) => t.slug)).toEqual(["calella"]);
     expect(january[0].main.start).toBe("2027-01-10");
@@ -393,6 +393,32 @@ describe("calendar helpers", () => {
       start: "2027-01-08",
       count: 8,
     });
+  });
+
+  it("keeps a December edition that spills into January as this year's", () => {
+    const decFesta = [
+      act("Festa Major: ball 0", "2026-12-28", "vic", "osona"),
+      act("Festa Major: ball 1", "2026-12-29", "vic", "osona"),
+      act("Festa Major: ball 2", "2026-12-30", "vic", "osona"),
+      act("Festa Major: ball 3", "2026-12-31", "vic", "osona"),
+      {
+        ...act("Festa Major: ball 4", "2026-12-31", "vic", "osona"),
+        endDate: "2027-01-02",
+      },
+    ];
+    const cal = summarizeTowns(
+      decFesta,
+      [],
+      2026,
+      true,
+      acts("Festa Major: ball", "2027-01-15", 8, "vic", "osona"),
+    );
+    const town = cal.towns.find((t) => t.slug === "vic")!;
+    // The edition overlaps December even though it ends 2027-01-02: the
+    // bigger January edition must not replace it.
+    expect(town).toMatchObject({ year: 2026, isCurrentYear: true, count: 5 });
+    expect(town.main.start).toBe("2026-12-28");
+    expect(town.main.end).toBe("2027-01-02");
   });
 
   it("groups towns by month, festes already on under today's month", () => {

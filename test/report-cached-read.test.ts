@@ -155,6 +155,22 @@ describe("festa major calendar: January lookahead", () => {
     );
   });
 
+  it("still resolves when only the January lookahead fails", async () => {
+    madridTodayYmd.mockReturnValue("2026-12-08");
+    fetchAllEventPagesExternal
+      .mockResolvedValueOnce({ events: [], complete: true })
+      .mockResolvedValueOnce({ events: [], complete: true })
+      .mockRejectedValueOnce(backendFailure);
+
+    await expect(fetchFestaMajorCalendar()).resolves.toMatchObject({
+      complete: true,
+    });
+
+    expect(fetchAllEventPagesExternal).toHaveBeenCalledTimes(3);
+    // The optional lookahead's failure is swallowed by design, not reported.
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
   it("skips the January fetch the rest of the year", async () => {
     madridTodayYmd.mockReturnValue("2026-06-15");
 

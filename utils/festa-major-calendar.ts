@@ -78,7 +78,9 @@ export function summarizeTowns(
         nextYear[0].cityName,
       ).map(summarizeEdition);
       const hasDecemberEdition = thisEditions.some(
-        (e) => e.end.slice(5, 7) === "12",
+        (e) =>
+          e.start <= `${currentYear}-12-31` &&
+          e.end >= `${currentYear}-12-01`,
       );
       const promoteNext =
         !hasDecemberEdition &&

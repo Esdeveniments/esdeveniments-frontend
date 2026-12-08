@@ -223,6 +223,7 @@ describe("FestaMajorTownGrid", () => {
     // confirmed January 2027 edition is real: not dated.
     expect(html.match(/dates del 2026/g)).toHaveLength(1);
     const vallsCard = html.match(/valls[\s\S]*?<\/li>/)?.[0] ?? "";
+    expect(vallsCard).not.toBe("");
     expect(vallsCard).not.toContain("dates del");
   });
 });

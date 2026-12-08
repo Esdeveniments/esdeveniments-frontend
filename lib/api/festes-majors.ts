@@ -105,7 +105,7 @@ async function getCataloniaCalendar(
               januaryRange(currentYear + 1),
               MAX_CATALONIA_LOOKAHEAD_REQUESTS,
               currentYear + 1,
-            )
+            ).catch(() => ({ acts: [], complete: true }))
           : Promise.resolve({ acts: [], complete: true }),
       ]);
       return summarizeTowns(
