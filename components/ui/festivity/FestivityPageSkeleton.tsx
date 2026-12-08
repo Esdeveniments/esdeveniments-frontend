@@ -5,7 +5,7 @@ import EventsGridSkeleton from "@components/ui/common/skeletons/EventsGridSkelet
 export default function FestivityPageSkeleton() {
   return (
     <SitemapLayout>
-      <div className="stack gap-2 items-center" aria-hidden="true">
+      <div className="stack gap-2 items-start" aria-hidden="true">
         <div className="h-10 w-72 max-w-full bg-border/40 animate-pulse rounded" />
         <div className="h-6 w-56 max-w-full bg-border/40 animate-pulse rounded" />
       </div>

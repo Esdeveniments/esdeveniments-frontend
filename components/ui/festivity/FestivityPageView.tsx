@@ -7,8 +7,9 @@ import {
 import EventCardList from "@components/ui/card/EventCardList";
 import CardImagePreload from "@components/ui/common/image/CardImagePreload";
 import SitemapLayout from "@components/ui/sitemap/SitemapLayout";
-import SitemapBreadcrumb from "@components/ui/sitemap/SitemapBreadcrumb";
 import SponsorBannerSlot from "@components/ui/sponsor/SponsorBannerSlot";
+import HubHeader from "@components/ui/directory/HubHeader";
+import DirectoryFilterBar from "@components/ui/directory/DirectoryFilterBar";
 import FestaMajorLinkList from "@components/ui/festaMajor/FestaMajorLinkList";
 import FestivityActList from "@components/ui/festivity/FestivityActList";
 import { fetchFestivityPage } from "@lib/api/festivities";
@@ -16,8 +17,15 @@ import { getFestivityCopy } from "@lib/seo/festivity";
 import { FESTIVITY_TYPES } from "@config/festivities";
 import { FESTES_MAJORS_SEGMENT } from "@utils/constants";
 import { hasCardImage } from "@utils/event-helpers";
-import { festivityPath, getFestivityType } from "@utils/festivity";
+import {
+  buildDirectorySearchText,
+  collectFestivityRegions,
+  festivityPath,
+  getFestivityType,
+  isThisWeekend,
+} from "@utils/festivity";
 import { toLocalizedUrl } from "@utils/i18n-seo";
+import { isEventSummaryResponseDTO } from "types/api/isEventSummaryResponseDTO";
 import type { AppLocale } from "types/i18n";
 import type { FestivityPageViewProps } from "types/props";
 
@@ -50,6 +58,28 @@ export default async function FestivityPageView({
   });
   const priorityIndex = upcoming.findIndex(hasCardImage);
   const isEmpty = upcoming.length + past.length + pending.length === 0;
+  const weekendCount = upcoming.filter((event) =>
+    isThisWeekend(event, data.today),
+  ).length;
+  const regions = collectFestivityRegions(data, locale);
+  const stats =
+    towns > 0 ? (
+      <>
+        <span>{t("townsStat", { count: towns })}</span>
+        {weekendCount > 0 && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold text-primary-dark">
+              <span
+                className="inline-block h-2 w-2 rounded-full bg-primary"
+                aria-hidden="true"
+              />
+              {t("weekendStat", { count: weekendCount })}
+            </span>
+          </>
+        )}
+      </>
+    ) : undefined;
 
   return (
     <>
@@ -57,57 +87,85 @@ export default async function FestivityPageView({
       <JsonLdServer id="festivity-collection" data={collection} />
       {itemList && <JsonLdServer id="festivity-itemlist" data={itemList} />}
       <SitemapLayout testId="festivity-page">
-        <SitemapBreadcrumb items={breadcrumbs} />
-        <header className="stack gap-2 text-center">
-          <h1 className="heading-2">{title}</h1>
-          <p className="body-large text-foreground/80 max-w-2xl mx-auto">
-            {lead}
-          </p>
-          {towns > 0 && (
-            <p className="body-small text-muted-foreground">
-              {t("intro", { count: towns })}
-            </p>
-          )}
-        </header>
+        <HubHeader
+          breadcrumbs={breadcrumbs}
+          title={title}
+          lead={lead}
+          stats={stats}
+        />
 
         {!data.available && (
-          <p className="body-normal text-center">{t("unavailable")}</p>
+          <p className="body-normal text-muted-foreground">
+            {t("unavailable")}
+          </p>
         )}
         {data.available && isEmpty && (
-          <p className="body-normal text-center">{t("empty", season)}</p>
+          <p className="body-normal text-muted-foreground">
+            {t("empty", season)}
+          </p>
         )}
 
         <SponsorBannerSlot place="catalunya" />
 
         {data.available && !isEmpty && (
-          <section className="stack gap-4 w-full">
-            <h2 className="heading-2">{t("upcomingTitle")}</h2>
-            {upcoming.length > 0 ? (
-              <EventCardList
-                events={upcoming}
-                priorityIndex={priorityIndex}
-                headingLevel="h3"
-              />
-            ) : (
-              <p className="body-normal text-foreground/80">
-                {t("noUpcoming", season)}
-              </p>
-            )}
-          </section>
-        )}
+          <DirectoryFilterBar
+            regions={regions}
+            totalUpcoming={upcoming.length}
+            totalPending={pending.length}
+            totalPast={past.length}
+            showWhenFilter={upcoming.length > 0}
+          >
+            <section
+              data-directory-section="upcoming"
+              className="stack gap-4 w-full"
+            >
+              <h2 className="heading-2 text-foreground-strong">
+                {t("upcomingTitle")}
+              </h2>
+              {upcoming.length > 0 ? (
+                <EventCardList
+                  events={upcoming}
+                  priorityIndex={priorityIndex}
+                  headingLevel="h3"
+                  getItemProps={(event) => {
+                    if (!isEventSummaryResponseDTO(event)) return undefined;
+                    return {
+                      "data-directory-item": "upcoming",
+                      "data-region": event.region?.slug ?? "",
+                      "data-weekend": isThisWeekend(event, data.today)
+                        ? "1"
+                        : "0",
+                      "data-search": buildDirectorySearchText(
+                        event.city?.name,
+                        event.title,
+                      ),
+                    };
+                  }}
+                />
+              ) : (
+                <p className="body-normal text-muted-foreground">
+                  {t("noUpcoming", season)}
+                </p>
+              )}
+            </section>
 
-        <FestivityActList
-          title={t("pendingTitle")}
-          intro={t("pendingIntro", season)}
-          items={pending}
-          locale={locale}
-        />
-        <FestivityActList
-          title={t("pastTitle")}
-          items={past}
-          locale={locale}
-          muted
-        />
+            <FestivityActList
+              title={t("pendingTitle")}
+              intro={t("pendingIntro", season)}
+              items={pending}
+              locale={locale}
+              section="pending"
+            />
+            <FestivityActList
+              title={t("pastTitle")}
+              items={past}
+              locale={locale}
+              section="past"
+              defaultOpen={upcoming.length === 0 && pending.length === 0}
+              muted
+            />
+          </DirectoryFilterBar>
+        )}
 
         <FestaMajorLinkList
           title={t("moreTitle")}

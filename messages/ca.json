@@ -585,6 +585,21 @@
     }
   },
   "Components": {
+    "DirectoryFilterBar": {
+      "whenGroupLabel": "Quan",
+      "whenAll": "Totes",
+      "whenWeekend": "Aquest cap de setmana",
+      "regionLabel": "Comarca",
+      "regionAll": "Totes les comarques",
+      "searchPlaceholder": "Cerca un poble",
+      "searchLabel": "Cerca un poble",
+      "showingCount": "Mostrant {shown} de {total}",
+      "noUpcomingMatchesPending": "Cap data propera amb aquests filtres. Hi ha {pending, plural, one {# resultat} other {# resultats}} a «Pendents de confirmar» a sota.",
+      "noUpcomingMatchesPast": "Cap data propera amb aquests filtres. Hi ha {past, plural, one {# resultat} other {# resultats}} a «Ja han passat» a sota.",
+      "noUpcomingMatchesBoth": "Cap data propera amb aquests filtres. Hi ha {pending, plural, one {# resultat} other {# resultats}} a «Pendents de confirmar» i {past, plural, one {# resultat} other {# resultats}} a «Ja han passat» a sota.",
+      "noResults": "Cap resultat amb aquests filtres.",
+      "resetFilters": "Treu els filtres"
+    },
     "HowTo": {
       "name": "Com assistir a {title}",
       "step1": "Consulta la data i hora de l'esdeveniment a la nostra agenda.",
@@ -1645,6 +1660,8 @@
     },
     "Festivity": {
       "intro": "{count, plural, one {# poble ja ha anunciat la data.} other {# pobles ja han anunciat la data.}}",
+      "townsStat": "{count, plural, one {# poble anunciat} other {# pobles anunciats}}",
+      "weekendStat": "{count} aquest cap de setmana",
       "upcomingTitle": "Properes dates",
       "noUpcoming": "Encara no s'ha anunciat cap data. Els pobles les solen publicar a partir de {type, select, carnaval {gener} other {novembre}}.",
       "pendingTitle": "Pendents de confirmar",

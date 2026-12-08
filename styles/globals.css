@@ -1114,3 +1114,8 @@ video {
   box-shadow: 0 0 0 2px #d6002f !important;
   border-radius: 9999px;
 }
+
+/* Directory filter bar: [hidden] must win over .stack/.flex/.grid display. */
+[data-directory-scope] [hidden] {
+  display: none !important;
+}

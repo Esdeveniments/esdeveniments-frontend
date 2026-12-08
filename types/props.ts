@@ -157,6 +157,8 @@ export interface DetailSectionTrackerProps {
   className?: string;
 }
 import {
+  BreadcrumbItem,
+  ListProps,
   Option,
   GroupedOption,
   PageData,
@@ -187,7 +189,11 @@ import type {
   FestaMajorPageData,
   FestaMajorTownSummary,
 } from "types/festa-major";
-import type { FestivityListItem, FestivitySlug } from "types/festivity";
+import type {
+  DirectoryRegionOption,
+  FestivityListItem,
+  FestivitySlug,
+} from "types/festivity";
 
 // Google Scripts and WebsiteSchema no longer require nonce props (relaxed CSP)
 
@@ -261,6 +267,8 @@ export interface EventCardListProps {
   inlineSlot?: ReactNode;
   /** 0-based index after which `inlineSlot` renders (clamped to the last item). */
   inlineSlotAfterIndex?: number;
+  /** Extra props (e.g. data-* filters, hidden) merged onto each card's `<li>`. */
+  getItemProps?: ListProps<ListEvent>["getItemProps"];
 }
 
 /** Server card options: `row` layout (news article event lists) and the home carousel. */
@@ -1636,8 +1644,30 @@ export interface FestivityActListProps {
   intro?: string;
   items: FestivityListItem[];
   locale: AppLocale;
+  /** Which directory section the list feeds: "pending" renders a card grid, "past" a foldable details. */
+  section: "pending" | "past";
+  /** Opens the past `<details>` on load (no upcoming or pending items). */
+  defaultOpen?: boolean;
   /** Mutes the rows: events that are over. */
   muted?: boolean;
+}
+
+/** Left-aligned hub header: breadcrumb trail minus the current page, title, lead, live stats. */
+export interface HubHeaderProps {
+  breadcrumbs: BreadcrumbItem[];
+  title: string;
+  lead?: string;
+  stats?: ReactNode;
+}
+
+export interface DirectoryFilterBarProps {
+  regions: DirectoryRegionOption[];
+  totalUpcoming: number;
+  totalPending: number;
+  totalPast: number;
+  /** Shows the "Quan" pills; off when there are no upcoming dates to filter. */
+  showWhenFilter?: boolean;
+  children: ReactNode;
 }
 
 export interface FestivityPageViewProps {
