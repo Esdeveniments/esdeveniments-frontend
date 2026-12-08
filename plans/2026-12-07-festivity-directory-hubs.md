@@ -35,7 +35,7 @@ Semantic classes only. Zero `gray-*`. Cards are a hairline border with no shadow
 
 ### Shared `HubHeader`
 
-- Left-aligned. Visual breadcrumbs via `SitemapBreadcrumb` end at the parent, matching `app/[locale]/e/[eventId]/page.tsx:514-531`. JSON-LD `BreadcrumbList` keeps the full trail including the current page.
+- Left-aligned. `lib/seo/festa-major.ts` builds the full `breadcrumbs` trail (including the current place) for JSON-LD `BreadcrumbList`, while the view passes `breadcrumbs.slice(0, -1)` to the visual `SitemapBreadcrumb`, so visual breadcrumbs end at the parent per `DESIGN.md`, matching `app/[locale]/e/[eventId]/page.tsx:514-531`.
 - `heading-1` title, `body-large` lead, then an inline live stat line: "88 pobles · N aquest cap de setmana" built from the view-model counts.
 - Replaces the centred `text-center` header in `FestivityPageView` and the festes-majors header.
 
@@ -43,8 +43,8 @@ Semantic classes only. Zero `gray-*`. Cards are a hairline border with no shadow
 
 - Zero `searchParams`, zero URL mutations. Every filter is an attribute toggle on the wrapper, so the page keeps exactly 1 CDN cache entry.
 - Seasonal hubs (`/fires-de-nadal`, `/pessebres-vivents`, `/cavalcades-de-reis`, `/carnaval`):
-  - `Quan`: two pills only, `Totes` and `Aquest cap de setmana`. `isThisWeekend` uses date-range overlap (`startDate <= weekendUntil && endDate >= weekendFrom`, from `weekend()` in `lib/dates.ts`), so a multi-day event such as a pessebre running 13 Dec to 10 Jan still matches. The pills hide when `upcoming.length === 0`.
-  - `Comarca`: a native `<select>` everywhere, phone and desktop, because it scales to 42 comarques and keeps the code simple.
+  - `Quan`: two pills only, `Totes` and `Aquest cap de setmana`. `isThisWeekend` uses date-range overlap (`startDate <= weekendUntil && endDate >= weekendFrom`), so a multi-day event such as a pessebre running 13 Dec to 10 Jan still matches. `weekend()` in `lib/dates.ts` takes no arguments and reads its own clock, so we add a pure `weekendFor(today: string)` helper (or a `weekend(today)` overload) fed by the reader's `today`; `isThisWeekend` and the page share one clock and unit tests can fix the date deterministically. The pills hide when `upcoming.length === 0`.
+  - `Comarca`: a native `<select>` everywhere, phone and desktop, because it scales to 42 comarques and keeps the code simple. Options are built from the union of regions across `upcoming`, `pending` and `past`, so towns only present in `pending` or `past` (Girona, Reus) are reachable by comarca.
   - Town quick-search: 16 px input, accent-insensitive match on the town name. It sits non-sticky right above the sticky bar.
   - Mobile sticky chrome is one row of about 48 px holding `Quan` plus the `Comarca` `<select>`. `SponsorBannerSlot` sits above the controls and scrolls away cleanly. On desktop the sticky bar uses `nav:top-14` (56 px) to clear the sticky navbar in `NavbarClient.tsx`, with matching `scroll-mt` on month anchors.
   - An optional `getItemProps` prop on `List` (`components/ui/list/index.tsx`) and `EventCardList` (`components/ui/card/EventCardList.tsx`) puts `data-region`, `data-weekend`, `data-search` and `hidden` directly on the `<li>` grid item. No inner wrappers, so filtering leaves no blank grid holes.
@@ -52,7 +52,7 @@ Semantic classes only. Zero `gray-*`. Cards are a hairline border with no shadow
   - Search and comarca apply across `upcoming`, `pending` and `past`. A match in `pending` or `past` stays visible when `upcoming` has none, the `past` `<details>` auto-opens, and an inline note says where the matches are. The global empty state plus "Treu els filtres" shows only when all three sections have 0 matches. `Quan` never filters `pending` or `past`.
 - `/festes-majors` and `/festa-major/<region>`:
   - "Aquest cap de setmana" / "Aquests dies" spotlight cards at the top, from the same view-model.
-  - A sticky month rail (`Gen` … `Des` with town counts) that jumps to `#mes-MM`.
+  - A sticky month rail (`Gen` … `Des` with town counts) that jumps to `#mes-MM`. When comarca or town search filters are active, the rail updates its counts to the visible towns and hides months with 0 matches.
   - The same Comarca `<select>` (omitted on region hubs) and town search.
   - A responsive 1/2/3-column `FestaMajorTownGrid` replaces the one-column `FestaMajorTownList`, grouped by month.
   - Town cards keep the "dates del YYYY" indicator on `!town.isCurrentYear`, matching `FestaMajorTownList.tsx`, so last-year dates never look confirmed for the current year.
@@ -68,7 +68,7 @@ The pages keep the current view-models.
 
 Two lightweight fields are derived server-side from the existing `EventSummaryResponseDTO`, no DTO change needed:
 
-- `isThisWeekend`, computed with `weekend()` from `lib/dates.ts`.
+- `isThisWeekend`, computed with a pure `weekendFor(today: string)` helper in `lib/dates.ts` fed by the reader's `today`, so the server and the filter share one clock.
 - `regionSlug`/`regionName` on the card wrappers, from the event's existing place fields.
 
 The backend keeps two explicit concepts. Town programmes live on `festa` + `festa_edition` + `event.festa_edition_id`, served by `GET /api/festes`. Catalonia-wide seasonal collections (`fires-de-nadal`, `pessebres-vivents`, `cavalcades-de-reis`, `carnaval`, future `nadal`) live in a many-to-many `event_festivity` table, served by `GET /api/festivities`. An event can belong to a town's winter Festa Major and a seasonal collection at once.
@@ -87,7 +87,7 @@ Not doing:
 Two small PRs, about 2.5 days total.
 
 1. **PR 1, seasonal hubs (about 1.5 days).** `HubHeader` + `DirectoryFilterBar` on the four festivity pages. `Ja han passat` folds into `details-animated`. `Pendents de confirmar` becomes a compact grid. Ship one Comarca variant per the decision below.
-2. **PR 2, festes majors (about 1 day).** Same header and bar on `/festes-majors` and `/festa-major/<region>`, plus spotlight cards, the sticky month rail and `FestaMajorTownGrid` replacing `FestaMajorTownList`.
+2. **PR 2, festes majors (about 1 day).** Same header and bar on `/festes-majors` and `/festa-major/<region>`, plus spotlight cards, the sticky month rail and `FestaMajorTownGrid` replacing `FestaMajorTownList`. `/festa-major/<region>` and `/festa-major/<town>` share one route, `app/[locale]/festa-major/[place]/page.tsx`, and one component, `FestaMajorPageView.tsx`, which branches on `data.region` vs `data.town`. PR 2 replaces only the `data.region` branch (`FestaMajorPageView.tsx:151-158`) with the shared Directory Hub (`HubHeader`, `DirectoryFilterBar` without the Comarca `<select>`, month rail, `FestaMajorTownGrid`) and leaves the `data.town` timetable branch untouched.
 
 ## Risks
 
@@ -95,7 +95,7 @@ Two small PRs, about 2.5 days total.
 |---|---|
 | SEO content lost in `<details>` | `Ja han passat` keeps full SSR HTML inside the element; it collapses visually, not in the markup. |
 | Client filtering looks like thin content | Filters only hide or show SSR rows. Zero `searchParams`, so no extra cache entries and no filter URLs to index. |
-| `cacheComponents` determinism | `isThisWeekend` derives from the `today` the readers already produce after `connection()`; the filter bar itself is a client leaf. |
+| `cacheComponents` determinism | `isThisWeekend` derives from the `today` the readers already produce after `connection()`, passed into `weekendFor(today)` rather than a clock-reading `weekend()`; the filter bar itself is a client leaf. |
 | iOS auto-zoom | The search input is pinned to 16 px. |
 | Sticky bar eats the phone viewport | One sticky row of about 48 px for `Quan` plus `Comarca`. The 16 px search input is non-sticky above it; measure at 390 px in `verify-que-fer`. |
 | Filter hides matches in `pending` or `past` | Search and comarca apply to all three sections. `past` auto-opens on a match; the global empty state shows only when all three are empty. |
@@ -108,7 +108,7 @@ Two small PRs, about 2.5 days total.
 
 ## Verify
 
-- Unit tests for `isThisWeekend` date-range overlap on multi-day events, the accent-insensitive town match, cross-section search (`pending` and `past` matches, `past` auto-open), regionless events, and the empty-filter reset.
+- Unit tests for `isThisWeekend` date-range overlap on multi-day events, the accent-insensitive town match, cross-section search (`pending` and `past` matches, `past` auto-open), regionless events, comarca options built from the union of `upcoming`, `pending` and `past`, month-rail counts updating and empty months hiding under an active filter, and the empty-filter reset.
 - `yarn lint && yarn typecheck && yarn test && yarn i18n:check`.
 - `yarn build --debug-prerender` clean.
 - With JavaScript off, the SSR HTML still lists every card and every pending or past row.

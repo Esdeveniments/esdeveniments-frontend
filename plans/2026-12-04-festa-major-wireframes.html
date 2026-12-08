@@ -196,7 +196,7 @@
     .scroll { scroll-behavior: auto; }
   }
   .ev-cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; align-items: start; margin-top: 16px; }
-  .ev-side { position: sticky; top: 56px; display: grid; gap: 16px; }
+  .ev-side { display: grid; gap: 16px; }
   .card-bordered { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
   .card-bordered .fact { font-size: 15px; }
   .pill { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 44px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
@@ -497,9 +497,9 @@
       <ol class="notes" lang="en">
         <li><span><b>Placement (phase 1).</b> On desktop, EventFacts uses placeOnlyOnDesktop while date, time and the CTA live in EventSidebar. The festa block renders in the left main column right below EventFacts and above EventDescription, visible without competing with the sidebar card. Variant A is the full block, variant B the slim banner.</span></li>
         <li><span><b>Same-day acts (phase 1).</b> The other acts of the same festa day, with the current one marked "Ets aquí" and not linked. The block replaces the existing FestaMajorHubLink inside EventHeader, so the hub link never appears twice.</span></li>
-        <li><span><b>Sidebar (today).</b> The EventSidebar card keeps full facts (date and time; price omitted because it is unknown, per DESIGN.md), the filled primary "Més info" pill and the neutral "Afegeix al calendari" pill, then the location block and the sponsor card slot below.</span></li>
+        <li><span><b>Sidebar (today).</b> The EventSidebar card keeps full facts (date and time; price omitted because it is unknown, per DESIGN.md), the filled primary "Més info" pill and the neutral "Afegeix al calendari" pill, then the location block and the sponsor card slot below. EventSidebar stays non-sticky per EventSidebar.tsx:20-21, because its content can exceed the viewport and would hide the sponsor card.</span></li>
         <li><span><b>Report link (phase 1).</b> The existing EventReportLink ("Alguna dada no és correcta? Avisa'ns") sits in the footer of the festa block, one link per page, no new endpoint.</span></li>
-        <li><span><b>Phase toggle.</b> Phase 1 hides the festa dates, the day count and the per-day link, since they need the backend edition. Row hearts stay hidden in both phases; they are phase 3. The sidebar sticks at top: 56px, under the sticky navbar (nav:top-14 on the site).</span></li>
+        <li><span><b>Phase toggle.</b> Phase 1 hides the festa dates, the day count and the per-day link, since they need the backend edition. Row hearts stay hidden in both phases; they are phase 3.</span></li>
       </ol>
     </div>
   </section>

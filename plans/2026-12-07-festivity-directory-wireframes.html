@@ -78,7 +78,7 @@
   .fpill { flex: none; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg); font-size: 13px; font-weight: 500; white-space: nowrap; }
   @media (pointer: coarse) { .fpill { min-height: 44px; } }
   .fpill.is-active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-press); }
-  .fselect { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--canvas); color: var(--fg); font-size: 13px; }
+  .fselect { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--canvas); color: var(--fg); font-size: 16px; }
   .fsearch { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 16px; color: var(--fg-strong); background: var(--canvas); }
   .fsearch::placeholder { color: var(--muted-fg); }
   .fcount { font-size: 12px; color: var(--muted-fg); white-space: nowrap; }
@@ -138,7 +138,7 @@
 
   .mrail { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; padding: 10px 16px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; background: var(--canvas); border-bottom: 1px solid var(--hair); }
   .mrail::-webkit-scrollbar { display: none; }
-  .mchip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--fg-strong); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .mchip, .rchip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--fg-strong); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
   .mchip .nacts { font-size: 12px; color: var(--muted-fg); }
   .mchip.now { background: var(--primary); border-color: var(--primary); color: #fff; }
   .mchip.now .nacts { color: #fff; }
@@ -220,7 +220,7 @@
   @media (prefers-reduced-motion: reduce) {
     .scroll { scroll-behavior: auto; }
   }
-  [hidden], .prow[hidden], .ev-card[hidden], .town-card[hidden], [data-pendsect][hidden], details.pastbox[hidden] { display: none !important; }
+  [hidden], .prow[hidden], .ev-card[hidden], .town-card[hidden], [data-pendsect][hidden], details.pastbox[hidden], .mchip[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -236,7 +236,7 @@
 <header class="page-head">
   <p class="eyebrow">Wireframes · 7 December 2026</p>
   <h1>Festivity directory hubs</h1>
-  <p class="lede">One shared directory template for the six festivity hub routes. The data is real, from production on 7 December 2026. The seasonal hubs pretend it is Thursday 10 December 2026, so "Cap de setmana" is 11 to 13 December. The Festes majors screens pretend it is Friday 5 December 2026 (Pont de la Puríssima), so all three "Aquests dies" cards are genuinely running. Interface text is Catalan, as on the site. This file is a throwaway sketch for deciding the design.</p>
+  <p class="lede">One shared directory template for the six festivity hub routes. The data is real, from production on 7 December 2026. The seasonal hubs pretend it is Thursday 10 December 2026, so "Cap de setmana" is 11 to 13 December. The Festes majors screens pretend it is Saturday 5 December 2026 (Pont de la Puríssima), so all three "Aquests dies" cards are genuinely running. Interface text is Catalan, as on the site. This file is a throwaway sketch for deciding the design.</p>
 </header>
 
 <nav class="tabs" aria-label="Screens">
@@ -449,7 +449,7 @@
         <div class="tabbar"><span class="on"><svg><use href="#i-home"/></svg></span><span><svg><use href="#i-agenda"/></svg></span><span><svg><use href="#i-heart"/></svg></span><span><svg><use href="#i-plus"/></svg></span><span><svg><use href="#i-news"/></svg></span></div>
       </div>
       <ol class="notes" lang="en">
-        <li><span><b>Aquests dies.</b> Spotlight cards for the festes running now. This screen pretends it is Friday 5 December 2026 (Pont de la Puríssima), so Lluçà (4 to 10 December), Malgrat de Mar and Barcelona Sant Andreu (4 to 8 December) are all genuinely "En curs". They come from the same FestaMajorCalendar view-model.</span></li>
+        <li><span><b>Aquests dies.</b> Spotlight cards for the festes running now. This screen pretends it is Saturday 5 December 2026 (Pont de la Puríssima), so Lluçà (4 to 10 December), Malgrat de Mar and Barcelona Sant Andreu (4 to 8 December) are all genuinely "En curs". They come from the same FestaMajorCalendar view-model.</span></li>
         <li><span><b>Sticky month rail.</b> Months with counts, jumping to #mes-MM anchors. Desembre is marked live.</span></li>
         <li><span><b>Comarca + town search.</b> Same DirectoryFilterBar as the seasonal hubs. Region hubs omit the comarca filter. Picking a comarca reveals "Veure pàgina de Comarca"; the crawlable "Festes majors per comarca" grid keeps the region links indexable.</span></li>
         <li><span><b>Town cards.</b> FestaMajorTownGrid, 1 column on phone, replaces the flat FestaMajorTownList. Thumbnail or initial, town, festa name, dates, comarca, act-count pill. Towns without a current-year date keep "dates del 2025".</span></li>
@@ -716,7 +716,7 @@ function applyFilters(scope) {
     if (!box) return 0;
     let n = 0;
     $$("[data-row]", box).forEach((r) => {
-      const ok = !weekendOnly && (!region || r.dataset.region === region) && (!q || r.dataset.search.includes(q));
+      const ok = (!region || r.dataset.region === region) && (!q || r.dataset.search.includes(q));
       r.hidden = !ok;
       if (ok) n++;
     });
@@ -780,7 +780,7 @@ function renderSeasonal(frame, ds) {
     const wk = ds.upcoming.filter((e) => e.wk).length;
     spot.innerHTML = `<h3>Aquest cap de setmana</h3><p>${wk} ${wk === 1 ? "fira" : "fires"} de l'11 al 13 de desembre arreu de Catalunya.</p>`;
   }
-  $$("[data-fbar]", frame).forEach((bar) => fillRegionControls(bar.closest(".vf-a, .vf-b, .desktop, .phone") || frame, ds.upcoming));
+  $$("[data-fbar]", frame).forEach((bar) => fillRegionControls(bar.closest(".vf-a, .vf-b, .desktop, .phone") || frame, [...ds.upcoming, ...ds.pending, ...ds.past]));
   $$("[data-cards]", frame).forEach((el) => { el.innerHTML = ds.upcoming.map(card).join(""); });
   $$("[data-pending]", frame).forEach((el) => {
     el.innerHTML = ds.pending.map((p) => `<div class="prow" data-row data-region="${p.rs || ""}" data-search="${norm(p.t)}"><b>${p.t}</b><span>${p.r}</span></div>`).join("");
@@ -830,7 +830,7 @@ function renderFestes(frame, scope) {
     rgrid.hidden = isRegion;
     const links = $("[data-regionlinks]", rgrid);
     if (links) links.innerHTML = REGION_LINKS.map(([n, s]) =>
-      `<a class="mchip" href="#festa-major/${s}">${n}</a>`).join("");
+      `<a class="rchip" href="/festa-major/${s}" data-region-chip="${s}">${n}</a>`).join("");
   }
   const cur = list.filter((t) => t.cur);
   const feat = $("[data-feat]", frame);
@@ -839,7 +839,7 @@ function renderFestes(frame, scope) {
   const groups = monthGroups(list);
   const rail = $("[data-mrail]", frame);
   if (rail) rail.innerHTML = [...groups.entries()].filter(([, g]) => g.length).map(([m, g]) =>
-    `<a class="mchip ${m === 12 ? "now" : ""}" href="#mes-${m}">${MONTH_CHIP[m]}<span class="nacts">${g.length}</span></a>`).join("");
+    `<a class="mchip ${m === 12 ? "now" : ""}" href="#mes-${m}" data-month="${m}">${MONTH_CHIP[m]}<span class="nacts">${g.length}</span></a>`).join("");
   const sel = $("[data-region]", frame);
   if (sel) {
     if (isRegion) { sel.style.display = "none"; }
@@ -866,10 +866,17 @@ function applyFestesFilters(frame) {
     if (ok) shown++;
   });
   $$(".towns", frame).forEach((g) => {
-    const any = $$(".town-card:not([hidden])", g).length;
+    const n = $$(".town-card:not([hidden])", g).length;
     const head = g.previousElementSibling;
-    g.hidden = !any;
-    if (head && head.classList.contains("mhead")) head.hidden = !any;
+    g.hidden = !n;
+    if (head && head.classList.contains("mhead")) head.hidden = !n;
+    const m = head && head.id ? head.id.replace("mes-", "") : null;
+    const chip = m ? $(`.mchip[data-month="${m}"]`, frame) : null;
+    if (chip) {
+      const nacts = $(".nacts", chip);
+      if (nacts) nacts.textContent = n;
+      chip.hidden = n === 0;
+    }
   });
   const count = $("[data-count]", frame);
   if (count) count.textContent = `Mostrant ${shown} de ${cards.length}`;
@@ -878,7 +885,7 @@ function applyFestesFilters(frame) {
     if (region && REGION_NAME[region]) {
       rl.hidden = false;
       rl.textContent = `Veure pàgina de ${REGION_NAME[region]} →`;
-      rl.href = `#festa-major/${region}`;
+      rl.href = `/festa-major/${region}`;
     } else rl.hidden = true;
   }
   const empty = $("[data-empty]", frame);
@@ -887,11 +894,23 @@ function applyFestesFilters(frame) {
 
 function wireFestes(frame) {
   frame.addEventListener("click", (ev) => {
-    const chip = ev.target.closest(".mchip");
+    const chip = ev.target.closest("a.mchip[data-month]");
     if (chip) {
       ev.preventDefault();
       const t = $(chip.getAttribute("href"), frame);
       if (t) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      return;
+    }
+    const rlink = ev.target.closest("[data-region-chip], [data-region-link]");
+    if (rlink) {
+      ev.preventDefault();
+      const region = rlink.dataset.regionChip || $("[data-region]", frame)?.value;
+      const scopeBtn = region === "maresme" ? $('.seg button[data-scope="maresme"]', frame.closest(".screen")) : null;
+      if (scopeBtn) scopeBtn.click();
+      else {
+        const s = $("[data-region]", frame);
+        if (s && region) { s.value = region; applyFestesFilters(frame); }
+      }
       return;
     }
     if (ev.target.closest("[data-reset]")) {
