@@ -231,7 +231,7 @@ The page can be ready. The data work is the critical path and has to start in Ja
 |---|---|---|
 | Backend, critical path | Update path, then festa tables and membership, then categories | January to March |
 | Feeds | Probe every municipality for `/rss/12` and add the ones that answer. Check that gencat carries the big towns' 2027 programmes | January to April |
-| Page | Phase 1, 4 to 5 days | Any time before May |
+| Page | Phase 1, 4 days | Any time before May |
 | Programme reader | Pilot on the 5 biggest towns with no programme | April |
 
 ### What this changes in the plan

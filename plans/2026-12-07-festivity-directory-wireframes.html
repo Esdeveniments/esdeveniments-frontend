@@ -728,6 +728,7 @@ function applyFilters(scope) {
       || (shown === 0 && pendN === 0 && pastN > 0 && Boolean(region || q));
   }
   $$("[data-quan]", scope).forEach((b) => { b.hidden = cards.length === 0; });
+  $$("[data-quan], .fpill[data-region]", scope).forEach((b) => b.setAttribute("aria-pressed", String(b.classList.contains("is-active"))));
   const count = $("[data-count]", scope);
   if (count) count.textContent = `Mostrant ${shown} de ${cards.length}`;
   const note = $("[data-note]", scope);
