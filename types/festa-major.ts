@@ -71,7 +71,7 @@ export interface FestaMajorPlaceYears {
   year: number;
   current: FestaMajorPlacedAct[];
   previous: FestaMajorPlacedAct[];
-  /** December-only January lookahead acts (region hubs); absent the rest of the year. */
+  /** December-only January lookahead acts; absent the rest of the year. */
   next?: FestaMajorPlacedAct[];
   /** false when a request cap cut the read short: shown, but not indexed. */
   complete: boolean;

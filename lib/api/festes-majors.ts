@@ -135,7 +135,7 @@ async function currentToday(): Promise<string> {
   return madridTodayYmd();
 }
 
-/** December-only: next January's acts of a region, for the lookahead. */
+/** December-only: next January's acts of a place, for the lookahead. */
 async function getPlaceNextJanuaryActs(
   place: string,
   nextYear: number,
@@ -201,26 +201,19 @@ export const fetchFestaMajorPage = cache(
     // Postpone the prerender here: otherwise the place lookup starts, hits
     // its own connection() and logs the prerender's rejection as an error.
     await connection();
-    const [place, fetchedYears] = await Promise.all([
-      getPlaceTypeAndLabelCached(slug),
-      fetchFestaMajorPlace(slug),
-    ]);
     const today = madridTodayYmd();
     const currentYear = Number(today.slice(0, 4));
-    let years = fetchedYears;
-    const needsLookahead =
-      Boolean(years) &&
-      isDecemberLookahead(today) &&
-      (place.type === "region" ||
-        (years!.current.length === 0 && years!.previous.length === 0));
-    if (needsLookahead && years) {
-      const next = await getPlaceNextJanuaryActs(slug, currentYear + 1).catch(
-        () => null,
-      );
-      if (next) {
-        years = { ...years, next: next.acts };
-      }
-    }
+    const [place, fetchedYears, next] = await Promise.all([
+      getPlaceTypeAndLabelCached(slug),
+      fetchFestaMajorPlace(slug),
+      isDecemberLookahead(today)
+        ? getPlaceNextJanuaryActs(slug, currentYear + 1).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const years =
+      fetchedYears && next
+        ? { ...fetchedYears, next: next.acts }
+        : fetchedYears;
     return buildFestaMajorPageData({
       place: {
         slug,

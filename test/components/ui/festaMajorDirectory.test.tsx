@@ -78,8 +78,7 @@ const { default: Directory } = await vi.importActual<
 
 import FestaMajorPageView from "@components/ui/festaMajor/FestaMajorPageView";
 import {
-  groupByMonth,
-  orderMonthGroupsFrom,
+  groupByRollingMonth,
   summarizeTowns,
   townsBetween,
 } from "@utils/festa-major-calendar";
@@ -140,7 +139,7 @@ const calendar = summarizeTowns(
 );
 
 describe("FestaMajorTownGrid", () => {
-  const groups = groupByMonth(calendar.towns);
+  const groups = groupByRollingMonth(calendar.towns, "2026-07-20");
 
   it("renders a responsive grid with month anchors and filter hooks", async () => {
     const html = renderToStaticMarkup(
@@ -202,10 +201,7 @@ describe("FestaMajorTownGrid", () => {
       true,
       acts("Festa Major: ball", "2027-01-10", 6, "valls", "alt-camp"),
     );
-    const rolled = orderMonthGroupsFrom(
-      groupByMonth(december.towns),
-      "2026-12-08",
-    );
+    const rolled = groupByRollingMonth(december.towns, "2026-12-08");
     const html = renderToStaticMarkup(
       await TownGrid({
         groups: rolled,

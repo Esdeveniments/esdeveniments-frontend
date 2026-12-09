@@ -1,5 +1,6 @@
 import type {
   FestaMajorCalendar,
+  FestaMajorEditionSummary,
   FestaMajorPlacedAct,
   FestaMajorRegionLink,
   FestaMajorTownSummary,
@@ -77,19 +78,13 @@ export function summarizeTowns(
         nextYear,
         nextYear[0].cityName,
       ).map(summarizeEdition);
-      const hasDecemberEdition = thisEditions.some(
-        (e) =>
-          e.start <= `${currentYear}-12-31` &&
-          e.end >= `${currentYear}-12-01`,
-      );
-      const promoteNext =
-        !hasDecemberEdition &&
-        ((thisYear.length === 0 && lastYear.length === 0) ||
-          pickYear(
-            currentYear + 1,
-            nextYear.length,
-            Math.max(thisYear.length, lastYear.length),
-          ).isCurrentYear);
+      const promoteNext = shouldPromoteNextYear({
+        currentYear,
+        thisYearCount: thisYear.length,
+        lastYearCount: lastYear.length,
+        nextYearCount: nextYear.length,
+        thisYearEditions: thisEditions,
+      });
       if (promoteNext) {
         choice = {
           currentYear,
@@ -186,6 +181,43 @@ export function townsBetween(
 export const isDecemberLookahead = (today: string): boolean =>
   today.slice(5, 7) === "12";
 
+export const hasDecemberEdition = (
+  editions: readonly Pick<FestaMajorEditionSummary, "start" | "end">[],
+  currentYear: number,
+): boolean =>
+  editions.some(
+    (e) =>
+      e.start <= `${currentYear}-12-31` &&
+      e.end >= `${currentYear}-12-01`,
+  );
+
+/**
+ * Whether December's January lookahead promotes `currentYear + 1` as a town's
+ * main edition. Shared by `summarizeTowns` and `buildFestaMajorPageData` so
+ * a directory card and its town hub never disagree.
+ */
+export const shouldPromoteNextYear = ({
+  currentYear,
+  thisYearCount,
+  lastYearCount,
+  nextYearCount,
+  thisYearEditions,
+}: {
+  currentYear: number;
+  thisYearCount: number;
+  lastYearCount: number;
+  nextYearCount: number;
+  thisYearEditions: readonly Pick<FestaMajorEditionSummary, "start" | "end">[];
+}): boolean =>
+  nextYearCount > 0 &&
+  !hasDecemberEdition(thisYearEditions, currentYear) &&
+  ((thisYearCount === 0 && lastYearCount === 0) ||
+    pickYear(
+      currentYear + 1,
+      nextYearCount,
+      Math.max(thisYearCount, lastYearCount),
+    ).isCurrentYear);
+
 /**
  * Rotates month groups into a rolling 12-month window from `today`'s month:
  * months before it wrap to next year, so they come last.
@@ -213,25 +245,8 @@ export const isReferenceEdition = (
   (town.main.end < today && town.main.start.slice(5, 7) < today.slice(5, 7));
 
 /**
- * Towns by the month ("01"–"12") of their festa, in the given order. With
- * `today`, a festa already on is listed under today's month. By month only:
- * last-year towns share this year's months.
- */
-export function groupByMonth(
-  towns: FestaMajorTownSummary[],
-  today?: string,
-): [string, FestaMajorTownSummary[]][] {
-  const months = new Map<string, FestaMajorTownSummary[]>();
-  for (const town of towns) {
-    const date = today && town.main.start < today ? today : town.main.start;
-    const month = date.slice(5, 7);
-    months.set(month, [...(months.get(month) ?? []), town]);
-  }
-  return [...months];
-}
-
-/**
- * `groupByMonth` for the rolling window: a festa still on lists under today's
+ * Towns by the month ("01"–"12") of their festa, rotated into a rolling
+ * 12-month window from `today`: a festa still on lists under today's
  * month (an ongoing Nov 29 → Dec 10 festa lands in December, not wrapped to
  * next year's November), while an ended one keeps its start month.
  */
@@ -294,7 +309,7 @@ export function buildFestaMajorRegionOptions(
   );
 }
 
-/** Month-rail options from `groupByMonth` groups; anchor ids and labels precomputed server-side. */
+/** Month-rail options from `groupByRollingMonth` groups; anchor ids and labels precomputed server-side. */
 export function buildDirectoryMonthOptions(
   groups: readonly [string, FestaMajorTownSummary[]][],
   today: string,

@@ -23,6 +23,7 @@ import {
 import {
   countIndexableTowns,
   MIN_INDEXABLE_REGION_TOWNS,
+  shouldPromoteNextYear,
   summarizeTowns,
 } from "./festa-major-calendar";
 import { festaMajorPath } from "./festa-major-paths";
@@ -198,14 +199,25 @@ export function buildFestaMajorPageData({
     };
   }
 
-  // A town with no acts this or last year but a December lookahead hit shows
-  // next January's programme instead of an empty hub.
-  const promoteNext =
-    years.current.length === 0 &&
-    years.previous.length === 0 &&
-    (years.next?.length ?? 0) > 0;
+  const nextActs = years.next ?? [];
+  const currentEditions = yearEditions(years.current, years.year, place.label);
+  const previousEditions = yearEditions(
+    years.previous,
+    years.year - 1,
+    place.label,
+  );
+  const nextEditions = yearEditions(nextActs, years.year + 1, place.label);
+  const countActs = (editions: FestaMajorEdition[]) =>
+    editions.reduce((sum, edition) => sum + edition.acts.length, 0);
+  const promoteNext = shouldPromoteNextYear({
+    currentYear: years.year,
+    thisYearCount: countActs(currentEditions),
+    lastYearCount: countActs(previousEditions),
+    nextYearCount: countActs(nextEditions),
+    thisYearEditions: currentEditions,
+  });
   const town = promoteNext
-    ? buildTownData(years.next!, [], years.year + 1, place.label)
+    ? buildTownData(nextActs, years.current, years.year + 1, place.label)
     : buildTownData(
         years.current,
         years.previous,
@@ -213,7 +225,12 @@ export function buildFestaMajorPageData({
         place.label,
       );
   const festeYears = promoteNext
-    ? { ...years, year: years.year + 1, current: years.next!, previous: [] }
+    ? {
+        ...years,
+        year: years.year + 1,
+        current: nextActs,
+        previous: years.current,
+      }
     : years;
   return {
     ...base,
