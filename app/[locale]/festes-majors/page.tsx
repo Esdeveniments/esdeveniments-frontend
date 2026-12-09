@@ -109,7 +109,7 @@ export default async function Page() {
             locale={locale}
             today={today}
             showRegion
-            calendarTitle={t("calendarTitle", { year })}
+            calendarTitle={t("calendarTitle")}
           />
         )}
 

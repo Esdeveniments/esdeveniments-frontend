@@ -221,11 +221,11 @@ export default async function FestaMajorPageView({
 
         {shown && shown.previousEditions.length > 0 && (
           <FestaMajorPreviousYear
-            title={t("previousTitle", { year: currentYear - 1 })}
+            title={t("previousTitle", { year: shown.year - 1 })}
             linkLabel={t("previousLink")}
             editions={shown.previousEditions}
             townSlug={place.slug}
-            year={currentYear - 1}
+            year={shown.year - 1}
             locale={locale}
             ownFestaLabel={ownFestaLabel}
           />
