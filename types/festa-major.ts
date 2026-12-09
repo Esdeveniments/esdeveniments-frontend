@@ -48,6 +48,8 @@ export interface FestaMajorDayNeighborResult {
   editionStart?: string;
   editionEnd?: string;
   editionTotalActs?: number;
+  /** Total acts on `festaDay` in the edition, before the 5-act slice. */
+  dayTotalActs?: number;
   acts: FestaMajorAct[];
   currentIndex: number;
 }

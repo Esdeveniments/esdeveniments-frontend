@@ -1389,7 +1389,8 @@
       "slotVespre": "Noche",
       "slotNit": "Madrugada",
       "noSlotActs": "Ningún acto en esta franja.",
-      "showAllSlots": "Mostrar todos"
+      "showAllSlots": "Mostrar todos",
+      "daysHeading": "Días"
     }
   },
   "Partials": {
@@ -1715,7 +1716,14 @@
       "fullProgrammeLink": "Ver el programa completo",
       "singleEventNotice": "El ayuntamiento ha publicado la fiesta como un único acto: no hay programa detallado.",
       "singleEventLink": "Ver el acto",
-      "incompleteAgendaNotice": "El ayuntamiento publica un acto genérico o una agenda parcial, así que la lista puede no estar completa. Consulta el programa oficial para los detalles."
+      "incompleteAgendaNotice": "El ayuntamiento publica un acto genérico o una agenda parcial, así que la lista puede no estar completa. Consulta el programa oficial para los detalles.",
+      "partOfFesta": "Parte de la Fiesta Mayor",
+      "timeUntil": "a las {time}",
+      "moreDayActs": "Ver los {count} actos del día",
+      "openOfficialProgrammeAt": "Abre el programa oficial en {host}",
+      "incompleteAgendaTitle": "Programa parcial",
+      "singleEventTitle": "El ayuntamiento publica esta fiesta como un solo evento",
+      "singleEventBody": "{dates}. No tenemos el programa dividido por actos."
     },
     "FestesMajors": {
       "metaTitle": "Fiestas mayores de Cataluña {year}: calendario por meses",

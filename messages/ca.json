@@ -1389,7 +1389,8 @@
       "slotVespre": "Vespre",
       "slotNit": "Nit",
       "noSlotActs": "Cap acte en aquesta franja.",
-      "showAllSlots": "Mostra'ls tots"
+      "showAllSlots": "Mostra'ls tots",
+      "daysHeading": "Dies"
     }
   },
   "Partials": {
@@ -1715,7 +1716,14 @@
       "fullProgrammeLink": "Veure el programa complet",
       "singleEventNotice": "L'ajuntament ha publicat la festa com un únic acte: no hi ha programa detallat.",
       "singleEventLink": "Veure l'acte",
-      "incompleteAgendaNotice": "L'ajuntament publica un acte genèric o una agenda parcial, així que la llista pot no estar completa. Consulta el programa oficial per als detalls."
+      "incompleteAgendaNotice": "L'ajuntament publica un acte genèric o una agenda parcial, així que la llista pot no estar completa. Consulta el programa oficial per als detalls.",
+      "partOfFesta": "Part de la Festa Major",
+      "timeUntil": "a {time}",
+      "moreDayActs": "Veure els {count} actes del dia",
+      "openOfficialProgrammeAt": "Obre el programa oficial a {host}",
+      "incompleteAgendaTitle": "Programa parcial",
+      "singleEventTitle": "L'ajuntament publica aquesta festa com un sol esdeveniment",
+      "singleEventBody": "{dates}. No tenim el programa dividit per actes."
     },
     "FestesMajors": {
       "metaTitle": "Festes majors de Catalunya {year}: calendari per mesos",

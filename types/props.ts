@@ -1603,6 +1603,8 @@ export interface FestaMajorActBlockProps {
   editionStart?: string;
   editionEnd?: string;
   editionTotalActs?: number;
+  /** Total acts on the festa day, before the 5-act slice. */
+  dayTotalActs?: number;
   acts: FestaMajorAct[];
   currentActId: string;
   locale: AppLocale;
@@ -1672,10 +1674,17 @@ export interface FestaMajorPageViewProps {
   now?: Date;
 }
 
+export interface FestaMajorActTimeProps {
+  startTime?: string | null;
+  endTime?: string | null;
+  dimmed?: boolean;
+  consultLabel: string;
+  untilText: (time: string) => string;
+}
+
 export interface FestaMajorSingleEventCardProps {
   act: import("./festa-major").FestaMajorAct;
   officialUrl?: string | null;
-  festaLabel?: string | null;
   /** Madrid YYYY-MM-DD; the act page link only renders while the act is live. */
   today: string;
   locale: AppLocale;

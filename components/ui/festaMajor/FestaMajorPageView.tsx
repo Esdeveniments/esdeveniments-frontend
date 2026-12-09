@@ -15,7 +15,10 @@ import {
   getFestaMajorCopy,
 } from "@lib/seo/festa-major";
 import { formatShortDateRange } from "@utils/date-helpers";
-import { formatPlacePhrases } from "@utils/string-helpers";
+import {
+  extractUrlHost,
+  formatPlacePhrases,
+} from "@utils/string-helpers";
 import {
   festaDayForInstant,
   festaDayOf,
@@ -51,9 +54,17 @@ export default async function FestaMajorPageView({
   const now = propNow ?? new Date();
   const festaToday = festaDayForInstant(now);
 
-  // The hub gives its main festa's dates.
+  // The hub gives its main festa's dates; the primary edition is the live or
+  // next one, and it leads the programme and the header stats.
   const main = shown ? mainEdition(shown.editions) : null;
-  const dates = main ? formatShortDateRange(main.start, main.end, locale) : "";
+  const primary = shown
+    ? (shown.editions.find((e) => e.end >= festaToday) ?? mainEdition(shown.editions))
+    : null;
+  const orderedEditions = shown
+    ? primary
+      ? [primary, ...shown.editions.filter((e) => e !== primary)]
+      : shown.editions
+    : [];
   const regionPhrases = place.regionLabel
     ? formatPlacePhrases(place.regionLabel, "region", locale)
     : null;
@@ -126,21 +137,26 @@ export default async function FestaMajorPageView({
     );
   }
 
-  const totalDays = shown
-    ? new Set(shown.acts.map(festaDayOf)).size
-    : 0;
+  const statsActs = primary ? primary.acts : (shown?.acts ?? []);
+  const statsDates = primary
+    ? formatShortDateRange(primary.start, primary.end, locale)
+    : main
+      ? formatShortDateRange(main.start, main.end, locale)
+      : "";
+  const totalDays = new Set(statsActs.map(festaDayOf)).size;
   const townStats =
-    shown && shown.acts.length > 0 ? (
+    shown && statsActs.length > 0 ? (
       <>
-        {dates && <span>{dates}</span>}
-        {dates && <span aria-hidden="true">·</span>}
-        <span>{t("actsCount", { count: shown.acts.length })}</span>
+        {statsDates && <span>{statsDates}</span>}
+        {statsDates && <span aria-hidden="true">·</span>}
+        <span>{t("actsCount", { count: statsActs.length })}</span>
         <span aria-hidden="true">·</span>
         <span>{t("daysCount", { count: totalDays })}</span>
       </>
     ) : undefined;
   const officialUrl =
     shown?.officialUrl ?? shown?.acts.find((act) => act.url)?.url;
+  const officialHost = officialUrl ? extractUrlHost(officialUrl) : null;
   const isSingleEvent = Boolean(
     shown &&
       (shown.coverageMode === "SINGLE_EVENT" ||
@@ -168,12 +184,24 @@ export default async function FestaMajorPageView({
           stats={townStats}
         />
 
+        {shown && singleAct && (
+          <FestaMajorSingleEventCard
+            act={singleAct}
+            officialUrl={officialUrl}
+            today={today}
+            locale={locale}
+          />
+        )}
+
         {shown?.coverageMode === "INCOMPLETE_AGENDA" && (
           <div
             data-testid="festa-incomplete-notice"
-            className="rounded-card border border-border bg-muted/40 p-card-padding-sm stack gap-2"
+            className="rounded-card border border-border bg-muted p-card-padding-sm stack gap-2 w-full"
           >
-            <p className="body-small text-muted-foreground">
+            <p className="body-small text-foreground">
+              <strong className="font-semibold text-foreground-strong">
+                {t("incompleteAgendaTitle")}
+              </strong>{" "}
               {t("incompleteAgendaNotice")}
             </p>
             {officialUrl && (
@@ -183,13 +211,19 @@ export default async function FestaMajorPageView({
                 rel="noopener noreferrer"
                 className="body-small font-semibold text-primary-dark hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
-                {t("officialSourceLink")}
+                {officialHost
+                  ? t("openOfficialProgrammeAt", { host: officialHost })
+                  : t("officialSourceLink")}
               </a>
             )}
           </div>
         )}
 
-        {shown && showPastNotice && (
+        {shown &&
+          showPastNotice &&
+          !(
+            shown.coverageMode === "INCOMPLETE_AGENDA" && shown.isCurrentYear
+          ) && (
           <p className="body-small text-muted-foreground">
             {t("previousYearNotice", { year: shown.year })}
             {officialUrl && shown.coverageMode !== "INCOMPLETE_AGENDA" && (
@@ -246,30 +280,11 @@ export default async function FestaMajorPageView({
           ]}
         />
 
-        <FestaMajorFestaList
-          festes={data.festes}
-          townSlug={place.slug}
-          currentYear={currentYear}
-          locale={locale}
-          title={t("festesTitle", { placeOf })}
-          ownFestaLabel={ownFestaLabel}
-        />
-
-        {shown && singleAct && (
-          <FestaMajorSingleEventCard
-            act={singleAct}
-            officialUrl={officialUrl}
-            festaLabel={main?.label ?? ownFestaLabel}
-            today={today}
-            locale={locale}
-          />
-        )}
-
-        {shown && !singleAct && shown.editions.length > 0 && (
+        {shown && !singleAct && orderedEditions.length > 0 && (
           <FestaMajorProgramme
             id={FESTA_MAJOR_PROGRAMME_ID}
             title={t("programmeTitle")}
-            editions={shown.editions}
+            editions={orderedEditions}
             locale={locale}
             today={festaToday}
             calendarToday={today}
@@ -279,6 +294,15 @@ export default async function FestaMajorPageView({
             ownFestaLabel={ownFestaLabel}
           />
         )}
+
+        <FestaMajorFestaList
+          festes={data.festes}
+          townSlug={place.slug}
+          currentYear={currentYear}
+          locale={locale}
+          title={t("festesTitle", { placeOf })}
+          ownFestaLabel={ownFestaLabel}
+        />
 
         {shown && shown.previousEditions.length > 0 && (
           <FestaMajorPreviousYear

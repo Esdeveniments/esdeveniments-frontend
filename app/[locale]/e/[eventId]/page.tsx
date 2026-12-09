@@ -714,6 +714,7 @@ async function EventPageBody({
                     editionStart={festaNeighbors.editionStart}
                     editionEnd={festaNeighbors.editionEnd}
                     editionTotalActs={festaNeighbors.editionTotalActs}
+                    dayTotalActs={festaNeighbors.dayTotalActs}
                     acts={festaNeighbors.acts}
                     currentActId={String(event.id)}
                     locale={locale as AppLocale}

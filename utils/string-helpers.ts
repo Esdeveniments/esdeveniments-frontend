@@ -642,3 +642,11 @@ function isFemininePlaceName(name: string): boolean {
 
   return feminineSuffixes.some((p) => p.test(firstWord));
 }
+
+export const extractUrlHost = (url: string): string | null => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+};

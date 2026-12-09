@@ -1389,7 +1389,8 @@
       "slotVespre": "Evening",
       "slotNit": "Late night",
       "noSlotActs": "No events in this time slot.",
-      "showAllSlots": "Show all"
+      "showAllSlots": "Show all",
+      "daysHeading": "Days"
     }
   },
   "Partials": {
@@ -1715,7 +1716,14 @@
       "fullProgrammeLink": "See the full programme",
       "singleEventNotice": "The council published this festa as a single event: there is no detailed programme.",
       "singleEventLink": "View the event",
-      "incompleteAgendaNotice": "The council publishes one generic event or a partial agenda, so this list may be incomplete. Check the official programme for details."
+      "incompleteAgendaNotice": "The council publishes one generic event or a partial agenda, so this list may be incomplete. Check the official programme for details.",
+      "partOfFesta": "Part of the Festa Major",
+      "timeUntil": "to {time}",
+      "moreDayActs": "See all {count} acts that day",
+      "openOfficialProgrammeAt": "Open the official programme at {host}",
+      "incompleteAgendaTitle": "Partial programme",
+      "singleEventTitle": "The council publishes this festa as a single event",
+      "singleEventBody": "{dates}. We do not have the programme split into acts."
     },
     "FestesMajors": {
       "metaTitle": "Catalonia festes majors {year}: calendar by month",

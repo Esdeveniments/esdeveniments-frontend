@@ -64,10 +64,13 @@ vi.mock("@components/ui/festaMajor/FestaMajorSingleEventCard", () => ({
   default: () => <div data-testid="festa-single-event-card" />,
 }));
 
+const programmeProps: { title?: string; editions?: { key: string }[] }[] = [];
+
 vi.mock("@components/ui/festaMajor/FestaMajorProgramme", () => ({
-  default: (props: { title: string }) => (
-    <div data-testid="festa-major-programme">{props.title}</div>
-  ),
+  default: (props: { title: string; editions: { key: string }[] }) => {
+    programmeProps.push(props);
+    return <div data-testid="festa-major-programme">{props.title}</div>;
+  },
 }));
 
 const { default: TownGrid } = await vi.importActual<
@@ -642,8 +645,50 @@ describe("FestaMajorPageView", () => {
     );
     expect(html).toContain('data-testid="festa-incomplete-notice"');
     expect(html).toContain('href="https://malgrat.cat/programa"');
+    expect(html).toContain("Obre el programa oficial a malgrat.cat");
     // The acts still render below the notice.
     expect(html).toContain('data-testid="festa-major-programme"');
     expect(html).not.toContain('data-testid="festa-single-event-card"');
+  });
+
+  it("puts the active edition first in the programme and the header stats", async () => {
+    const hivern = ed("festa-hivern", "2026-02-10", 2, {
+      endDate: "2026-02-12",
+    });
+    const estiu = ed("festa-major", "2026-08-10", 7, {
+      endDate: "2026-08-13",
+    });
+    const data = townData(
+      townPlace,
+      [hivern, estiu],
+      "2026-07-20",
+      new Map([
+        detail(hivern, [
+          { slug: "hiv-1", start: "2026-02-10" },
+          { slug: "hiv-2", start: "2026-02-11" },
+        ]),
+        detail(estiu, [
+          { slug: "est-1", start: "2026-08-10" },
+          { slug: "est-2", start: "2026-08-11" },
+          { slug: "est-3", start: "2026-08-12" },
+          { slug: "est-4", start: "2026-08-13" },
+        ]),
+      ]),
+    );
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({
+        data,
+        locale: "ca",
+        now: new Date("2026-07-20T12:00:00Z"),
+      }),
+    );
+    const programme = programmeProps.find(
+      (p) => p.title === "Programa",
+    )!;
+    expect(programme.editions![0].key).toBe("festa-major");
+    // Header stats describe the primary (August) edition: 4 acts, 4 days.
+    expect(html).toContain("4 actes");
+    expect(html).toContain("4 dies");
+    expect(html).not.toContain("6 actes");
   });
 });

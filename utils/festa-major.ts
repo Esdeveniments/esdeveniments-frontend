@@ -281,6 +281,7 @@ export function selectEditionDayNeighbors(
     editionStart: detail.edition?.startDate,
     editionEnd: detail.edition?.endDate,
     editionTotalActs: detail.edition?.actCount ?? detail.acts.length,
+    dayTotalActs: list.length,
     acts: list.slice(from, from + MAX_NEIGHBOR_ACTS),
     currentIndex: idx - from,
   };

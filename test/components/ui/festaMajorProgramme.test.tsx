@@ -102,6 +102,13 @@ describe("FestaMajorProgrammeControls", () => {
       "Avui",
     );
     expect(screen.getByTestId("festa-day-rail")).toBeInTheDocument();
+    // Desktop-only vertical rail heading (hidden below lg).
+    expect(screen.getByText("Dies")).toBeInTheDocument();
+    // Desktop two-column grid classes.
+    expect(
+      screen.getByTestId("festa-day-rail").className,
+    ).toContain("lg:flex-col");
+    expect(chip.className).toContain("lg:justify-between");
   });
 
   it("filters acts by slot, hides empty days and shows the reset notice", () => {
@@ -303,6 +310,7 @@ describe("FestaMajorActBlock", () => {
     editionStart: "2026-08-14",
     editionEnd: "2026-08-17",
     editionTotalActs: 9,
+    dayTotalActs: 8,
     acts,
     currentActId: acts[1].id,
     locale: "ca" as const,
@@ -317,10 +325,12 @@ describe("FestaMajorActBlock", () => {
       await FestaMajorActBlock({ ...props }),
     );
     expect(html).toContain('data-testid="festa-major-act-block"');
+    expect(html).toContain("Part de la Festa Major");
     expect(html).toContain("Dissabte, 15 d’agost");
     expect(html).toContain(`href="/e/${acts[0].slug}"`);
     expect(html).toContain("Ets aquí");
     expect(html).toContain('aria-current="location"');
+    expect(html).toContain("bg-primary/10");
     expect(html).not.toContain(`href="/e/${acts[1].slug}"`);
     expect(html).toContain("de matinada");
     expect(html).toContain(
@@ -330,6 +340,23 @@ describe("FestaMajorActBlock", () => {
     expect(html).toContain('data-testid="event-report-link"');
     expect(html).toContain(">Concert<");
     expect(html).not.toContain("Festa Major: Pregó");
+  });
+
+  it("links to the full day when the day has more acts than the slice", async () => {
+    const html = renderToStaticMarkup(
+      await FestaMajorActBlock({ ...props }),
+    );
+    // dayTotalActs (8) > shown slice (3): count + "more acts" link.
+    expect(html).toContain("8 actes");
+    expect(html).toContain("Veure els 8 actes del dia");
+  });
+
+  it("omits the more-acts link when the slice covers the day", async () => {
+    const html = renderToStaticMarkup(
+      await FestaMajorActBlock({ ...props, dayTotalActs: acts.length }),
+    );
+    expect(html).not.toContain("actes del dia");
+    expect(html).toContain("Veure el programa complet");
   });
 });
 
@@ -343,7 +370,6 @@ describe("FestaMajorSingleEventCard", () => {
       await FestaMajorSingleEventCard({
         act: single,
         officialUrl: null,
-        festaLabel: "Festa de llinars del Vallès",
         today: "2026-12-01",
         locale: "ca",
       }),
@@ -353,5 +379,7 @@ describe("FestaMajorSingleEventCard", () => {
     expect(html).toContain("Plaça Major");
     expect(html).toContain(`href="/e/${single.slug}"`);
     expect(html).toContain('href="https://llinars.cat/tio"');
+    expect(html).toContain("Obre el programa oficial a llinars.cat");
+    expect(html).toContain("sol esdeveniment");
   });
 });

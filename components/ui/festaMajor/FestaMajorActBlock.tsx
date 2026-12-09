@@ -1,14 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { LocalizedPressableAnchor } from "@components/ui/primitives/PressableAnchor";
 import EventReportLink from "app/[locale]/e/[eventId]/components/EventReportLink";
-import {
-  buildEventTimeLabels,
-  formatEventTimeDisplay,
-} from "@utils/date-helpers";
 import { formatDayHeading, isAfterMidnightAct } from "@utils/festa-major";
 import { stripFestaTitlePrefix } from "@utils/festa-major-name";
 import { festaMajorPath } from "@utils/festa-major-paths";
 import { formatShortDateRange } from "@utils/date-helpers";
+import FestaMajorActTime from "./FestaMajorActTime";
 import type { FestaMajorActBlockProps } from "types/props";
 
 /**
@@ -24,6 +21,7 @@ export default async function FestaMajorActBlock({
   editionStart,
   editionEnd,
   editionTotalActs,
+  dayTotalActs,
   acts,
   currentActId,
   locale,
@@ -33,7 +31,6 @@ export default async function FestaMajorActBlock({
     getTranslations({ locale, namespace: "Pages.FestaMajor" }),
     getTranslations({ locale, namespace: "Utils.EventTime" }),
   ]);
-  const timeLabels = buildEventTimeLabels(tTime);
   const editionMeta = [
     editionStart
       ? formatShortDateRange(editionStart, editionEnd ?? editionStart, locale)
@@ -44,51 +41,78 @@ export default async function FestaMajorActBlock({
   ]
     .filter(Boolean)
     .join(" · ");
+  const shown = acts.slice(0, 5);
+  const dayTotal = dayTotalActs ?? acts.length;
+  const heading = festaLabel.endsWith(String(year))
+    ? festaLabel
+    : `${festaLabel} ${year}`;
+  const programmeHref = `${festaMajorPath(citySlug)}#${dayAnchorId}`;
+
   return (
     <section
       data-testid="festa-major-act-block"
       className="rounded-card border border-border/60 bg-background p-card-padding-sm stack gap-3 w-full"
     >
-      <p className="body-small font-semibold text-primary-dark">
-        {festaLabel} {year}
-        {editionMeta && (
-          <span className="font-normal text-muted-foreground">
-            {" "}
-            · {editionMeta}
-          </span>
-        )}
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {t("partOfFesta")}
       </p>
-      <h2 className="heading-4 text-foreground-strong">
+      <h2 className="heading-3 text-foreground-strong">{heading}</h2>
+      {editionMeta && (
+        <p className="body-small text-muted-foreground">{editionMeta}</p>
+      )}
+      <h3 className="heading-4 flex items-baseline justify-between gap-2 text-foreground-strong pt-2">
         <time dateTime={festaDay}>{formatDayHeading(festaDay, locale)}</time>
-      </h2>
-      <ul className="stack gap-1.5 w-full">
-        {acts.slice(0, 5).map((act) => {
+        <span className="body-small font-normal text-muted-foreground tabular-nums">
+          {t("actsCount", { count: dayTotal })}
+        </span>
+      </h3>
+      <ul className="w-full">
+        {shown.map((act) => {
           const isCurrent = act.id === currentActId;
           const inner = (
             <>
-              <span className="body-small text-muted-foreground shrink-0 tabular-nums">
-                {formatEventTimeDisplay(act.startTime, act.endTime, timeLabels)}
-              </span>
-              <span className="body-normal font-medium min-w-0 break-words">
-                {stripFestaTitlePrefix(act.title)}
-              </span>
-              {isAfterMidnightAct(act.startTime) && (
-                <span className="badge-default">{t("earlyMorning")}</span>
-              )}
-              {isCurrent && (
-                <span className="font-semibold text-primary-dark body-small">
-                  {t("currentActBadge")}
+              <FestaMajorActTime
+                startTime={act.startTime}
+                endTime={act.endTime}
+                consultLabel={tTime("consult")}
+                untilText={(time) => t("timeUntil", { time })}
+              />
+              <span className="min-w-0">
+                <span
+                  className={`block body-normal font-semibold leading-snug ${
+                    isCurrent ? "text-primary-dark" : "text-foreground-strong"
+                  } ${!isCurrent ? "group-hover:text-primary transition-colors" : ""}`}
+                >
+                  {stripFestaTitlePrefix(act.title)}
                 </span>
-              )}
+                {(isAfterMidnightAct(act.startTime) || isCurrent) && (
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 body-small text-muted-foreground">
+                    {isAfterMidnightAct(act.startTime) && (
+                      <span className="badge-default">{t("earlyMorning")}</span>
+                    )}
+                    {isCurrent && (
+                      <span className="font-semibold text-primary-dark">
+                        {t("currentActBadge")}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </span>
             </>
           );
+          const grid =
+            "grid grid-cols-[56px_minmax(0,1fr)] lg:grid-cols-[72px_minmax(0,1fr)] gap-x-3 items-start";
           return (
-            <li key={act.id} className="w-full">
+            <li
+              key={act.id}
+              className={
+                isCurrent
+                  ? "-mx-2 px-2 py-2.5 rounded-input bg-primary/10 border-b border-b-transparent w-[calc(100%+1rem)]"
+                  : "py-2.5 border-b border-border/30 w-full"
+              }
+            >
               {isCurrent ? (
-                <div
-                  aria-current="location"
-                  className="flex items-baseline gap-2 flex-wrap w-full py-1.5"
-                >
+                <div aria-current="location" className={grid}>
                   {inner}
                 </div>
               ) : (
@@ -96,7 +120,7 @@ export default async function FestaMajorActBlock({
                   href={`/e/${act.slug}`}
                   prefetch={false}
                   variant="inline"
-                  className="group flex items-baseline gap-2 flex-wrap w-full py-1.5 text-foreground hover:text-primary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className={`group ${grid} rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
                   locale={locale}
                 >
                   {inner}
@@ -106,11 +130,21 @@ export default async function FestaMajorActBlock({
           );
         })}
       </ul>
+      {dayTotal > shown.length && (
+        <LocalizedPressableAnchor
+          href={programmeHref}
+          prefetch={false}
+          locale={locale}
+          className="body-small font-medium text-primary-dark hover:underline"
+        >
+          {t("moreDayActs", { count: dayTotal })}
+        </LocalizedPressableAnchor>
+      )}
       <LocalizedPressableAnchor
-        href={`${festaMajorPath(citySlug)}#${dayAnchorId}`}
+        href={programmeHref}
         prefetch={false}
         locale={locale}
-        className="btn-outline w-full sm:w-auto self-start"
+        className="btn-outline w-full"
       >
         {t("fullProgrammeLink")}
       </LocalizedPressableAnchor>

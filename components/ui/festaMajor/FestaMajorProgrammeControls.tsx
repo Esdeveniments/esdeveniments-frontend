@@ -13,6 +13,12 @@ import type { FestaMajorProgrammeControlsProps } from "types/props";
 const PILL_ACTIVE =
   "border-primary bg-primary/10 text-primary-dark font-semibold";
 
+const DAY_PILL_ACTIVE = "border-primary bg-primary text-primary-foreground";
+const DAY_ROW =
+  "lg:justify-between lg:rounded-input lg:border-0 lg:px-2.5 lg:py-2";
+const DAY_ROW_ACTIVE = "lg:bg-primary/10 lg:text-primary-dark";
+const DAY_ROW_INACTIVE = "lg:bg-transparent lg:hover:bg-muted";
+
 const SLOTS = ["", "mati", "tarda", "vespre", "nit"] as const;
 const SLOT_KEYS = ["slotAll", "slotMati", "slotTarda", "slotVespre", "slotNit"] as const;
 
@@ -126,40 +132,49 @@ export default function FestaMajorProgrammeControls({
     ? days.filter((d) => (dayCounts[d.day] ?? 0) > 0).length
     : days.length;
 
-  return (
-    <div
-      ref={scopeRef}
-      data-programme-scope=""
-      data-active-slot={slot || undefined}
-      className="stack gap-4 w-full"
+  const rail = days.length > 1 && (
+    <nav
+      aria-label={t("daysNavLabel")}
+      data-testid="festa-day-rail"
+      hidden={visibleRailDays === 0}
+      className={`${STICKY_RAIL_NAV_CLASS} lg:static lg:z-auto lg:flex-col lg:items-stretch lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:overflow-visible`}
     >
-      {days.length > 1 && (
-      <nav
-        aria-label={t("daysNavLabel")}
-        data-testid="festa-day-rail"
-        hidden={visibleRailDays === 0}
-        className={STICKY_RAIL_NAV_CLASS}
-      >
-        {days.map((d) => (
+      {days.map((d) => {
+        const active = activeDay === d.day;
+        return (
           <a
             key={d.day}
             href={`#${d.anchorId}`}
             data-testid={`festa-day-chip-${d.day}`}
             data-day={d.day}
             hidden={Boolean(dayCounts && (dayCounts[d.day] ?? 0) === 0)}
-            aria-current={activeDay === d.day ? "true" : undefined}
-            className={`${RAIL_PILL_BASE} ${
-              activeDay === d.day ? PILL_ACTIVE : RAIL_PILL_INACTIVE
+            aria-current={active ? "true" : undefined}
+            className={`${RAIL_PILL_BASE} ${DAY_ROW} ${
+              active
+                ? `font-semibold ${DAY_PILL_ACTIVE} ${DAY_ROW_ACTIVE}`
+                : `${RAIL_PILL_INACTIVE} ${DAY_ROW_INACTIVE} ${
+                    d.isPast ? "lg:text-muted-foreground" : "lg:text-foreground-strong"
+                  }`
             }`}
           >
             <span>{d.isToday ? t("today") : d.label}</span>
-            <span className="text-muted-foreground text-xs tabular-nums">
+            <span
+              className={`text-xs tabular-nums ${
+                active
+                  ? "text-primary-foreground/80 lg:text-primary-dark"
+                  : "text-muted-foreground"
+              }`}
+            >
               {dayCounts ? (dayCounts[d.day] ?? 0) : d.count}
             </span>
           </a>
-        ))}
-      </nav>
-      )}
+        );
+      })}
+    </nav>
+  );
+
+  const column = (
+    <div className="min-w-0 stack gap-4 w-full">
       {hasSlots && (
         <div
           role="group"
@@ -200,6 +215,36 @@ export default function FestaMajorProgrammeControls({
         </p>
       )}
       {children}
+    </div>
+  );
+
+  if (days.length <= 1) {
+    return (
+      <div
+        ref={scopeRef}
+        data-programme-scope=""
+        data-active-slot={slot || undefined}
+        className="stack gap-4 w-full"
+      >
+        {column}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={scopeRef}
+      data-programme-scope=""
+      data-active-slot={slot || undefined}
+      className="stack gap-4 w-full lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8 lg:items-start"
+    >
+      <aside className="contents lg:block lg:sticky lg:top-20">
+        <p className="hidden lg:block label uppercase tracking-wider text-muted-foreground mb-2">
+          {t("daysHeading")}
+        </p>
+        {rail}
+      </aside>
+      {column}
     </div>
   );
 }
