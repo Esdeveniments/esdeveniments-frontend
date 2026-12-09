@@ -123,11 +123,11 @@ Top user paths, how to reach them, and what observable end state proves them.
 | Home + search | `GET /` | `data-testid="search-input"` visible |
 | Search suggestions | focus the navbar or hero search and type (e.g. `Csrdedeu`) | `data-testid="search-suggestions"` lists the text option, then places; profiles only with `PROFILE_SEARCH_ENABLED` (`config/search.ts`) |
 | Event listing | `GET /<place>` (e.g. `/barcelona`) | event cards render, no `$RX` suspense errors |
-| Event detail | click an event card | title, date, JSON-LD `Event` block present |
+| Event detail | click an event card | title, date, JSON-LD `Event` block present. A festa act shows `data-testid="festa-major-act-block"` (edition dates, act count, same-day neighbors, deep link to `#festa-<festaSlug>-<day>` on the town hub). A cancelled event returns 200 with `data-testid="event-cancelled-notice"`, `noindex` and `EventCancelled` JSON-LD |
 | Filters | listing page, then filters | results update client-side via SWR; date and category go in the path, search and distance in the query (see `url-canonicalization`) |
 | News | `GET /noticies/<place>` (e.g. `/noticies/barcelona`) | news cards + JSON-LD present |
-| Festa major hubs | `GET /festes-majors`, `/festa-major/<town>` (e.g. `/festa-major/cardedeu`), `/festa-major/<region>` | rolling month rail, town grid and spotlights on /festes-majors and regions; left-aligned HubHeader (no cover preload), sticky day rail and time-of-day filter on multi-day town hubs; JSON-LD `CollectionPage` |
-| Festivity pages | `GET /fires-de-nadal`, `/pessebres-vivents`, `/cavalcades-de-reis`, `/carnaval` (`data-testid="festivity-page"`) | upcoming event cards, then "Pendents de confirmar" and "Ja han passat" rows with 56 px thumbnails (`w=120`, `loading="lazy"`). Some thumbnails 502 from the image proxy: dead or huge source images (esdeveniments-backend#64), not a bug here. Wait for `load`, not `networkidle` (ads keep polling) |
+| Festa major hubs | `GET /festes-majors`, `/festa-major/<town>` (e.g. `/festa-major/cardedeu`), `/festa-major/<region>` | rolling month rail, town grid and spotlights on /festes-majors and regions; left-aligned HubHeader (no cover preload), sticky day rail and time-of-day filter on multi-day town hubs; JSON-LD `CollectionPage`. Single-festa towns render `data-testid="festa-single-event-card"` with `noindex, follow`; big towns with a thin programme show `data-testid="festa-incomplete-notice"` above the partial programme |
+| Festivity pages | `GET /nadal`, `/fires-de-nadal`, `/pessebres-vivents`, `/cavalcades-de-reis`, `/carnaval` (`data-testid="festivity-page"`) | upcoming event cards, then "Pendents de confirmar" and "Ja han passat" rows with 56 px thumbnails (`w=120`, `loading="lazy"`). Some thumbnails 502 from the image proxy: dead or huge source images (esdeveniments-backend#64), not a bug here. Wait for `load`, not `networkidle` (ads keep polling) |
 
 ## Maintenance
 
