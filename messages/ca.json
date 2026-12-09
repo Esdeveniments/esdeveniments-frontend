@@ -1347,7 +1347,7 @@
       "slotVespre": "Vespre",
       "slotNit": "Nit",
       "noSlotActs": "Cap acte en aquesta franja.",
-      "showAllSlots": "Mostra tots"
+      "showAllSlots": "Mostra'ls tots"
     }
   },
   "Partials": {
@@ -1644,7 +1644,7 @@
       "regionTitle": "Festes majors {placeOf} {year}",
       "breadcrumbHome": "Inici",
       "breadcrumbAll": "Festes majors",
-      "previousYearNotice": "Mostrant el programa del {year}.",
+      "previousYearNotice": "Programa del {year}.",
       "announcedTitle": "Actes del {year}",
       "empty": "Encara no tenim actes de la festa major {placeOf}. Quan es publiqui el programa, el trobaràs aquí.",
       "unavailable": "Ara mateix no podem carregar el programa. Torna-ho a provar d'aquí a una estona.",

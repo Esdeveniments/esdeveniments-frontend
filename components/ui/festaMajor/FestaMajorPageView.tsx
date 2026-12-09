@@ -17,8 +17,8 @@ import { formatShortDateRange } from "@utils/date-helpers";
 import { formatPlacePhrases } from "@utils/string-helpers";
 import {
   festaDayForInstant,
+  festaDayOf,
   getActDisplayState,
-  groupEditionDays,
   mainEdition,
 } from "@utils/festa-major";
 import { splitSpotlightTowns } from "@utils/festa-major-calendar";
@@ -126,7 +126,7 @@ export default async function FestaMajorPageView({
   }
 
   const totalDays = shown
-    ? shown.editions.reduce((n, e) => n + groupEditionDays(e).length, 0)
+    ? new Set(shown.acts.map(festaDayOf)).size
     : 0;
   const townStats =
     shown && shown.acts.length > 0 ? (
@@ -170,7 +170,7 @@ export default async function FestaMajorPageView({
                   href={officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-primary-dark hover:underline"
+                  className="font-semibold text-primary-dark hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   {t("officialSourceLink")}
                 </a>

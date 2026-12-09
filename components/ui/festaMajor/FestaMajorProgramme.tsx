@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { LocalizedPressableAnchor } from "@components/ui/primitives/PressableAnchor";
 import {
+  buildEventTimeLabels,
   formatEventTimeDisplay,
   formatShortDateRange,
 } from "@utils/date-helpers";
@@ -42,14 +43,11 @@ export default async function FestaMajorProgramme({
   now,
   showControls = false,
 }: FestaMajorProgrammeProps) {
-  const t = await getTranslations({ locale, namespace: "Pages.FestaMajor" });
-  const tTime = await getTranslations({ locale, namespace: "Utils.EventTime" });
-  const timeLabels = {
-    consult: tTime("consult"),
-    startsAt: tTime("startsAt", { time: "{time}" }),
-    range: tTime("range", { start: "{start}", end: "{end}" }),
-    simpleRange: tTime("simpleRange", { start: "{start}", end: "{end}" }),
-  };
+  const [t, tTime] = await Promise.all([
+    getTranslations({ locale, namespace: "Pages.FestaMajor" }),
+    getTranslations({ locale, namespace: "Utils.EventTime" }),
+  ]);
+  const timeLabels = buildEventTimeLabels(tTime);
   const nowInstant = now ?? new Date();
   // Act pages expire on calendar days, not festa days.
   const linkToday = calendarToday ?? today;
@@ -74,7 +72,7 @@ export default async function FestaMajorProgramme({
           {displayTitle}
         </span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 body-small text-muted-foreground">
-          <span>
+          <span className="tabular-nums">
             {formatEventTimeDisplay(act.startTime, act.endTime, timeLabels)}
           </span>
           {act.location && <span>· {act.location}</span>}
@@ -123,7 +121,7 @@ export default async function FestaMajorProgramme({
     >
       <DayHeading className="heading-4 flex items-baseline gap-2">
         <time dateTime={group.day}>{formatDayHeading(group.day, locale)}</time>
-        <span className="body-small text-muted-foreground font-normal">
+        <span className="body-small text-muted-foreground font-normal tabular-nums">
           {t("actsCount", { count: group.acts.length })}
         </span>
       </DayHeading>

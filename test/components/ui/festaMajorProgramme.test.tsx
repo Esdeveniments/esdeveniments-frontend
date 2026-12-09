@@ -69,11 +69,15 @@ describe("FestaMajorProgrammeControls", () => {
     <>
       <div id="programa" />
       <div data-programme-day="2026-08-15" id="festa-major-2026-08-15">
-        <span data-slot="mati">Act 1</span>
-        <span data-slot="nit">Act 2</span>
+        <ul>
+          <li data-slot="mati">Act 1</li>
+          <li data-slot="nit">Act 2</li>
+        </ul>
       </div>
       <div data-programme-day="2026-08-16" id="festa-major-2026-08-16">
-        <span data-slot="nit">Act 3</span>
+        <ul>
+          <li data-slot="nit">Act 3</li>
+        </ul>
       </div>
     </>
   );
@@ -114,10 +118,9 @@ describe("FestaMajorProgrammeControls", () => {
     expect(day15.hidden).toBe(false);
     expect(day16.hidden).toBe(true);
 
-    // No day has a "tarda" act: the empty notice offers the reset.
     fireEvent.click(screen.getByRole("button", { name: "Tarda" }));
     expect(screen.getByTestId("festa-slot-empty")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Mostra tots" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mostra'ls tots" }));
     expect(scope).not.toHaveAttribute("data-active-slot");
     expect(day15.hidden).toBe(false);
     expect(day16.hidden).toBe(false);
@@ -132,6 +135,7 @@ describe("FestaMajorProgrammeControls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Matí" }));
     expect(chip15.hidden).toBe(false);
     expect(chip16.hidden).toBe(true);
+    expect(chip15).toHaveTextContent("1");
     expect(rail.hidden).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Tarda" }));
@@ -140,6 +144,7 @@ describe("FestaMajorProgrammeControls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tots" }));
     expect(chip15.hidden).toBe(false);
     expect(chip16.hidden).toBe(false);
+    expect(chip15).toHaveTextContent("2");
     expect(rail.hidden).toBe(false);
     expect(
       container.querySelector("[data-programme-scope]"),
@@ -206,13 +211,10 @@ describe("FestaMajorProgramme", () => {
     expect(afterparty).toBeGreaterThan(day15);
     expect(afterparty).toBeLessThan(day16);
     expect(html).toContain("de matinada");
-    // Title prefix stripped, live act flagged.
     expect(html).toContain(">Concert<");
     expect(html).toContain("En curs");
-    // Multi-day act shows under "També:" with its slot hook.
     expect(html).toContain("També:");
     expect(html).toContain('data-slot=""');
-    // Past days fold behind the details summary.
     expect(html).toContain('data-testid="festa-past-days"');
     expect(html).toContain("1 dia ja passat");
   });
@@ -299,8 +301,10 @@ describe("FestaMajorActBlock", () => {
     acts,
     currentActId: acts[1].id,
     locale: "ca" as const,
-    reportTitle: "Concert",
-    reportUrl: "https://www.esdeveniments.cat/e/act-2",
+    report: {
+      title: "Concert",
+      url: "https://www.esdeveniments.cat/e/act-2",
+    },
   };
 
   it("links siblings, marks the current act and links the full programme", async () => {
@@ -310,14 +314,13 @@ describe("FestaMajorActBlock", () => {
     expect(html).toContain('data-testid="festa-major-act-block"');
     expect(html).toContain("Dissabte, 15 d’agost");
     expect(html).toContain(`href="/e/${acts[0].slug}"`);
-    // The current act shows "Ets aquí" and is not linked.
     expect(html).toContain("Ets aquí");
+    expect(html).toContain('aria-current="location"');
     expect(html).not.toContain(`href="/e/${acts[1].slug}"`);
     expect(html).toContain("de matinada");
     expect(html).toContain('href="/festa-major/cardedeu#programa"');
     expect(html).toContain("Veure el programa complet");
     expect(html).toContain('data-testid="event-report-link"');
-    // Titles render without the "Festa Major: " prefix.
     expect(html).toContain(">Concert<");
     expect(html).not.toContain("Festa Major: Pregó");
   });

@@ -348,7 +348,11 @@ describe("FestaMajorPageView", () => {
       today: "2026-07-20",
     });
     const html = renderToStaticMarkup(
-      await FestaMajorPageView({ data, locale: "ca" }),
+      await FestaMajorPageView({
+        data,
+        locale: "ca",
+        now: new Date("2026-07-20T12:00:00Z"),
+      }),
     );
     expect(html).not.toContain("directory-month-rail");
     expect(html).not.toContain("festa-major-town-grid");
@@ -375,14 +379,18 @@ describe("FestaMajorPageView", () => {
       today: "2026-01-20",
     });
     const html = renderToStaticMarkup(
-      await FestaMajorPageView({ data, locale: "ca" }),
+      await FestaMajorPageView({
+        data,
+        locale: "ca",
+        now: new Date("2026-01-20T12:00:00Z"),
+      }),
     );
     // HubHeader: parent-only visual breadcrumbs, no 3:2 cover, no preload.
     expect(html).toContain('href="/festes-majors"');
     expect(html).not.toContain("aspect-[3/2]");
     expect(html).not.toContain('rel="preload"');
     // Past-edition notice + official source link.
-    expect(html).toContain("Mostrant el programa del 2025.");
+    expect(html).toContain("Programa del 2025.");
     expect(html).toContain('href="https://malgrat.cat/festa-major"');
     expect(html).toContain("Font oficial");
   });
@@ -395,8 +403,37 @@ describe("FestaMajorPageView", () => {
       today: "2026-07-20",
     });
     const html = renderToStaticMarkup(
-      await FestaMajorPageView({ data, locale: "ca" }),
+      await FestaMajorPageView({
+        data,
+        locale: "ca",
+        now: new Date("2026-07-20T12:00:00Z"),
+      }),
     );
-    expect(html).not.toContain("Mostrant el programa del");
+    expect(html).not.toContain("Programa del");
+  });
+
+  it("counts unique festa days, not editions, in the stats line", async () => {
+    const data = buildFestaMajorPageData({
+      place: townPlace,
+      years: years([
+        ...Array.from({ length: 3 }, (_, i) =>
+          act(`Festa Major de Sant Roc: concert ${i}`, "2026-08-10"),
+        ),
+        ...Array.from({ length: 3 }, (_, i) =>
+          act(`Festa Major de Sant Nicolau: ball ${i}`, "2026-08-10"),
+        ),
+      ]),
+      currentYear: 2026,
+      today: "2026-07-20",
+    });
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({
+        data,
+        locale: "ca",
+        now: new Date("2026-07-20T12:00:00Z"),
+      }),
+    );
+    expect(html).toContain("1 dia");
+    expect(html).not.toContain("2 dies");
   });
 });

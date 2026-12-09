@@ -346,6 +346,32 @@ async function EventPageBody({
     : explorePlaceHref;
   const jsonData = generateJsonData({ ...event }, locale);
 
+  // On a festa major act, the acts sharing its festa day (06:00–06:00) in the
+  // same edition replace the hub link and report link.
+  const isFestaMajorAct =
+    Boolean(citySlug && cityName) && isFestaMajorTitle(event.title);
+  const actStartDay = event.startDate?.slice(0, 10);
+  const validActStartDay =
+    actStartDay && /^\d{4}-\d{2}-\d{2}$/.test(actStartDay)
+      ? actStartDay
+      : null;
+  if (isFestaMajorAct && citySlug) {
+    cacheTag(placeTag(citySlug));
+  }
+  const festaDayActsPromise =
+    isFestaMajorAct && citySlug && validActStartDay
+      ? getFestaDayActs(
+          citySlug,
+          festaDayOf({
+            startDate: validActStartDay,
+            startTime: event.startTime || null,
+          }),
+        ).catch(() => null)
+      : Promise.resolve(null);
+  const tFestaPromise = isFestaMajorAct
+    ? getTranslations({ locale, namespace: "Pages.FestaMajor" })
+    : Promise.resolve(null);
+
   // Parallelize all translation fetches to eliminate waterfall (8 calls → 1 round trip)
   const [
     tStatus,
@@ -356,6 +382,8 @@ async function EventPageBody({
     tHowTo,
     tBreadcrumbs,
     tEventsAround,
+    tFesta,
+    dayResult,
   ] = await Promise.all([
     getTranslations({ locale, namespace: "Utils.EventStatus" }),
     getTranslations({ locale, namespace: "Components.EventPage" }),
@@ -365,6 +393,8 @@ async function EventPageBody({
     getTranslations({ locale, namespace: "Components.HowTo" }),
     getTranslations({ locale, namespace: "Components.Breadcrumbs" }),
     getTranslations({ locale, namespace: "Components.EventsAround" }),
+    tFestaPromise,
+    festaDayActsPromise,
   ]);
   const primaryCategoryLabel = primaryCategorySlug
     ? getCategoryLabel(
@@ -406,46 +436,25 @@ async function EventPageBody({
     event.endTime,
     statusLabels
   );
-  // On a festa major act, the acts sharing its festa day (06:00–06:00) in the
-  // same edition replace the hub link and report link.
   let festaNeighbors: FestaMajorDayNeighborResult | null = null;
-  const isFestaMajorAct =
-    Boolean(citySlug && cityName) && isFestaMajorTitle(event.title);
-  if (isFestaMajorAct && citySlug) {
-    cacheTag(placeTag(citySlug));
-    const actStartDay = event.startDate?.slice(0, 10);
-    if (actStartDay && /^\d{4}-\d{2}-\d{2}$/.test(actStartDay)) {
-      try {
-        const actFestaDay = festaDayOf({
-          startDate: actStartDay,
-          startTime: event.startTime || null,
-        });
-        const dayResult = await getFestaDayActs(citySlug, actFestaDay);
-        if (dayResult.complete) {
-          festaNeighbors = selectSameDayNeighbors(
-            dayResult.acts,
-            {
-              id: String(event.id),
-              startDate: actStartDay,
-              startTime: event.startTime || null,
-            },
-            cityName || "",
-          );
-        }
-      } catch {
-        // Fall back to the plain hub link.
-      }
-    }
+  if (dayResult?.complete && validActStartDay) {
+    festaNeighbors = selectSameDayNeighbors(
+      dayResult.acts,
+      {
+        id: String(event.id),
+        startDate: validActStartDay,
+        startTime: event.startTime || null,
+      },
+      cityName || "",
+    );
   }
   const festaLabel = festaNeighbors
     ? (festaNeighbors.editionLabel ??
-      (await getTranslations({ locale, namespace: "Pages.FestaMajor" }))(
-        "ownFesta",
-        {
-          placeOf: formatPlacePhrases(cityName || "", "town", locale as AppLocale)
-            .placeOf,
-        },
-      ))
+      tFesta?.("ownFesta", {
+        placeOf: formatPlacePhrases(cityName || "", "town", locale as AppLocale)
+          .placeOf,
+      }) ??
+      null)
     : null;
 
   // One object for the sidebar and the action bar, so the RSC payload sends it once.
@@ -644,9 +653,11 @@ async function EventPageBody({
                     acts={festaNeighbors.acts}
                     currentActId={String(event.id)}
                     locale={locale as AppLocale}
-                    reportOwnerId={event.owner?.id}
-                    reportTitle={title}
-                    reportUrl={toLocalizedUrl(`/e/${eventSlug}`, locale)}
+                    report={{
+                      ownerId: event.owner?.id,
+                      title,
+                      url: toLocalizedUrl(`/e/${eventSlug}`, locale),
+                    }}
                   />
                 )}
 

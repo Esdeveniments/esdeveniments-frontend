@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useIsClient } from "@components/hooks/useIsClient";
+import {
+  RAIL_PILL_BASE,
+  RAIL_PILL_INACTIVE,
+  STICKY_RAIL_NAV_CLASS,
+} from "@components/ui/directory/rail-styles";
 import type { FestaMajorProgrammeControlsProps } from "types/props";
 
-const PILL_BASE =
-  "inline-flex items-center justify-center gap-1.5 shrink-0 min-h-button-sm rounded-button border px-2.5 sm:px-3 text-xs sm:text-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 const PILL_ACTIVE =
   "border-primary bg-primary/10 text-primary-dark font-semibold";
-const PILL_INACTIVE =
-  "border-border bg-background text-foreground font-medium hover:bg-muted hover:text-foreground-strong";
 
 const SLOTS = ["", "mati", "tarda", "vespre", "nit"] as const;
 const SLOT_KEYS = ["slotAll", "slotMati", "slotTarda", "slotVespre", "slotNit"] as const;
@@ -32,6 +33,9 @@ export default function FestaMajorProgrammeControls({
   const [slot, setSlot] = useState("");
   const [activeDay, setActiveDay] = useState<string | null>(null);
   const [emptySlot, setEmptySlot] = useState(false);
+  const [dayCounts, setDayCounts] = useState<Record<string, number> | null>(
+    null,
+  );
 
   // Scroll-spy: the day section crossing under the rail lights its chip.
   useEffect(() => {
@@ -82,31 +86,27 @@ export default function FestaMajorProgrammeControls({
     );
     let any = false;
     let anyOutsidePast = false;
-    const visibleDays = new Set<string>();
+    const nextCounts: Record<string, number> = {};
     sections.forEach((section) => {
-      const matches =
-        !value || section.querySelector(`[data-slot="${value}"]`);
+      let matches = true;
+      if (value) {
+        const actMatches = section.querySelectorAll(
+          `li[data-slot="${value}"]`,
+        ).length;
+        const anyMatches =
+          actMatches ||
+          section.querySelectorAll(`[data-slot="${value}"]`).length;
+        matches = anyMatches > 0;
+        if (anyMatches > 0 && section.dataset.programmeDay) {
+          nextCounts[section.dataset.programmeDay] = anyMatches;
+        }
+      }
       section.hidden = !matches;
       if (matches) {
         any = true;
-        if (section.dataset.programmeDay) {
-          visibleDays.add(section.dataset.programmeDay);
-        }
         if (!pastDetails?.contains(section)) anyOutsidePast = true;
       }
     });
-    const rail = scope.querySelector<HTMLElement>(
-      '[data-testid="festa-day-rail"]',
-    );
-    const chips = scope.querySelectorAll<HTMLElement>(
-      '[data-testid="festa-day-rail"] [data-day]',
-    );
-    let visibleChipCount = 0;
-    chips.forEach((chip) => {
-      chip.hidden = Boolean(value) && !visibleDays.has(chip.dataset.day ?? "");
-      if (!chip.hidden) visibleChipCount++;
-    });
-    if (rail) rail.hidden = Boolean(value) && visibleChipCount === 0;
     if (pastDetails) {
       const pastMatch = [...sections].some(
         (s) => pastDetails.contains(s) && !s.hidden,
@@ -114,12 +114,17 @@ export default function FestaMajorProgrammeControls({
       pastDetails.hidden = Boolean(value) && !pastMatch;
       pastDetails.open = Boolean(value) && any && !anyOutsidePast;
     }
+    setDayCounts(value ? nextCounts : null);
     setEmptySlot(Boolean(value) && !any);
   };
 
   const reset = () => applySlot("");
 
   if (days.length <= 1 && !hasSlots) return <>{children}</>;
+
+  const visibleRailDays = dayCounts
+    ? days.filter((d) => (dayCounts[d.day] ?? 0) > 0).length
+    : days.length;
 
   return (
     <div
@@ -132,7 +137,8 @@ export default function FestaMajorProgrammeControls({
       <nav
         aria-label={t("daysNavLabel")}
         data-testid="festa-day-rail"
-        className="sticky top-0 nav:top-14 z-10 -mx-2 px-2 nav:mx-0 nav:px-0 py-1.5 nav:py-2 bg-background border-b border-border/50 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+        hidden={visibleRailDays === 0}
+        className={STICKY_RAIL_NAV_CLASS}
       >
         {days.map((d) => (
           <a
@@ -140,13 +146,16 @@ export default function FestaMajorProgrammeControls({
             href={`#${d.anchorId}`}
             data-testid={`festa-day-chip-${d.day}`}
             data-day={d.day}
+            hidden={Boolean(dayCounts && (dayCounts[d.day] ?? 0) === 0)}
             aria-current={activeDay === d.day ? "true" : undefined}
-            className={`${PILL_BASE} ${
-              activeDay === d.day ? PILL_ACTIVE : PILL_INACTIVE
+            className={`${RAIL_PILL_BASE} ${
+              activeDay === d.day ? PILL_ACTIVE : RAIL_PILL_INACTIVE
             }`}
           >
             <span>{d.isToday ? t("today") : d.label}</span>
-            <span className="text-muted-foreground text-xs">{d.count}</span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {dayCounts ? (dayCounts[d.day] ?? 0) : d.count}
+            </span>
           </a>
         ))}
       </nav>
@@ -165,8 +174,8 @@ export default function FestaMajorProgrammeControls({
               aria-pressed={slot === value}
               disabled={!isHydrated}
               onClick={() => applySlot(value)}
-              className={`${PILL_BASE} ${
-                slot === value ? PILL_ACTIVE : PILL_INACTIVE
+              className={`${RAIL_PILL_BASE} ${
+                slot === value ? PILL_ACTIVE : RAIL_PILL_INACTIVE
               }`}
             >
               {t(SLOT_KEYS[i])}
@@ -176,6 +185,7 @@ export default function FestaMajorProgrammeControls({
       )}
       {emptySlot && (
         <p
+          role="status"
           data-testid="festa-slot-empty"
           className="body-small text-muted-foreground rounded-card bg-muted px-3 py-2 flex items-center gap-3"
         >
@@ -183,7 +193,7 @@ export default function FestaMajorProgrammeControls({
           <button
             type="button"
             onClick={reset}
-            className="font-semibold text-primary-dark hover:underline"
+            className="font-semibold text-primary-dark hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {t("showAllSlots")}
           </button>

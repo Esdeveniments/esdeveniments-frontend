@@ -249,17 +249,6 @@ export function pickYear(
   };
 }
 
-/** Groups acts by start day, in order. */
-export function groupByDay<T extends FestaMajorAct>(
-  acts: T[],
-): [string, T[]][] {
-  const days = new Map<string, T[]>();
-  for (const act of acts.toSorted(compareActs)) {
-    days.set(act.startDate, [...(days.get(act.startDate) ?? []), act]);
-  }
-  return [...days];
-}
-
 export const yearRange = (year: number): { from: string; to: string } => ({
   from: `${year}-01-01`,
   to: `${year}-12-31`,

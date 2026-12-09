@@ -39,7 +39,7 @@ import ImagePreload from "@components/ui/common/image/ImagePreload";
 
 `ImagePreload` is a `"use client"` leaf that calls `ReactDOM.preload()` and returns `null` (the same pattern `next/image` uses). Avoid JSX `<link rel="preload" href imageSrcSet>` in Server Components: React 19 emits both a Flight hint and the JSX tag, duplicating `<link>` elements (`facebook/react#35889`). Avoid calling `ReactDOM.preload()` directly in a Server Component inside streamed `<Suspense>` or `"use cache"`: Fizz drops the HTML `<link>` when Flight `:HL` arrives after the shell flushes.
 
-Real code: `components/ui/common/image/ImagePreload.tsx` (shared leaf), `components/ui/common/image/CardImagePreload.tsx` (listings and festivity pages), `app/[locale]/e/[eventId]/page.tsx` (event hero), `components/noticies/NewsList.tsx` (featured news card), and `components/ui/festaMajor/FestaMajorPageView.tsx` (town hub cover). The home hero is a static AVIF/WebP set in `config/hero-image.ts` preloaded with server-side `preload()` in `app/[locale]/page.tsx`, one hint per `<picture>` source.
+Real code: `components/ui/common/image/ImagePreload.tsx` (shared leaf), `components/ui/common/image/CardImagePreload.tsx` (listings and festivity pages), `app/[locale]/e/[eventId]/page.tsx` (event hero) and `components/noticies/NewsList.tsx` (featured news card). The home hero is a static AVIF/WebP set in `config/hero-image.ts` preloaded with server-side `preload()` in `app/[locale]/page.tsx`, one hint per `<picture>` source.
 
 ## Repeated icons
 

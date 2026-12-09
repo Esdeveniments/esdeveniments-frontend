@@ -1644,7 +1644,7 @@
       "regionTitle": "Fiestas mayores {placeOf} {year}",
       "breadcrumbHome": "Inicio",
       "breadcrumbAll": "Fiestas mayores",
-      "previousYearNotice": "Mostrando el programa de {year}.",
+      "previousYearNotice": "Programa de {year}.",
       "announcedTitle": "Actos de {year}",
       "empty": "Aún no tenemos actos de la fiesta mayor {placeOf}. Cuando se publique el programa, lo encontrarás aquí.",
       "unavailable": "Ahora mismo no podemos cargar el programa. Vuelve a probarlo dentro de un rato.",

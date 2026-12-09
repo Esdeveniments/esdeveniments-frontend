@@ -1601,9 +1601,7 @@ export interface FestaMajorActBlockProps {
   acts: FestaMajorAct[];
   currentActId: string;
   locale: AppLocale;
-  reportOwnerId?: string;
-  reportTitle: string;
-  reportUrl: string;
+  report: EventReportLinkProps;
 }
 
 export interface FestaMajorTownGridProps {

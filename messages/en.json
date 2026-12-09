@@ -1644,7 +1644,7 @@
       "regionTitle": "Festes majors {placeOf} {year}",
       "breadcrumbHome": "Home",
       "breadcrumbAll": "Festes majors",
-      "previousYearNotice": "Showing the {year} programme.",
+      "previousYearNotice": "{year} programme.",
       "announcedTitle": "{year} events",
       "empty": "We don't have any Festa Major {placeOf} events yet. Once the programme is out, you'll find it here.",
       "unavailable": "We can't load the programme right now. Please try again in a while.",

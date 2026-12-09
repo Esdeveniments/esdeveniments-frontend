@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { LocalizedPressableAnchor } from "@components/ui/primitives/PressableAnchor";
 import EventReportLink from "app/[locale]/e/[eventId]/components/EventReportLink";
-import { formatEventTimeDisplay } from "@utils/date-helpers";
+import {
+  buildEventTimeLabels,
+  formatEventTimeDisplay,
+} from "@utils/date-helpers";
 import { formatDayHeading, isAfterMidnightAct } from "@utils/festa-major";
 import { stripFestaTitlePrefix } from "@utils/festa-major-name";
 import { festaMajorPath } from "@utils/festa-major-paths";
@@ -20,18 +23,13 @@ export default async function FestaMajorActBlock({
   acts,
   currentActId,
   locale,
-  reportOwnerId,
-  reportTitle,
-  reportUrl,
+  report,
 }: FestaMajorActBlockProps) {
-  const t = await getTranslations({ locale, namespace: "Pages.FestaMajor" });
-  const tTime = await getTranslations({ locale, namespace: "Utils.EventTime" });
-  const timeLabels = {
-    consult: tTime("consult"),
-    startsAt: tTime("startsAt", { time: "{time}" }),
-    range: tTime("range", { start: "{start}", end: "{end}" }),
-    simpleRange: tTime("simpleRange", { start: "{start}", end: "{end}" }),
-  };
+  const [t, tTime] = await Promise.all([
+    getTranslations({ locale, namespace: "Pages.FestaMajor" }),
+    getTranslations({ locale, namespace: "Utils.EventTime" }),
+  ]);
+  const timeLabels = buildEventTimeLabels(tTime);
   return (
     <section
       data-testid="festa-major-act-block"
@@ -48,10 +46,10 @@ export default async function FestaMajorActBlock({
           const isCurrent = act.id === currentActId;
           const inner = (
             <>
-              <span className="body-small text-muted-foreground shrink-0">
+              <span className="body-small text-muted-foreground shrink-0 tabular-nums">
                 {formatEventTimeDisplay(act.startTime, act.endTime, timeLabels)}
               </span>
-              <span className="body-normal font-medium">
+              <span className="body-normal font-medium min-w-0 break-words">
                 {stripFestaTitlePrefix(act.title)}
               </span>
               {isAfterMidnightAct(act.startTime) && (
@@ -67,7 +65,10 @@ export default async function FestaMajorActBlock({
           return (
             <li key={act.id} className="w-full">
               {isCurrent ? (
-                <div className="flex items-baseline gap-2 flex-wrap w-full py-1.5">
+                <div
+                  aria-current="location"
+                  className="flex items-baseline gap-2 flex-wrap w-full py-1.5"
+                >
                   {inner}
                 </div>
               ) : (
@@ -94,11 +95,7 @@ export default async function FestaMajorActBlock({
         {t("fullProgrammeLink")}
       </LocalizedPressableAnchor>
       <div className="border-t border-border/40 pt-3">
-        <EventReportLink
-          ownerId={reportOwnerId}
-          title={reportTitle}
-          url={reportUrl}
-        />
+        <EventReportLink {...report} />
       </div>
     </section>
   );
