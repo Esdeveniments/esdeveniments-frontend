@@ -69,7 +69,6 @@ export interface McpEventSummary {
   categories: string[];
   excerpt: string;
   image: string | null;
-  promoted: boolean;
 }
 
 export interface McpEventDetail extends McpEventSummary {

@@ -79,7 +79,6 @@ function toSummary(
     categories: event.categories.map((category) => category.name),
     excerpt: event.description.slice(0, 160),
     image: toImage(event.imageUrl, event.hash || event.updatedAt, imageWidth),
-    promoted: event.isPromoted,
   };
 }
 
