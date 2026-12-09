@@ -62,7 +62,6 @@ const cardEvent = {
   categories: [],
   excerpt: "",
   image: null,
-  promoted: false,
 };
 
 function runCard(

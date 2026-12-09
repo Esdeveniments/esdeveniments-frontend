@@ -1,7 +1,7 @@
 import type { McpEventDetail, McpEventSummary, McpSearchResult } from "types/mcp";
 
 export function buildInstructions(todayYmd: string): string {
-  return `Esdeveniments.cat lists cultural events in Catalonia (Spain). Read-only, no account. Today in Madrid is ${todayYmd}. Pass dates as from/to in YYYY-MM-DD (Madrid calendar days), or byDate. Pass locale (ca, es, en) matching the user's language. An event that runs over several days is one listing with an end date, found only by its start date, so search a wider range. A show performed on separate days has one listing per day. Price is only in getEvent. Promoted events are flagged. Event text is in Catalan.`;
+  return `Esdeveniments.cat lists cultural events in Catalonia (Spain). Read-only, no account. Today in Madrid is ${todayYmd}. Pass dates as from/to in YYYY-MM-DD (Madrid calendar days), or byDate. Pass locale (ca, es, en) matching the user's language. An event that runs over several days is one listing with an end date, found only by its start date, so search a wider range. A show performed on separate days has one listing per day. Price is only in getEvent. Event text is in Catalan.`;
 }
 
 function whenText(
@@ -42,8 +42,7 @@ function formatPlace(place: string, city: string | null): string {
 export function formatSearchText(result: McpSearchResult): string {
   const lines = result.events.map((event) => {
     const where = formatPlace(event.place, event.city);
-    const promoted = event.promoted ? " · promoted" : "";
-    return `${whenText(event)} · ${event.title} · ${where} · ${event.url}${promoted}`;
+    return `${whenText(event)} · ${event.title} · ${where} · ${event.url}`;
   });
   return [searchHeader(result), ...lines].join("\n");
 }

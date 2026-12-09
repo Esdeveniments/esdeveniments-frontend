@@ -70,7 +70,6 @@ const SUMMARY_KEYS = [
   "id",
   "image",
   "place",
-  "promoted",
   "region",
   "slug",
   "startDate",
@@ -1176,6 +1175,66 @@ describe("GET /mcp", () => {
       expect(body.result.serverInfo.description).toBe(
         "Cultural events discovery for Catalonia (Spain)",
       );
+    }
+  });
+});
+
+describe("no promoted or sponsored fields", () => {
+  const forbidden = /promoted|promocionat|promocionado|sponsored/i;
+
+  it("keeps promotions out of initialize, tools/list and tool responses", async () => {
+    const init = await POST(
+      buildMcpBodyRequest(
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: { protocolVersion: "2025-11-25" },
+        },
+        "203.0.113.92",
+      ),
+    );
+    expect(init.status).toBe(200);
+    expect(JSON.stringify(await init.json())).not.toMatch(forbidden);
+
+    const list = await POST(
+      buildMcpBodyRequest({ jsonrpc: "2.0", id: 2, method: "tools/list" }, "203.0.113.93"),
+    );
+    expect(list.status).toBe(200);
+    expect(JSON.stringify(await list.json())).not.toMatch(forbidden);
+
+    vi.mocked(fetchWithHmac).mockResolvedValue(
+      Response.json({ ...eventsPage, content: [{ ...eventSummary, isPromoted: true }] }),
+    );
+    const search = await callTool("listEvents", { place: "vic" }, "203.0.113.94");
+    expect(search.result.isError).toBeUndefined();
+    expect(search.result.structuredContent.events).toHaveLength(1);
+    expect(JSON.stringify(search)).not.toMatch(forbidden);
+
+    vi.mocked(fetchWithHmac).mockImplementation(async () =>
+      Response.json({ ...eventSummary, isPromoted: true, city, region, province }),
+    );
+    const detail = await callTool("getEvent", { slug: "gota" }, "203.0.113.95");
+    expect(detail.result.isError).toBeUndefined();
+    expect(detail.result.structuredContent.slug).toBe(eventSummary.slug);
+    expect(JSON.stringify(detail)).not.toMatch(forbidden);
+  });
+
+  it("keeps promotions out of the card HTML resources", async () => {
+    for (const uri of [
+      "ui://esdeveniments-cat/events-search/v1",
+      "ui://esdeveniments-cat/event-detail/v1",
+    ]) {
+      const response = await POST(
+        buildMcpBodyRequest(
+          { jsonrpc: "2.0", id: 1, method: "resources/read", params: { uri } },
+          "203.0.113.96",
+        ),
+      );
+      const body = await response.json();
+      expect(response.status).toBe(200);
+      expect(body.result.contents[0].text).toMatch(/<!doctype html>/i);
+      expect(JSON.stringify(body)).not.toMatch(forbidden);
     }
   });
 });

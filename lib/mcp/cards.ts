@@ -64,7 +64,7 @@ body {
 }
 .meta { margin: 0; color: var(--color-text-secondary, light-dark(#5c5b57, #b8b7b2)) }
 .description { margin: 0; white-space: pre-line }
-.badge, .tag {
+.tag {
   align-self: flex-start;
   padding: 1px 8px;
   font-size: var(--font-text-xs-size, 12px);
@@ -105,9 +105,9 @@ body {
 
 const SHARED_SCRIPT = `const root = document.getElementById("root");
 const LABELS = {
-  ca: { see: "Veure l'acte", more: "Més resultats", none: "Cap resultat", promoted: "Promocionat" },
-  es: { see: "Ver el evento", more: "Más resultados", none: "Sin resultados", promoted: "Promocionado" },
-  en: { see: "See event", more: "More results", none: "No results", promoted: "Promoted" },
+  ca: { see: "Veure l'acte", more: "Més resultats", none: "Cap resultat" },
+  es: { see: "Ver el evento", more: "Más resultados", none: "Sin resultados" },
+  en: { see: "See event", more: "More results", none: "No results" },
 };
 let lang = "ca";
 let labels = LABELS.ca;
@@ -239,7 +239,6 @@ function eventCard(event) {
   body.append(text("h2", "title", event.title));
   body.append(text("p", "meta", formatWhen(event)));
   body.append(text("p", "meta", placeText(event)));
-  if (event.promoted) body.append(text("span", "badge", labels.promoted));
   body.append(link(event.url, labels.see));
   card.append(body);
   return card;
