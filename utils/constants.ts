@@ -504,5 +504,6 @@ export const MCP_CARD_SEARCH_URI = "ui://esdeveniments-cat/events-search/v1";
 export const MCP_CARD_DETAIL_URI = "ui://esdeveniments-cat/event-detail/v1";
 export const MCP_CARD_MIME_TYPE = "text/html;profile=mcp-app";
 
-// OpenAI shows this token when the app is submitted; the challenge path 404s until it is filled in.
-export const OPENAI_APPS_CHALLENGE_TOKEN = "";
+// OpenAI domain-verification token served at /.well-known/openai-apps-challenge.
+export const OPENAI_APPS_CHALLENGE_TOKEN =
+  "Md7_obvbfHttKa9F0E9D4xWqDFOipCjpfYSXeZRHNkQ";
