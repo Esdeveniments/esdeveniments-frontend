@@ -8,10 +8,19 @@ const HYDRATION_ERROR =
   /Minified React error #41[89]|Hydration failed|reading 'parentNode'/;
 
 async function waitForHydration(page: Page) {
-  await page.waitForLoadState("load");
+  // Do not wait for window "load": a third-party image fallback that drops
+  // packets from CI runners blocks "load" without affecting JS hydration.
+  await page.waitForLoadState("domcontentloaded");
   // Each streamed boundary starts as <template id="B:n"> and is swapped out
-  // when its content arrives. None left means the stream has finished.
-  await page.waitForFunction(() => !document.querySelector('template[id^="B:"]'));
+  // when its content arrives. Checking for React's container/fiber key
+  // confirms client hydration actually mounted.
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('template[id^="B:"]') &&
+      [document, document.documentElement, document.body].some((node) =>
+        Object.keys(node).some((k) => k.startsWith("__react")),
+      ),
+  );
   for (let i = 0; i < 2; i++) {
     await page.evaluate(
       () =>
