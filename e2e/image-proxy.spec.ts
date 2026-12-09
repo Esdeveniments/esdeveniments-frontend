@@ -214,18 +214,28 @@ test.describe("Image Proxy", () => {
 
   test.describe("Place page images", () => {
     test("place listing loads images via proxy", async ({ page }) => {
-      // Test a known place
-      await page.goto("/barcelona", {
-        waitUntil: "domcontentloaded",
-        timeout: 60000,
-      });
+      // Preprod occasionally has no imaged events in /barcelona (or its
+      // barcelones fallback); fall back to /catalunya so real proxy failures
+      // still fail instead of skipping.
+      const candidates = ["/barcelona", "/catalunya"];
+      let selected = candidates[candidates.length - 1];
+      for (const path of candidates) {
+        await page.goto(path, {
+          waitUntil: "domcontentloaded",
+          timeout: 60000,
+        });
+        await page
+          .waitForSelector('[data-testid="event-card"], article', {
+            timeout: 15000,
+          })
+          .catch(() => null);
+        if ((await page.locator("main img").count()) > 0) {
+          selected = path;
+          break;
+        }
+      }
 
-      // Wait for content
-      await page.waitForSelector('[data-testid="event-card"], article, main', {
-        timeout: 30000,
-      });
-
-      await verifyImagesLoad(page, "barcelona place page", "main img");
+      await verifyImagesLoad(page, `${selected} place page`, "main img");
       await verifyProxyUrls(page);
     });
   });

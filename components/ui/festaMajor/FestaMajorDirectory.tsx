@@ -6,7 +6,7 @@ import FestaMajorTownGrid from "@components/ui/festaMajor/FestaMajorTownGrid";
 import {
   buildDirectoryMonthOptions,
   buildFestaMajorRegionOptions,
-  groupByMonth,
+  groupByRollingMonth,
   listRegions,
   splitSpotlightTowns,
 } from "@utils/festa-major-calendar";
@@ -57,7 +57,7 @@ export default async function FestaMajorDirectory({
 }: FestaMajorDirectoryProps) {
   const t = await getTranslations({ locale, namespace: "Pages.FestesMajors" });
   const { thisWeekend, upcoming } = splitSpotlightTowns(calendar, today);
-  const groups = groupByMonth(calendar.towns);
+  const groups = groupByRollingMonth(calendar.towns, today);
   const months = buildDirectoryMonthOptions(groups, today, locale);
   const indexableRegions = showRegion ? listRegions(calendar) : [];
   const regionOptions = showRegion
@@ -100,6 +100,7 @@ export default async function FestaMajorDirectory({
           <FestaMajorTownGrid
             groups={groups}
             locale={locale}
+            today={today}
             headingLevel={calendarTitle ? "h3" : "h2"}
             monthAnchors
             showRegion={showRegion}

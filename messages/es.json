@@ -1678,7 +1678,7 @@
       "title": "Fiestas mayores de Cataluña {year}",
       "weekendTitle": "Este fin de semana",
       "nowTitle": "Estos días",
-      "calendarTitle": "Todo {year}, mes a mes",
+      "calendarTitle": "Calendario mes a mes",
       "festivitiesTitle": "Fiestas de temporada",
       "empty": "Aún no tenemos fiestas mayores en el calendario.",
       "unavailable": "Ahora mismo no podemos cargar el calendario. Vuelve a probarlo dentro de un rato.",

@@ -22,7 +22,11 @@ export async function getFestaMajorCopy(
   locale: AppLocale,
 ) {
   const t = await getTranslations({ locale, namespace: "Pages.FestaMajor" });
-  const { place, currentYear: year } = data;
+  const { place } = data;
+  const year =
+    data.town && data.town.year > data.currentYear
+      ? data.town.year
+      : data.currentYear;
   const { placeOf } = formatPlacePhrases(
     place.label,
     place.type,
