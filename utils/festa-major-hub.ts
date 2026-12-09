@@ -1,32 +1,29 @@
 import type { EventSummaryResponseDTO } from "types/api/event";
 import type {
+  FestaDetailResponseDTO,
+  FestaEditionSummaryDTO,
+} from "types/api/festa";
+import type {
   FestaMajorAct,
+  FestaMajorCalendar,
   FestaMajorEdition,
+  FestaMajorEditionSummary,
   FestaMajorFestaLink,
-  FestaMajorPageData,
-  FestaMajorPlaceInfo,
-  FestaMajorPlaceYears,
   FestaMajorPlacedAct,
   FestaMajorTownData,
+  FestaMajorTownSummary,
+  FestaMajorYearChoice,
 } from "types/festa-major";
 import { FESTA_MAJOR_MIN_INDEXABLE_ACTS } from "./constants";
+import { isWithinSwitchWindow } from "./date-helpers";
 import {
   actHasPage,
   compareActs,
-  dedupeActs,
-  groupEditions,
+  mainEdition,
   pickYear,
-  startingIn,
-  summarizeEdition,
   toFestaMajorAct,
 } from "./festa-major";
-import {
-  countIndexableTowns,
-  MIN_INDEXABLE_REGION_TOWNS,
-  shouldPromoteNextYear,
-  summarizeTowns,
-} from "./festa-major-calendar";
-import { festaMajorPath } from "./festa-major-paths";
+import { comparePlaceNames } from "./string-helpers";
 
 /** A lean act plus its town, or null for events without a town or date. */
 export function toPlacedAct(
@@ -43,202 +40,297 @@ export function toPlacedAct(
   };
 }
 
-const leanAct = ({
-  id,
-  slug,
-  title,
-  startDate,
-  startTime,
-  endDate,
-  endTime,
-  location,
-  imageUrl,
-  url,
-}: FestaMajorAct): FestaMajorAct => ({
-  id,
-  slug,
-  title,
-  startDate,
-  startTime,
-  endDate,
-  endTime,
-  location,
-  ...(imageUrl ? { imageUrl } : {}),
-  ...(url ? { url } : {}),
-});
-
-const yearEditions = (
-  acts: FestaMajorAct[],
-  year: number,
-  townLabel: string,
-): FestaMajorEdition[] =>
-  groupEditions(dedupeActs(startingIn(acts, year)).map(leanAct), townLabel);
-
-/**
- * One town's hub, or one of its festes when `key` is given: this year's acts,
- * or last year's until this year's programme is out.
- */
-export function buildTownData(
-  currentActs: FestaMajorAct[],
-  previousActs: FestaMajorAct[],
-  currentYear: number,
-  townLabel: string,
-  key?: string,
-): FestaMajorTownData {
-  const select = (acts: FestaMajorAct[], year: number) =>
-    yearEditions(acts, year, townLabel).filter(
-      (edition) => key === undefined || edition.key === key,
-    );
-  const current = select(currentActs, currentYear);
-  const previous = select(previousActs, currentYear - 1);
-  const count = (editions: FestaMajorEdition[]) =>
-    editions.reduce((sum, edition) => sum + edition.acts.length, 0);
-  const choice = pickYear(currentYear, count(current), count(previous));
-  const editions = choice.isCurrentYear ? current : previous;
-  return {
-    ...choice,
-    acts: editions.flatMap((edition) => edition.acts).sort(compareActs),
-    editions,
-    previousEditions: choice.isCurrentYear
-      ? previous.map(summarizeEdition)
-      : [],
-    announced: choice.isCurrentYear
-      ? []
-      : current.flatMap((edition) => edition.acts).sort(compareActs),
-  };
-}
-
 const monthDay = (date: string): string => date.slice(5);
 
-/**
- * A town's festes (this or last year each), listed on its hub when there are
- * two or more. `townYear` is the year the hub's programme shows; `today`
- * (Madrid YYYY-MM-DD) tells whether a festa's first act still has a page.
- */
-export function listFestes(
-  years: FestaMajorPlaceYears,
-  townLabel: string,
-  townYear: number,
-  today: string,
-): FestaMajorFestaLink[] {
-  const keys = new Set(
-    [
-      ...yearEditions(years.current, years.year, townLabel),
-      ...yearEditions(years.previous, years.year - 1, townLabel),
-    ].map((edition) => edition.key),
-  );
-  const festes: FestaMajorFestaLink[] = [];
-  for (const key of keys) {
-    const data = buildTownData(
-      years.current,
-      years.previous,
-      years.year,
-      townLabel,
-      key,
-    );
-    const first = data.editions[0];
-    const last = data.editions[data.editions.length - 1];
-    if (!first || !last) continue;
-    festes.push({
-      key,
-      label: first.label,
-      start: first.start,
-      end: last.end,
-      year: data.year,
-      inProgramme: data.year === townYear,
-      firstActSlug: actHasPage(data.acts[0], today) ? data.acts[0].slug : null,
-    });
+// ---------- Phase 2: backend festa + festa_edition model ----------
+
+/** Editions of one festa hub grouped by their season year. */
+export function editionsBySeason(
+  editions: readonly FestaEditionSummaryDTO[],
+): Map<number, FestaEditionSummaryDTO[]> {
+  const bySeason = new Map<number, FestaEditionSummaryDTO[]>();
+  for (const edition of editions) {
+    bySeason.set(edition.season, [
+      ...(bySeason.get(edition.season) ?? []),
+      edition,
+    ]);
   }
-  return festes.sort(
-    (a, b) =>
-      monthDay(a.start).localeCompare(monthDay(b.start)) ||
-      a.key.localeCompare(b.key),
-  );
+  return bySeason;
 }
 
 /**
- * What /festa-major/<place> shows. `years` null means the backend failed: the
- * page says so and keeps default robots, so a blip doesn't noindex a good hub.
+ * 2-year indexing hysteresis: a town stays indexable while ANY season in
+ * [currentYear - 2, currentYear + 1] reached the act threshold - so a town
+ * that passed the gate two years ago doesn't drop out during a lean year.
  */
-export function buildFestaMajorPageData({
-  place,
-  years,
+export function isTownIndexableFromEditions(
+  editions: readonly FestaEditionSummaryDTO[],
+  currentYear: number,
+): boolean {
+  const totals = new Map<number, number>();
+  for (const edition of editions) {
+    totals.set(
+      edition.season,
+      (totals.get(edition.season) ?? 0) + edition.actCount,
+    );
+  }
+  for (const [season, total] of totals) {
+    if (
+      season >= currentYear - 2 &&
+      season <= currentYear + 1 &&
+      total >= FESTA_MAJOR_MIN_INDEXABLE_ACTS
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const countSeasonActs = (
+  editions: readonly FestaEditionSummaryDTO[] | undefined,
+): number => (editions ?? []).reduce((sum, e) => sum + e.actCount, 0);
+
+const earliestSeasonStart = (
+  editions: readonly FestaEditionSummaryDTO[] | undefined,
+): string => (editions ?? []).map((e) => e.startDate).sort()[0] ?? "";
+
+/**
+ * Which season a festa hub shows. 4-month switch: a next-year edition only
+ * takes over once it starts within four months (or already started) and the
+ * current year is fully over; the current year only wins over a populated
+ * previous year under the same window rule. A season with acts is always
+ * picked so a hub never renders empty.
+ */
+export function pickFestaHubSeason(
+  bySeason: ReadonlyMap<number, readonly FestaEditionSummaryDTO[]>,
+  currentYear: number,
+  today: string,
+): FestaMajorYearChoice {
+  const next = currentYear + 1;
+  const prev = currentYear - 1;
+  const nextEds = bySeason.get(next) ?? [];
+  const currEds = bySeason.get(currentYear) ?? [];
+  const nextCount = countSeasonActs(nextEds);
+  const currCount = countSeasonActs(currEds);
+  const prevCount = countSeasonActs(bySeason.get(prev));
+
+  if (
+    nextCount > 0 &&
+    isWithinSwitchWindow(earliestSeasonStart(nextEds), today) &&
+    currEds.every((e) => e.endDate < today) &&
+    ((currCount === 0 && prevCount === 0) ||
+      pickYear(next, nextCount, Math.max(currCount, prevCount)).isCurrentYear)
+  ) {
+    return { currentYear, year: next, isCurrentYear: true };
+  }
+  if (currCount > 0) {
+    if (prevCount === 0) {
+      return { currentYear, year: currentYear, isCurrentYear: true };
+    }
+    if (
+      isWithinSwitchWindow(earliestSeasonStart(currEds), today) &&
+      pickYear(currentYear, currCount, prevCount).isCurrentYear
+    ) {
+      return { currentYear, year: currentYear, isCurrentYear: true };
+    }
+    return { currentYear, year: prev, isCurrentYear: false };
+  }
+  if (prevCount > 0) {
+    return { currentYear, year: prev, isCurrentYear: false };
+  }
+  // Nothing in the usual seasons: pick the season whose acts are closest.
+  const todayMs = Date.parse(`${today}T12:00:00Z`);
+  let best: { season: number; distance: number } | null = null;
+  for (const [season, editions] of bySeason) {
+    if (countSeasonActs(editions) === 0) continue;
+    const distance = Math.min(
+      ...editions.map(
+        (e) => Math.abs(Date.parse(`${e.startDate}T12:00:00Z`) - todayMs),
+      ),
+    );
+    if (!best || distance < best.distance) best = { season, distance };
+  }
+  if (best) {
+    return { currentYear, year: best.season, isCurrentYear: best.season === currentYear };
+  }
+  return { currentYear, year: currentYear, isCurrentYear: true };
+}
+
+/** A backend edition row as a hub edition summary (no acts). */
+export const editionToFestaSummary = (
+  edition: FestaEditionSummaryDTO,
+): FestaMajorEditionSummary => ({
+  key: edition.festaSlug,
+  label: edition.festaName,
+  start: edition.startDate,
+  end: edition.endDate,
+  count: edition.actCount,
+  ...(edition.imageUrl ? { imageUrl: edition.imageUrl } : {}),
+  editionId: edition.editionId,
+  festaSlug: edition.festaSlug,
+  legacyKey: edition.legacyKey,
+  coverageMode: edition.coverageMode,
+  officialUrl: edition.officialUrl,
+});
+
+/**
+ * The Catalonia-wide calendar from public editions: every town that has any,
+ * by its main festa's date. Backend data is complete (no request caps).
+ */
+export function summarizeFestesCalendar(
+  editions: readonly FestaEditionSummaryDTO[],
+  currentYear: number,
+  today: string,
+): FestaMajorCalendar {
+  const byTown = new Map<string, FestaEditionSummaryDTO[]>();
+  for (const edition of editions) {
+    byTown.set(edition.city.slug, [
+      ...(byTown.get(edition.city.slug) ?? []),
+      edition,
+    ]);
+  }
+  const towns: FestaMajorTownSummary[] = [];
+  for (const [slug, townEditions] of byTown) {
+    const bySeason = editionsBySeason(townEditions);
+    const choice = pickFestaHubSeason(bySeason, currentYear, today);
+    const shown = (bySeason.get(choice.year) ?? [])
+      .slice()
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    const shownSummaries = shown.map(editionToFestaSummary);
+    const main = mainEdition(shownSummaries);
+    if (!main) continue;
+    // Announced (not yet switched) seasons ride along, like the old January
+    // lookahead: cards show them, they don't drive `count` or `main`.
+    const announced = [...bySeason.keys()]
+      .filter((season) => season > choice.year)
+      .sort()
+      .flatMap((season) =>
+        (bySeason.get(season) ?? []).map(editionToFestaSummary),
+      );
+    const [{ city, region }] = townEditions;
+    towns.push({
+      ...choice,
+      slug,
+      name: city.name,
+      regionSlug: region?.slug ?? null,
+      regionName: region?.name ?? null,
+      count: countSeasonActs(shown),
+      main,
+      editions: [...shownSummaries, ...announced],
+      indexable: isTownIndexableFromEditions(townEditions, currentYear),
+    });
+  }
+  towns.sort(
+    (a, b) =>
+      a.main.start.slice(5).localeCompare(b.main.start.slice(5)) ||
+      comparePlaceNames(a.name, b.name, "ca"),
+  );
+  return { currentYear, towns, complete: true };
+}
+
+/**
+ * A town's hub from its public editions plus the fetched acts of the seasons
+ * it shows. `editionDetails` keys are backend edition ids; a missing entry
+ * degrades that edition to its summary (empty programme, count still right).
+ */
+export function buildFestaMajorTownFromFestes({
+  editions,
+  editionDetails,
   currentYear,
   today,
 }: {
-  place: FestaMajorPlaceInfo;
-  years: FestaMajorPlaceYears | null;
+  editions: readonly FestaEditionSummaryDTO[];
+  editionDetails: ReadonlyMap<number, FestaDetailResponseDTO>;
   currentYear: number;
   today: string;
-}): FestaMajorPageData {
-  const base: FestaMajorPageData = {
-    place,
-    currentYear,
-    today,
-    town: null,
-    festes: [],
-    region: null,
-    available: years !== null,
-    indexable: false,
-    canonicalPath: festaMajorPath(place.slug),
-  };
-  if (!years) return base;
-
-  if (place.type === "region") {
-    const region = summarizeTowns(
-      years.current,
-      years.previous,
-      years.year,
-      years.complete,
-      years.next,
-    );
-    return {
-      ...base,
-      region,
-      indexable:
-        years.complete &&
-        countIndexableTowns(region) >= MIN_INDEXABLE_REGION_TOWNS,
-    };
-  }
-
-  const nextActs = years.next ?? [];
-  const currentEditions = yearEditions(years.current, years.year, place.label);
-  const previousEditions = yearEditions(
-    years.previous,
-    years.year - 1,
-    place.label,
+}): { town: FestaMajorTownData; festes: FestaMajorFestaLink[] } {
+  const bySeason = editionsBySeason(editions);
+  const choice = pickFestaHubSeason(bySeason, currentYear, today);
+  const shownYear = choice.year;
+  const shown = (bySeason.get(shownYear) ?? [])
+    .slice()
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const announcedSeasons = [...bySeason.keys()]
+    .filter((season) => season > shownYear)
+    .sort();
+  const announcedEditions = announcedSeasons.flatMap(
+    (season) => bySeason.get(season) ?? [],
   );
-  const nextEditions = yearEditions(nextActs, years.year + 1, place.label);
-  const countActs = (editions: FestaMajorEdition[]) =>
-    editions.reduce((sum, edition) => sum + edition.acts.length, 0);
-  const promoteNext = shouldPromoteNextYear({
-    currentYear: years.year,
-    thisYearCount: countActs(currentEditions),
-    lastYearCount: countActs(previousEditions),
-    nextYearCount: countActs(nextEditions),
-    thisYearEditions: currentEditions,
-  });
-  const town = promoteNext
-    ? buildTownData(nextActs, years.current, years.year + 1, place.label)
-    : buildTownData(
-        years.current,
-        years.previous,
-        years.year,
-        place.label,
-      );
-  const festeYears = promoteNext
-    ? {
-        ...years,
-        year: years.year + 1,
-        current: nextActs,
-        previous: years.current,
-      }
-    : years;
+
+  const actsOf = (edition: FestaEditionSummaryDTO): FestaMajorAct[] =>
+    (editionDetails.get(edition.editionId)?.acts ?? [])
+      .map(toFestaMajorAct)
+      .filter((act): act is FestaMajorAct => act !== null)
+      .sort(compareActs);
+
+  const shownEditions: FestaMajorEdition[] = shown.map((edition) => ({
+    key: edition.festaSlug,
+    label: edition.festaName,
+    start: edition.startDate,
+    end: edition.endDate,
+    acts: actsOf(edition),
+    editionId: edition.editionId,
+    festaSlug: edition.festaSlug,
+    legacyKey: edition.legacyKey,
+    coverageMode: edition.coverageMode,
+    officialUrl: edition.officialUrl,
+  }));
+  const main = mainEdition(shownEditions);
+  const announced = announcedEditions
+    .flatMap(actsOf)
+    .sort(compareActs);
+
+  // One link per festa: its edition in the shown season when it has one,
+  // otherwise the newest season it appears in (announced or past).
+  const previousSeasonEditions = bySeason.get(shownYear - 1) ?? [];
+  const festaByKey = new Map<string, FestaEditionSummaryDTO>();
+  for (const edition of [
+    ...previousSeasonEditions,
+    ...announcedEditions,
+    ...shown,
+  ]) {
+    festaByKey.set(edition.festaSlug, edition);
+  }
+  const festes: FestaMajorFestaLink[] = [...festaByKey.values()]
+    .map((edition) => {
+      const actEnd = edition.firstActEndDate ?? edition.endDate;
+      return {
+        key: edition.festaSlug,
+        label: edition.festaName,
+        start: edition.startDate,
+        end: edition.endDate,
+        year: edition.season,
+        inProgramme: edition.season === shownYear,
+        firstActSlug:
+          edition.firstActSlug && actHasPage({ endDate: actEnd }, today)
+            ? edition.firstActSlug
+            : null,
+        count: edition.actCount,
+        editionId: edition.editionId,
+        festaSlug: edition.festaSlug,
+        legacyKey: edition.legacyKey,
+        coverageMode: edition.coverageMode,
+        officialUrl: edition.officialUrl,
+      };
+    })
+    .sort(
+      (a, b) =>
+        monthDay(a.start).localeCompare(monthDay(b.start)) ||
+        a.key.localeCompare(b.key),
+    );
+
   return {
-    ...base,
-    town,
-    festes: listFestes(festeYears, place.label, town.year, today),
-    indexable:
-      years.complete && town.acts.length >= FESTA_MAJOR_MIN_INDEXABLE_ACTS,
+    town: {
+      ...choice,
+      acts: shownEditions.flatMap((e) => e.acts).sort(compareActs),
+      editions: shownEditions,
+      previousEditions: (bySeason.get(shownYear - 1) ?? []).map(
+        editionToFestaSummary,
+      ),
+      announced,
+      coverageMode: main?.coverageMode,
+      officialUrl: main?.officialUrl ?? null,
+    },
+    festes,
   };
 }

@@ -33,6 +33,15 @@ const NOT_THE_EVENT = /^(inscripci|recollida|lliurament|entrega|recull|taller)/;
 /** Sitemap and link order. Patterns run on normalizeForSearch(title). */
 export const FESTIVITY_TYPES: readonly FestivityType[] = [
   {
+    // The whole Nadal season hub: membership comes from the backend's
+    // event_festivity table, so it carries no title pattern.
+    slug: "nadal",
+    messageKey: "nadal",
+    yearOffset: 0,
+    window: nadalWindow,
+    leadDays: 0,
+  },
+  {
     slug: "fires-de-nadal",
     messageKey: "firesDeNadal",
     terms: ["fira", "mercat", "mercadet"],

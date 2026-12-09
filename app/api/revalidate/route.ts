@@ -17,6 +17,8 @@ import {
   purgeCloudflareCache,
   purgeEventPagesFromCdn,
 } from "@lib/cdn/cloudflare-purge";
+import { cdnTag, getCdnHost } from "@lib/cdn/cache-tags";
+import { eventsTag, placeTag } from "@lib/cache/tags";
 import { expireEventCaches } from "@lib/cache/revalidate-event-pages";
 import { submitEventsToIndexNow } from "@lib/seo/indexnow";
 import { parseRevalidateEvents } from "@lib/validation/revalidate";
@@ -33,6 +35,7 @@ const ALLOWED_TAGS = [
   "regions:options",
   "cities",
   "categories",
+  "sitemaps",
 ] as const satisfies readonly RevalidatableTag[];
 
 /**
@@ -63,7 +66,7 @@ const TAG_TO_CLOUDFLARE_PREFIXES: Partial<Record<RevalidatableTag, string[]>> = 
  * Maps cache tags to in-memory cache clear functions.
  * Used to clear process-level caches during revalidation.
  */
-const TAG_TO_CLEAR_FN: Record<RevalidatableTag, () => void> = {
+const TAG_TO_CLEAR_FN: Partial<Record<RevalidatableTag, () => void>> = {
   places: clearPlacesCaches,
   regions: clearRegionsCaches,
   "regions:options": clearRegionsCaches,
@@ -107,30 +110,11 @@ function validateTags(tags: unknown): tags is RevalidatableTag[] {
   );
 }
 
-/**
- * Purge every public HTML page of this deployment by its `<host>:html`
- * Cache-Tag (set by utils/proxy-page-headers.ts). Purging everything also drops cached images and
- * other hosts in the zone, so it's only the fallback when the tag purge fails.
- */
-async function purgeAllHtml(): Promise<CloudflarePurgeResult> {
-  const htmlTag = getAllHtmlCdnTag();
-  if (htmlTag) {
-    const result = await purgeCloudflareCache({ tags: [htmlTag] });
-    if (result.success) {
-      return { purged: !result.skipped, tags: [htmlTag], skipped: result.skipped };
-    }
-    console.warn(`[revalidate] Tag purge failed (${result.error}), purging everything`);
-  }
-  const fallback = await purgeCloudflareCache({ purgeEverything: true });
-  return {
-    purged: fallback.success && !fallback.skipped,
-    prefixes: ["*"],
-    skipped: fallback.skipped,
-    error: fallback.error,
-  };
-}
 
-function revalidateEvents(input: unknown): NextResponse {
+function revalidateEvents(
+  input: unknown,
+  options?: { purgeSitemaps?: boolean },
+): NextResponse {
   const events = parseRevalidateEvents(input);
   if (!events) {
     return NextResponse.json(
@@ -140,10 +124,27 @@ function revalidateEvents(input: unknown): NextResponse {
   }
   const slugs = [...new Set(events.map((event) => event.slug))];
   expireEventCaches(slugs);
+  // Festa hub "use cache" entries are tagged per place: expire every affected
+  // city/region slug so the hub drops a changed act right away.
+  const placeSlugs = new Set<string>();
+  for (const event of events) {
+    for (const place of [event?.city, event?.region]) {
+      if (place?.slug) placeSlugs.add(place.slug);
+    }
+  }
+  for (const slug of placeSlugs) {
+    try {
+      revalidateTag(placeTag(slug), { expire: 0 });
+    } catch {
+      // Tag expiry is best-effort; the CDN purge below still clears the page.
+    }
+  }
   // Next's tags don't reach Cloudflare. after() runs once the expirations
   // above are committed, so Cloudflare's next fetch gets fresh HTML.
   after(async () => {
-    await purgeEventPagesFromCdn(events);
+    await purgeEventPagesFromCdn(events, {
+      includeSitemaps: Boolean(options?.purgeSitemaps),
+    });
     await submitEventsToIndexNow(slugs);
   });
   console.log(`[revalidate] Events: ${slugs.join(", ")}`);
@@ -211,7 +212,7 @@ export async function POST(request: Request) {
     }
 
     // 2. Parse and validate request body
-    let body: { tags?: unknown; events?: unknown };
+    let body: { tags?: unknown; events?: unknown; purgeSitemaps?: unknown };
     try {
       body = await request.json();
     } catch {
@@ -219,7 +220,9 @@ export async function POST(request: Request) {
     }
 
     if (body.events !== undefined) {
-      return revalidateEvents(body.events);
+      return revalidateEvents(body.events, {
+        purgeSitemaps: body.purgeSitemaps === true,
+      });
     }
 
     const { tags } = body;
@@ -242,7 +245,8 @@ export async function POST(request: Request) {
     const failedTags: RevalidatableTag[] = [];
     for (const tag of tags) {
       try {
-        revalidateTag(tag, { expire: 0 });
+        // The sitemap index and chunks are rendered from the events cache.
+        revalidateTag(tag === "sitemaps" ? eventsTag : tag, { expire: 0 });
         revalidatedTags.push(tag);
       } catch (error) {
         console.warn(`revalidateTag failed for "${tag}":`, error);
@@ -269,9 +273,40 @@ export async function POST(request: Request) {
       revalidatedTags.flatMap((tag) => TAG_TO_CLOUDFLARE_PREFIXES[tag] ?? [])
     );
 
+    const needsSitemapPurge = revalidatedTags.includes("sitemaps");
+
     let cloudflareResult: CloudflarePurgeResult;
-    if (needsHtmlPurge) {
-      cloudflareResult = await purgeAllHtml();
+    if (needsSitemapPurge || needsHtmlPurge) {
+      // Sitemaps carry `<host>:sitemap` Cache-Tags; one tag purge drops them
+      // and, when structural tags also fired, all HTML in the same request.
+      const host = getCdnHost();
+      const tags = [
+        ...(needsHtmlPurge && host ? [getAllHtmlCdnTag()!] : []),
+        ...(needsSitemapPurge && host ? [cdnTag(host, "sitemap")] : []),
+      ];
+      if (tags.length === 0) {
+        cloudflareResult = { purged: false, skipped: true, tags: [] };
+      } else {
+        const cfResult = await purgeCloudflareCache({ tags });
+        if (!cfResult.success && needsHtmlPurge) {
+          // The tag purge failed: purge everything so HTML (and sitemaps)
+          // still drop.
+          const fallback = await purgeCloudflareCache({ purgeEverything: true });
+          cloudflareResult = {
+            purged: fallback.success && !fallback.skipped,
+            prefixes: ["*"],
+            skipped: fallback.skipped,
+            error: fallback.error,
+          };
+        } else {
+          cloudflareResult = {
+            purged: cfResult.success && !cfResult.skipped,
+            tags,
+            skipped: cfResult.skipped,
+            error: cfResult.error,
+          };
+        }
+      }
     } else if (cfPrefixes.size > 0) {
       const prefixArray = Array.from(cfPrefixes);
       const cfResult = await purgeCloudflareCache({ prefixes: prefixArray });

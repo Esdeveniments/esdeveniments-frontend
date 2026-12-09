@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextRequest } from "next/server";
-import type { FestaMajorPlacedAct } from "types/festa-major";
-import { summarizeTowns } from "@utils/festa-major-calendar";
+import type { FestaEditionSummaryDTO } from "types/api/festa";
+import { summarizeFestesCalendar } from "@utils/festa-major-hub";
 import { fetchFestaMajorCalendar } from "@lib/api/festes-majors";
 import { fetchFestivityPage } from "@lib/api/festivities";
 import type { FestivityPageData } from "types/festivity";
@@ -29,36 +29,47 @@ beforeEach(() => {
   );
 });
 
-const act = (town: string, day: number): FestaMajorPlacedAct => {
-  const date = `2026-07-${String(day).padStart(2, "0")}`;
-  return {
-    id: `${town}-${day}`,
-    slug: `${town}-${day}`,
-    title: `Festa Major: acte ${day}`,
-    startDate: date,
-    startTime: null,
-    endDate: date,
-    endTime: null,
-    location: "",
-    citySlug: town,
-    cityName: town,
-    regionSlug: "maresme",
-    regionName: "Maresme",
-  };
-};
+let nextEditionId = 0;
+const ed = (
+  town: string,
+  start: string,
+  count: number,
+): FestaEditionSummaryDTO => ({
+  editionId: ++nextEditionId,
+  festaId: ++nextEditionId,
+  festaSlug: "festa-major",
+  legacyKey: null,
+  festaName: "Festa Major",
+  kind: "FESTA_MAJOR",
+  season: 2026,
+  startDate: start,
+  endDate: `2026-07-${String(Number(start.slice(8)) + count - 1).padStart(2, "0")}`,
+  status: "PUBLISHED",
+  coverageMode: "PROGRAMME",
+  officialUrl: null,
+  actCount: count,
+  imageUrl: null,
+  firstActSlug: `${town}-act`,
+  firstActEndDate: `2026-07-${String(Number(start.slice(8)) + count - 1).padStart(2, "0")}`,
+  city: {
+    id: nextEditionId,
+    name: town,
+    slug: town,
+    latitude: 0,
+    longitude: 0,
+    postalCode: "",
+    enabled: true,
+  },
+  region: { id: nextEditionId, name: "Maresme", slug: "maresme" },
+});
+const cal = (editions: FestaEditionSummaryDTO[]) =>
+  summarizeFestesCalendar(editions, 2026, "2026-07-20");
 const request = {} as NextRequest;
 
 describe("server-festa-major-sitemap.xml", () => {
   it("lists the calendar and only the hubs past the indexing gate", async () => {
     vi.mocked(fetchFestaMajorCalendar).mockResolvedValue(
-      summarizeTowns(
-        [10, 11, 12, 13, 14]
-          .map((day) => act("calella", day))
-          .concat(act("tordera", 10)),
-        [],
-        2026,
-        true,
-      ),
+      cal([ed("calella", "2026-07-10", 5), ed("tordera", "2026-07-10", 1)]),
     );
 
     const response = await GET(request);
@@ -84,12 +95,7 @@ describe("server-festa-major-sitemap.xml", () => {
 
   it("does not cache a partial sitemap when a festivity collection failed to load", async () => {
     vi.mocked(fetchFestaMajorCalendar).mockResolvedValue(
-      summarizeTowns(
-        [10, 11, 12, 13, 14].map((day) => act("calella", day)),
-        [],
-        2026,
-        true,
-      ),
+      cal([ed("calella", "2026-07-10", 5)]),
     );
     vi.mocked(fetchFestivityPage).mockImplementation(async (slug) =>
       festivity(slug, false, slug !== "fires-de-nadal"),
@@ -104,9 +110,10 @@ describe("server-festa-major-sitemap.xml", () => {
   });
 
   it("returns 503 when an incomplete read leaves only the static calendar path", async () => {
-    vi.mocked(fetchFestaMajorCalendar).mockResolvedValue(
-      summarizeTowns([], [], 2026, false),
-    );
+    vi.mocked(fetchFestaMajorCalendar).mockResolvedValue({
+      ...cal([]),
+      complete: false,
+    });
     vi.mocked(fetchFestivityPage).mockImplementation(async (slug) =>
       festivity(slug, false, true),
     );
@@ -122,12 +129,7 @@ describe("server-festa-major-sitemap.xml", () => {
     vi.useFakeTimers();
     try {
       vi.mocked(fetchFestaMajorCalendar).mockResolvedValue(
-        summarizeTowns(
-          [10, 11, 12, 13, 14].map((day) => act("calella", day)),
-          [],
-          2026,
-          true,
-        ),
+        cal([ed("calella", "2026-07-10", 5)]),
       );
       vi.mocked(fetchFestivityPage).mockImplementation((slug) =>
         slug === "fires-de-nadal"

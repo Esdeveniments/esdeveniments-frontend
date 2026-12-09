@@ -1598,6 +1598,11 @@ export interface FestaMajorActBlockProps {
   festaLabel: string;
   year: number;
   festaDay: string;
+  /** The `#festa-<slug>-<day>` anchor the programme link targets. */
+  dayAnchorId: string;
+  editionStart?: string;
+  editionEnd?: string;
+  editionTotalActs?: number;
   acts: FestaMajorAct[];
   currentActId: string;
   locale: AppLocale;
@@ -1667,6 +1672,15 @@ export interface FestaMajorPageViewProps {
   now?: Date;
 }
 
+export interface FestaMajorSingleEventCardProps {
+  act: import("./festa-major").FestaMajorAct;
+  officialUrl?: string | null;
+  festaLabel?: string | null;
+  /** Madrid YYYY-MM-DD; the act page link only renders while the act is live. */
+  today: string;
+  locale: AppLocale;
+}
+
 export interface FestaMajorLinkListProps {
   title: string;
   links: { href: string; label: string }[];
@@ -1688,9 +1702,44 @@ export interface NextEditionLinkProps {
   locale: AppLocale;
 }
 
-export interface FestivityHubLinkProps {
-  /** The event's title: a link per festivity page it belongs to. */
+export type PublishFestaMode = "single" | "multi";
+
+/** One editable act row of the multi-act festa publish form. */
+export interface PublishFestaActDraft {
+  /** Stable React key for the row. */
+  id: string;
   title: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  description: string;
+}
+
+export interface PublishFestaSectionProps {
+  form: import("./event").FormData;
+  handleFormChange: <K extends keyof import("./event").FormData>(
+    name: K,
+    value: import("./event").FormData[K],
+  ) => void;
+  handleTownChange: (town: import("./common").Option | null) => void;
+  cityOptions: import("./common").Option[];
+  /** town value → its region Option, for the shared regionId. */
+  cityToRegionOptionMap: Record<string, import("./common").Option>;
+  categoryOptions: import("./common").Option[];
+  isAuthenticated: boolean;
+  isProfileIncomplete: boolean;
+  disabled?: boolean;
+  /** Fires whenever the single/multi toggle flips, so the form can hide itself. */
+  onModeChange: (mode: PublishFestaMode) => void;
+  /** Sign-in / complete-profile CTA for the multi-act auth guard. */
+  onAuthCta: () => void;
+  authCtaLabel: string;
+}
+
+export interface FestivityHubLinkProps {
+  /** Backend event_festivity slugs: a link per collection page it belongs to. */
+  festivitySlugs?: readonly string[];
 }
 
 export interface FestivityActListProps {

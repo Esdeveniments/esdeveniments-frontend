@@ -4,6 +4,7 @@ import {
   fetchEventSitemapChunkCount,
   fetchPlaceSitemapChunkCount,
 } from "@lib/seo/sitemap-chunks";
+import { buildSitemapCdnTags, getCdnHost } from "@lib/cdn/cache-tags";
 import { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -38,10 +39,19 @@ export async function GET(request: NextRequest) {
     ? "no-cache, no-store, must-revalidate"
     : "public, s-maxage=300, stale-while-revalidate=0";
 
+  const sitemapTags = buildSitemapCdnTags(
+    getCdnHost(),
+    "events",
+    "festa-major",
+  );
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       "Cache-Control": cacheControl,
+      // A no-store response isn't CDN-cached, so it carries no tags.
+      ...(hasCacheBust || sitemapTags.length === 0
+        ? {}
+        : { "Cache-Tag": sitemapTags.join(",") }),
     },
     status: 200,
   });

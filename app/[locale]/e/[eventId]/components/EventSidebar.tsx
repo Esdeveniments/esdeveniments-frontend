@@ -33,6 +33,7 @@ export default async function EventSidebar({
     getTranslations({ locale, namespace: "Components.Weather" }),
   ]);
   const eventUrl = getEventLinkUrl(event.url);
+  const isCancelled = Boolean(event.cancelled) || event.title === "CANCELLED";
   const { categorySlug, placeSlug } = getEventAnalyticsSlugs(event);
 
   return (
@@ -45,31 +46,35 @@ export default async function EventSidebar({
           <div className="card-body flex flex-col gap-4">
             <EventFacts event={event} />
 
-            <div className="stack">
-              {eventUrl && (
-                <a
-                  href={eventUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary w-full"
-                  data-analytics-link-type="sidebar_visit_website"
-                  data-analytics-context="event_sidebar"
-                  data-analytics-event-id={event.id ? String(event.id) : ""}
-                  data-analytics-event-slug={event.slug || ""}
-                  data-analytics-category-slug={categorySlug || undefined}
-                  data-analytics-place-slug={placeSlug || undefined}
-                >
-                  {t("moreInfo")}
-                  <ArrowTopRightOnSquareIcon className="h-4 w-4" aria-hidden="true" />
-                </a>
-              )}
-              <AddToCalendar
-                calendar={calendar}
-                variant={eventUrl ? "neutral" : "primary"}
-                fullWidth
-                source="sidebar"
-              />
-            </div>
+            {(!isCancelled || eventUrl) && (
+              <div className="stack">
+                {eventUrl && (
+                  <a
+                    href={eventUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${isCancelled ? "btn-outline" : "btn-primary"} w-full`}
+                    data-analytics-link-type="sidebar_visit_website"
+                    data-analytics-context="event_sidebar"
+                    data-analytics-event-id={event.id ? String(event.id) : ""}
+                    data-analytics-event-slug={event.slug || ""}
+                    data-analytics-category-slug={categorySlug || undefined}
+                    data-analytics-place-slug={placeSlug || undefined}
+                  >
+                    {t("moreInfo")}
+                    <ArrowTopRightOnSquareIcon className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
+                {!isCancelled && (
+                  <AddToCalendar
+                    calendar={calendar}
+                    variant={eventUrl ? "neutral" : "primary"}
+                    fullWidth
+                    source="sidebar"
+                  />
+                )}
+              </div>
+            )}
 
             <hr className="border-border" />
 
@@ -85,7 +90,7 @@ export default async function EventSidebar({
             />
 
             {/* Only when there is a forecast (never for past events) */}
-            {event.weather && (
+            {event.weather && !isCancelled && (
               <>
                 <hr className="border-border" />
                 <section className="stack">

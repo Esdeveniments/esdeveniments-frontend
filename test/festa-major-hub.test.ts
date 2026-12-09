@@ -1,22 +1,29 @@
 import { describe, expect, it } from "vitest";
+import type { EventSummaryResponseDTO } from "types/api/event";
 import type {
-  FestaMajorPlaceInfo,
-  FestaMajorPlacedAct,
-  FestaMajorPlaceYears,
-} from "types/festa-major";
-import { buildFestaMajorPageData } from "@utils/festa-major-hub";
+  FestaDetailResponseDTO,
+  FestaEditionSummaryDTO,
+} from "types/api/festa";
+import type { FestaMajorPageData, FestaMajorPlaceInfo } from "types/festa-major";
+import {
+  buildFestaMajorTownFromFestes,
+  isTownIndexableFromEditions,
+  summarizeFestesCalendar,
+} from "@utils/festa-major-hub";
 import { getFestaMajorCopy } from "@lib/seo/festa-major";
 import {
   buildDirectoryMonthOptions,
   buildFestaMajorRegionOptions,
+  countIndexableTowns,
   groupByRollingMonth,
   indexableHubPaths,
   isReferenceEdition,
   listRegions,
+  MIN_INDEXABLE_REGION_TOWNS,
   splitSpotlightTowns,
-  summarizeTowns,
   townsBetween,
 } from "@utils/festa-major-calendar";
+import { addDaysYmd } from "@utils/date-helpers";
 import {
   festaLinkPath,
   festaMajorHubPathsFor,
@@ -24,210 +31,284 @@ import {
 import { formatPlacePhrases } from "@utils/string-helpers";
 
 let nextId = 0;
-const act = (
-  title: string,
-  startDate: string,
-  town = "malgrat-de-mar",
-  region = "maresme",
-): FestaMajorPlacedAct => ({
-  id: String(++nextId),
-  slug: `act-${nextId}`,
-  title,
-  startDate,
-  startTime: null,
-  endDate: startDate,
-  endTime: null,
-  location: "",
-  citySlug: town,
-  cityName: town,
-  regionSlug: region,
-  regionName: region,
-});
 
-/** `count` acts of one festa, a day apart from `start` (YYYY-MM-DD, days 10+). */
-const acts = (
-  title: string,
+const ed = (
+  festaSlug: string,
   start: string,
   count: number,
-  town?: string,
-  region?: string,
-): FestaMajorPlacedAct[] =>
-  Array.from({ length: count }, (_, i) =>
-    act(
-      `${title} ${i}`,
-      `${start.slice(0, 8)}${String(Number(start.slice(8)) + i).padStart(2, "0")}`,
-      town,
-      region,
-    ),
-  );
+  opts: {
+    season?: number;
+    endDate?: string;
+    town?: string;
+    townName?: string;
+    region?: string | null;
+    regionName?: string | null;
+    festaName?: string;
+    firstActSlug?: string | null;
+    firstActEndDate?: string | null;
+  } = {},
+): FestaEditionSummaryDTO => {
+  const endDate = opts.endDate ?? addDaysYmd(start, count - 1);
+  const town = opts.town ?? "malgrat-de-mar";
+  const region = opts.region === undefined ? "maresme" : opts.region;
+  return {
+    editionId: ++nextId,
+    festaId: ++nextId,
+    festaSlug,
+    legacyKey: null,
+    festaName: opts.festaName ?? "Festa Major",
+    kind: "FESTA_MAJOR",
+    season: opts.season ?? Number(start.slice(0, 4)),
+    startDate: start,
+    endDate,
+    status: "PUBLISHED",
+    coverageMode: "PROGRAMME",
+    officialUrl: null,
+    actCount: count,
+    imageUrl: null,
+    firstActSlug:
+      opts.firstActSlug !== undefined
+        ? opts.firstActSlug
+        : `${festaSlug}-act`,
+    firstActEndDate:
+      opts.firstActEndDate !== undefined ? opts.firstActEndDate : endDate,
+    city: {
+      id: nextId,
+      name: opts.townName ?? town,
+      slug: town,
+      latitude: 0,
+      longitude: 0,
+      postalCode: "",
+      enabled: true,
+    },
+    region: region
+      ? { id: nextId, name: opts.regionName ?? region, slug: region }
+      : null,
+  };
+};
 
-const town: FestaMajorPlaceInfo = {
+/** A detail row whose acts `toFestaMajorAct` accepts, keyed for `editionDetails`. */
+const detail = (
+  edition: FestaEditionSummaryDTO,
+  acts: { slug: string; start: string; end?: string }[],
+): [number, FestaDetailResponseDTO] => [
+  edition.editionId,
+  {
+    id: edition.editionId,
+    slug: edition.festaSlug,
+    legacyKey: edition.legacyKey,
+    name: edition.festaName,
+    kind: edition.kind,
+    city: edition.city,
+    region: edition.region,
+    edition: null,
+    editions: [],
+    acts: acts.map(
+      (a) =>
+        ({
+          id: ++nextId,
+          slug: a.slug,
+          title: a.slug,
+          startDate: a.start,
+          startTime: null,
+          endDate: a.end ?? a.start,
+          endTime: null,
+          location: "",
+          city: edition.city,
+          region: edition.region,
+        }) as unknown as EventSummaryResponseDTO,
+    ),
+  },
+];
+
+const TODAY = "2026-07-20";
+const YEAR = 2026;
+
+const townPage = (
+  editions: FestaEditionSummaryDTO[],
+  today = TODAY,
+  editionDetails: ReadonlyMap<number, FestaDetailResponseDTO> = new Map(),
+) => ({
+  ...buildFestaMajorTownFromFestes({
+    editions,
+    editionDetails,
+    currentYear: YEAR,
+    today,
+  }),
+  indexable: isTownIndexableFromEditions(editions, YEAR),
+});
+
+const regionPage = (editions: FestaEditionSummaryDTO[], today = TODAY) => {
+  const region = summarizeFestesCalendar(editions, YEAR, today);
+  return {
+    region,
+    indexable: countIndexableTowns(region) >= MIN_INDEXABLE_REGION_TOWNS,
+  };
+};
+
+const place: FestaMajorPlaceInfo = {
   slug: "malgrat-de-mar",
   label: "Malgrat de Mar",
   type: "town",
   regionSlug: "maresme",
   regionLabel: "Maresme",
 };
-const region: FestaMajorPlaceInfo = {
-  slug: "maresme",
-  label: "Maresme",
-  type: "region",
-  regionSlug: null,
-  regionLabel: null,
+
+const pageData = (
+  editions: FestaEditionSummaryDTO[],
+  today = TODAY,
+): FestaMajorPageData => {
+  const { town, festes } = buildFestaMajorTownFromFestes({
+    editions,
+    editionDetails: new Map(),
+    currentYear: YEAR,
+    today,
+  });
+  return {
+    place,
+    currentYear: YEAR,
+    today,
+    town,
+    festes,
+    region: null,
+    available: true,
+    indexable: isTownIndexableFromEditions(editions, YEAR),
+    canonicalPath: `/festa-major/${place.slug}`,
+  };
 };
 
-const page = (
-  place: FestaMajorPlaceInfo,
-  years: FestaMajorPlaceYears | null,
-) =>
-  buildFestaMajorPageData({
-    place,
-    years,
-    currentYear: 2026,
-    today: "2026-07-20",
-  });
-
-const years = (
-  current: FestaMajorPlacedAct[],
-  previous: FestaMajorPlacedAct[] = [],
-): FestaMajorPlaceYears => ({ year: 2026, current, previous, complete: true });
-
-describe("buildFestaMajorPageData", () => {
-  it("keeps default robots and shows nothing when the backend failed", () => {
-    const data = page(town, null);
-    expect(data).toMatchObject({
-      available: false,
-      indexable: false,
-      town: null,
-    });
-  });
-
+describe("town hub", () => {
   it("indexes a town hub with enough acts this year", () => {
-    const data = page(
-      town,
-      years(acts("Festa Major: correfoc", "2026-08-10", 5)),
+    const data = townPage([ed("festa-major", "2026-08-10", 5)]);
+    expect(data.indexable).toBe(true);
+    expect(data.town).toMatchObject({ year: 2026, isCurrentYear: true });
+  });
+
+  it("noindexes a thin town hub, and one with no editions at all", () => {
+    expect(townPage([ed("festa-major", "2026-08-10", 4)]).indexable).toBe(
+      false,
     );
-    expect(data.indexable).toBe(true);
-    expect(data.town).toMatchObject({ year: 2026, isCurrentYear: true });
-    expect(data.canonicalPath).toBe("/festa-major/malgrat-de-mar");
+    const empty = townPage([]);
+    expect(empty.indexable).toBe(false);
+    expect(empty.town.acts).toEqual([]);
   });
 
-  it("shows a hub cut short by the request cap, but noindexes it", () => {
-    const data = page(town, {
-      ...years(acts("Festa Major: correfoc", "2026-08-10", 5)),
-      complete: false,
-    });
-    expect(data).toMatchObject({ available: true, indexable: false });
-    expect(data.town?.acts).toHaveLength(5);
-  });
-
-  it("noindexes a thin town hub, and one with no acts at all", () => {
-    expect(
-      page(town, years(acts("Festa Major: ball", "2026-08-10", 4))).indexable,
-    ).toBe(false);
-    const empty = page(town, years([]));
-    expect(empty).toMatchObject({ available: true, indexable: false });
-    expect(empty.town?.acts).toEqual([]);
-  });
-
-  it("promotes next January's acts for a town with none this or last year", () => {
-    const data = page(town, {
-      ...years([]),
-      next: acts("Festa Major: ball", "2027-01-10", 5),
-    });
+  it("promotes next January's programme for a town with none this or last year", () => {
+    const data = townPage(
+      [ed("festa-major", "2027-01-10", 5)],
+      "2026-12-25",
+    );
     expect(data.town).toMatchObject({ year: 2027, isCurrentYear: true });
-    expect(data.town?.acts).toHaveLength(5);
     expect(data.indexable).toBe(true);
   });
 
-  it("promotes next January's edition when it beats this year's and keeps it as previous", () => {
-    const data = page(town, {
-      ...years(acts("Festa Major: ball", "2026-01-10", 5)),
-      next: acts("Festa Major: concert", "2027-01-10", 7),
-    });
+  it("promotes next January when it beats this year's and keeps it as previous", () => {
+    const data = townPage(
+      [
+        ed("festa-major", "2026-01-10", 5),
+        ed("festa-major", "2027-01-10", 7),
+      ],
+      "2026-12-25",
+    );
     expect(data.town).toMatchObject({ year: 2027, isCurrentYear: true });
-    expect(data.town?.acts).toHaveLength(7);
-    expect(data.town?.previousEditions).toHaveLength(1);
-    expect(data.town?.previousEditions[0].start).toBe("2026-01-10");
+    expect(data.town.previousEditions).toHaveLength(1);
+    expect(data.town.previousEditions[0].start).toBe("2026-01-10");
   });
 
-  it("does not promote next January when this year already has a December edition", () => {
-    const data = page(town, {
-      ...years(acts("Festa Major: ball", "2026-12-10", 6)),
-      next: acts("Festa Major: concert", "2027-01-10", 8),
-    });
+  it("does not promote next January while this year's December edition is live", () => {
+    const data = townPage(
+      [
+        ed("festa-major", "2026-12-10", 6, { endDate: "2026-12-30" }),
+        ed("festa-major", "2027-01-08", 8),
+      ],
+      "2026-12-20",
+    );
     expect(data.town).toMatchObject({ year: 2026, isCurrentYear: true });
-    expect(data.town?.acts).toHaveLength(6);
+    expect(data.town.editions[0].start).toBe("2026-12-10");
   });
 
   it("shows last year's programme until this year's is out, listing what is announced", () => {
-    const data = page(
-      town,
-      years(
-        acts("Festa Major: pregó", "2026-08-10", 2),
-        acts("Festa Major: concert", "2025-08-10", 8),
-      ),
+    const announced2026 = ed("festa-major", "2026-08-10", 2);
+    const details = new Map([
+      detail(announced2026, [
+        { slug: "prego-2026", start: "2026-08-10" },
+        { slug: "concert-2026", start: "2026-08-11" },
+      ]),
+    ]);
+    const data = townPage(
+      [announced2026, ed("festa-major", "2025-08-10", 8)],
+      TODAY,
+      details,
     );
     expect(data.town).toMatchObject({ year: 2025, isCurrentYear: false });
-    expect(data.town?.acts).toHaveLength(8);
-    expect(data.town?.announced).toHaveLength(2);
+    expect(data.town.editions[0].acts).toHaveLength(0);
+    expect(data.town.announced).toHaveLength(2);
     expect(data.indexable).toBe(true);
   });
 
   it("links each festa to its part of the hub programme", () => {
-    const data = page(
-      town,
-      years([
-        ...acts("Festa Major: correfoc", "2026-05-10", 3),
-        ...acts("Festa Major de Sant Roc: concert", "2026-08-10", 6),
-        ...acts("Festa Major de Sant Nicolau: ball", "2026-12-10", 2),
-      ]),
-    );
+    const data = townPage([
+      ed("festa-major", "2026-05-10", 3),
+      ed("sant-roc", "2026-08-10", 6, { festaName: "Festa Major de Sant Roc" }),
+      ed("sant-nicolau", "2026-12-10", 2),
+    ]);
     expect(
-      data.festes.map((festa) => festaLinkPath(town.slug, festa)),
+      data.festes.map((festa) => festaLinkPath(place.slug, festa)),
     ).toEqual([
-      "/festa-major/malgrat-de-mar#festa-major",
+      "/festa-major/malgrat-de-mar#festa-festa-major",
       "/festa-major/malgrat-de-mar#festa-sant-roc",
       "/festa-major/malgrat-de-mar#festa-sant-nicolau",
     ]);
   });
 
   it("links a festa from another year than the programme to its first act while it has a page", () => {
-    const nicolau = acts("Festa Major de Sant Nicolau: ball", "2026-12-10", 2);
-    const data = page(
-      town,
-      years(nicolau, acts("Festa Major de Sant Roc: concert", "2025-08-10", 6)),
-    );
-    expect(data.town?.year).toBe(2025);
+    const data = townPage([
+      ed("sant-roc", "2025-08-10", 6, { festaName: "Festa Major de Sant Roc" }),
+      ed("sant-nicolau", "2026-12-10", 2, { firstActSlug: "nicolau-obertura" }),
+    ]);
+    expect(data.town.year).toBe(2025);
     expect(
-      data.festes.map((festa) => festaLinkPath(town.slug, festa)),
+      data.festes.map((festa) => festaLinkPath(place.slug, festa)),
     ).toEqual([
       "/festa-major/malgrat-de-mar#festa-sant-roc",
-      `/e/${nicolau[0].slug}`,
+      "/e/nicolau-obertura",
     ]);
   });
 
   it("doesn't link a festa whose first act's page is gone", () => {
-    const data = page(
-      town,
-      years(
-        acts("Festa Major de Sant Roc: concert", "2026-08-10", 6),
-        acts("Festa Major de Sant Nicolau: ball", "2025-12-10", 5),
-      ),
-    );
+    const data = townPage([
+      ed("sant-roc", "2026-08-10", 6),
+      ed("sant-nicolau", "2025-12-10", 5, {
+        firstActEndDate: "2025-12-10",
+      }),
+    ]);
     expect(
-      data.festes.map((festa) => festaLinkPath(town.slug, festa)),
+      data.festes.map((festa) => festaLinkPath(place.slug, festa)),
     ).toEqual(["/festa-major/malgrat-de-mar#festa-sant-roc", null]);
   });
 
+  it("lists a last-season festa that has not announced this year yet", () => {
+    const data = townPage([
+      ed("festa-major", "2026-08-10", 6),
+      ed("festa-major", "2025-08-10", 7),
+      ed("sant-roc", "2025-12-10", 5, { firstActEndDate: "2025-12-10" }),
+    ]);
+    expect(data.festes.map((f) => [f.key, f.inProgramme])).toEqual([
+      ["festa-major", true],
+      ["sant-roc", false],
+    ]);
+  });
+});
+
+describe("region hub", () => {
   it("indexes a region hub with two towns of five or more acts", () => {
-    const one = acts("Festa Major: concert", "2026-08-10", 5, "calella");
-    const two = acts("Festa Major: ball", "2026-07-10", 5, "pineda-de-mar");
-    const thin = acts("Festa Major: ball", "2026-07-10", 2, "tordera");
-    expect(page(region, years([...one, ...thin])).indexable).toBe(false);
-    const data = page(region, years([...one, ...two, ...thin]));
+    const one = ed("festa-major", "2026-08-10", 5, { town: "calella" });
+    const two = ed("festa-major", "2026-07-10", 5, { town: "pineda-de-mar" });
+    const thin = ed("festa-major", "2026-07-10", 2, { town: "tordera" });
+    expect(regionPage([one, thin]).indexable).toBe(false);
+    const data = regionPage([one, two, thin]);
     expect(data.indexable).toBe(true);
-    expect(data.region?.towns.map((t) => t.slug)).toEqual([
+    expect(data.region.towns.map((t) => t.slug)).toEqual([
       "pineda-de-mar",
       "tordera",
       "calella",
@@ -236,27 +317,20 @@ describe("buildFestaMajorPageData", () => {
 });
 
 describe("calendar helpers", () => {
-  const calendar = summarizeTowns(
+  const calendar = summarizeFestesCalendar(
     [
-      ...acts(
-        "Festa Major de Sant Roc: concert",
-        "2026-08-10",
-        6,
-        "malgrat-de-mar",
-      ),
-      ...acts(
-        "Festa Major de Sant Nicolau: ball",
-        "2026-12-10",
-        5,
-        "malgrat-de-mar",
-      ),
-      ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
-      ...acts("Festa Major: ball", "2026-07-18", 3, "tordera"),
-      ...acts("Festa Major: ball", "2026-07-21", 7, "girona", "girones"),
+      ed("sant-roc", "2026-08-10", 6, { festaName: "Festa Major de Sant Roc" }),
+      ed("sant-nicolau", "2026-12-10", 5),
+      ed("festa-major", "2026-07-25", 5, { town: "calella" }),
+      ed("festa-major", "2026-07-18", 3, { town: "tordera" }),
+      ed("festa-major", "2026-07-21", 7, {
+        town: "girona",
+        region: "girones",
+      }),
+      ed("festa-major", "2025-07-22", 9, { town: "blanes", region: "selva" }),
     ],
-    acts("Festa Major: ball", "2025-07-22", 9, "blanes", "selva"),
-    2026,
-    true,
+    YEAR,
+    TODAY,
   );
 
   it("lists festes on between two dates by start, skipping last-year guesses", () => {
@@ -274,16 +348,18 @@ describe("calendar helpers", () => {
   });
 
   it("orders month groups as a rolling 12-month window from today", () => {
-    const janCalendar = summarizeTowns(
+    const janCalendar = summarizeFestesCalendar(
       [
-        ...acts("Festa Major: ball", "2026-01-10", 5, "vic", "osona"),
-        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
-        ...acts("Festa Major: ball", "2026-08-10", 5, "manlleu", "osona"),
-        ...acts("Festa Major: ball", "2026-12-10", 5, "tordera"),
+        ed("festa-major", "2026-01-10", 5, { town: "vic", region: "osona" }),
+        ed("festa-major", "2026-07-25", 5, { town: "calella" }),
+        ed("festa-major", "2026-08-10", 5, {
+          town: "manlleu",
+          region: "osona",
+        }),
+        ed("festa-major", "2026-12-10", 5, { town: "tordera" }),
       ],
-      [],
-      2026,
-      true,
+      YEAR,
+      "2026-07-15",
     );
     const janMonths = (today: string) =>
       groupByRollingMonth(janCalendar.towns, today).map(([month]) => month);
@@ -293,18 +369,19 @@ describe("calendar helpers", () => {
   });
 
   it("keeps an ongoing cross-month festa in today's month, an ended one in its start month", () => {
-    const decCalendar = summarizeTowns(
+    const decCalendar = summarizeFestesCalendar(
       [
-        act("Festa Major: ongoing 1", "2026-11-29", "calella"),
-        act("Festa Major: ongoing 2", "2026-12-03", "calella"),
-        act("Festa Major: ongoing 3", "2026-12-07", "calella"),
-        act("Festa Major: ongoing 4", "2026-12-10", "calella"),
-        act("Festa Major: ended 1", "2026-11-29", "tordera"),
-        act("Festa Major: ended 2", "2026-12-02", "tordera"),
+        ed("festa-major", "2026-11-29", 4, {
+          town: "calella",
+          endDate: "2026-12-10",
+        }),
+        ed("festa-major", "2026-11-29", 2, {
+          town: "tordera",
+          endDate: "2026-12-02",
+        }),
       ],
-      [],
-      2026,
-      true,
+      YEAR,
+      "2026-12-08",
     );
     const groups = groupByRollingMonth(decCalendar.towns, "2026-12-08");
     expect(groups.map(([month]) => month)).toEqual(["12", "11"]);
@@ -330,35 +407,28 @@ describe("calendar helpers", () => {
     expect(
       ref({ isCurrentYear: false, start: "2025-07-22", end: "2025-07-26" }),
     ).toBe(true);
-    // This year's edition ended in an earlier month: next year's guess.
     expect(
       ref({ isCurrentYear: true, start: "2026-01-15", end: "2026-01-20" }),
     ).toBe(true);
-    // A festa that started in November and ended Dec 2 is still a guess.
     expect(
       ref({ isCurrentYear: true, start: "2026-11-29", end: "2026-12-02" }),
     ).toBe(true);
-    // Confirmed next-year edition: a real programme, not a guess.
     expect(
       ref({ isCurrentYear: true, start: "2027-01-15", end: "2027-01-20" }),
     ).toBe(false);
-    // Ended earlier in the current month: still this December's, not dated.
     expect(
       ref({ isCurrentYear: true, start: "2026-12-05", end: "2026-12-06" }),
     ).toBe(false);
-    // Active or upcoming this month.
     expect(
       ref({ isCurrentYear: true, start: "2026-12-10", end: "2026-12-13" }),
     ).toBe(false);
   });
 
   it("promotes a brand-new January town in December's lookahead", () => {
-    const cal = summarizeTowns(
-      [],
-      [],
-      2026,
-      true,
-      acts("Festa Major: ball", "2027-01-05", 5, "valls", "alt-camp"),
+    const cal = summarizeFestesCalendar(
+      [ed("festa-major", "2027-01-05", 5, { town: "valls", region: "alt-camp" })],
+      YEAR,
+      "2026-12-25",
     );
     const town = cal.towns.find((t) => t.slug === "valls")!;
     expect(town).toMatchObject({ year: 2027, isCurrentYear: true });
@@ -367,12 +437,13 @@ describe("calendar helpers", () => {
   });
 
   it("promotes a full January edition over a thin January current year", () => {
-    const cal = summarizeTowns(
-      acts("Festa Major: ball", "2026-01-15", 5, "valls", "alt-camp"),
-      [],
-      2026,
-      true,
-      acts("Festa Major: ball", "2027-01-15", 7, "valls", "alt-camp"),
+    const cal = summarizeFestesCalendar(
+      [
+        ed("festa-major", "2026-01-15", 5, { town: "valls", region: "alt-camp" }),
+        ed("festa-major", "2027-01-15", 7, { town: "valls", region: "alt-camp" }),
+      ],
+      YEAR,
+      "2026-12-20",
     );
     const town = cal.towns.find((t) => t.slug === "valls")!;
     expect(town).toMatchObject({
@@ -384,15 +455,15 @@ describe("calendar helpers", () => {
   });
 
   it("keeps a summer town's main edition but still spotlights its January teaser", () => {
-    const cal = summarizeTowns(
-      acts("Festa Major: ball", "2026-07-10", 10, "calella"),
-      [],
-      2026,
-      true,
-      acts("Festa Major: concert", "2027-01-10", 2, "calella"),
+    const cal = summarizeFestesCalendar(
+      [
+        ed("festa-major", "2026-07-10", 10, { town: "calella" }),
+        ed("festa-major", "2027-01-10", 2, { town: "calella" }),
+      ],
+      YEAR,
+      "2026-12-25",
     );
     const town = cal.towns.find((t) => t.slug === "calella")!;
-    // 2 acts is below the programme threshold, so 2026 stays the town's year.
     expect(town).toMatchObject({
       year: 2026,
       isCurrentYear: true,
@@ -405,12 +476,13 @@ describe("calendar helpers", () => {
   });
 
   it("keeps the December edition main and spotlights January in late December", () => {
-    const cal = summarizeTowns(
-      acts("Festa Major: ball", "2026-12-10", 6, "vic", "osona"),
-      [],
-      2026,
-      true,
-      acts("Festa Major: concert", "2027-01-08", 3, "vic", "osona"),
+    const cal = summarizeFestesCalendar(
+      [
+        ed("festa-major", "2026-12-10", 6, { town: "vic", region: "osona" }),
+        ed("festa-major", "2027-01-08", 3, { town: "vic", region: "osona" }),
+      ],
+      YEAR,
+      "2026-12-20",
     );
     const town = cal.towns.find((t) => t.slug === "vic")!;
     expect(town.main.start).toBe("2026-12-10");
@@ -420,13 +492,18 @@ describe("calendar helpers", () => {
     expect(january[0].main.start).toBe("2027-01-08");
   });
 
-  it("does not let a bigger January edition hijack a December town's main", () => {
-    const cal = summarizeTowns(
-      acts("Festa Major: ball", "2026-12-10", 6, "vic", "osona"),
-      [],
-      2026,
-      true,
-      acts("Festa Major: concert", "2027-01-08", 8, "vic", "osona"),
+  it("does not let a bigger January edition hijack a live December town's main", () => {
+    const cal = summarizeFestesCalendar(
+      [
+        ed("festa-major", "2026-12-10", 6, {
+          town: "vic",
+          region: "osona",
+          endDate: "2026-12-30",
+        }),
+        ed("festa-major", "2027-01-08", 8, { town: "vic", region: "osona" }),
+      ],
+      YEAR,
+      "2026-12-20",
     );
     const town = cal.towns.find((t) => t.slug === "vic")!;
     expect(town).toMatchObject({
@@ -444,26 +521,19 @@ describe("calendar helpers", () => {
   });
 
   it("keeps a December edition that spills into January as this year's", () => {
-    const decFesta = [
-      act("Festa Major: ball 0", "2026-12-28", "vic", "osona"),
-      act("Festa Major: ball 1", "2026-12-29", "vic", "osona"),
-      act("Festa Major: ball 2", "2026-12-30", "vic", "osona"),
-      act("Festa Major: ball 3", "2026-12-31", "vic", "osona"),
-      {
-        ...act("Festa Major: ball 4", "2026-12-31", "vic", "osona"),
-        endDate: "2027-01-02",
-      },
-    ];
-    const cal = summarizeTowns(
-      decFesta,
-      [],
-      2026,
-      true,
-      acts("Festa Major: ball", "2027-01-15", 8, "vic", "osona"),
+    const cal = summarizeFestesCalendar(
+      [
+        ed("festa-major", "2026-12-28", 5, {
+          town: "vic",
+          region: "osona",
+          endDate: "2027-01-02",
+        }),
+        ed("festa-major", "2027-01-15", 8, { town: "vic", region: "osona" }),
+      ],
+      YEAR,
+      "2026-12-20",
     );
     const town = cal.towns.find((t) => t.slug === "vic")!;
-    // The edition overlaps December even though it ends 2027-01-02: the
-    // bigger January edition must not replace it.
     expect(town).toMatchObject({ year: 2026, isCurrentYear: true, count: 5 });
     expect(town.main.start).toBe("2026-12-28");
     expect(town.main.end).toBe("2027-01-02");
@@ -492,26 +562,21 @@ describe("calendar helpers", () => {
   });
 
   it("splits spotlight towns: weekend first, then the next 14 days, each once", () => {
-    // 2026-07-20 is a Monday; its weekend runs 07-24 to 07-26, overlapping
-    // girona's 07-21/27 and calella's 07-25/29 editions.
     const { thisWeekend, upcoming } = splitSpotlightTowns(
       calendar,
       "2026-07-20",
     );
     expect(thisWeekend.map((t) => t.slug)).toEqual(["girona", "calella"]);
     expect(upcoming.map((t) => t.slug)).toEqual(["tordera"]);
-    // No town is in both lists.
     expect(upcoming.some((t) => t.slug === "calella")).toBe(false);
   });
 
   it("counts a festa spanning the weekend as thisWeekend even when it started earlier", () => {
-    const spanning = summarizeTowns(
-      acts("Festa Major: correfoc", "2026-07-22", 5, "vic", "osona"),
-      [],
-      2026,
-      true,
+    const spanning = summarizeFestesCalendar(
+      [ed("festa-major", "2026-07-22", 5, { town: "vic", region: "osona" })],
+      YEAR,
+      "2026-07-20",
     );
-    // Edition runs 2026-07-22 to 2026-07-26, overlapping the 07-24/26 weekend.
     expect(
       splitSpotlightTowns(spanning, "2026-07-20").thisWeekend.map(
         (t) => t.slug,
@@ -520,7 +585,6 @@ describe("calendar helpers", () => {
   });
 
   it("keeps last-year-only towns out of the spotlights", () => {
-    // blanes only has a 2025 edition, so it can never be a spotlight.
     const { thisWeekend, upcoming } = splitSpotlightTowns(
       calendar,
       "2025-07-21",
@@ -535,7 +599,6 @@ describe("calendar helpers", () => {
       const { placeOf } = formatPlacePhrases(name, "region", "ca");
       return `Veure pàgina ${placeOf}`;
     });
-    // All comarques appear: maresme (3 towns), girones (1), selva (1).
     expect(options.map((o) => o.slug).sort()).toEqual([
       "girones",
       "maresme",
@@ -547,7 +610,6 @@ describe("calendar helpers", () => {
       href: "/festa-major/maresme",
       linkLabel: "Veure pàgina del maresme",
     });
-    // 1-town comarca and a thin-only comarca get no link (noindex thin hubs).
     for (const slug of ["girones", "selva"]) {
       const option = options.find((o) => o.slug === slug)!;
       expect(option.href).toBeUndefined();
@@ -556,14 +618,13 @@ describe("calendar helpers", () => {
   });
 
   it("lists a comarca of only thin towns in the select but never links it", () => {
-    const thinCalendar = summarizeTowns(
+    const thinCalendar = summarizeFestesCalendar(
       [
-        ...acts("Festa Major: ball", "2026-07-10", 3, "vic", "osona"),
-        ...acts("Festa Major: ball", "2026-08-10", 4, "manlleu", "osona"),
+        ed("festa-major", "2026-07-10", 3, { town: "vic", region: "osona" }),
+        ed("festa-major", "2026-08-10", 4, { town: "manlleu", region: "osona" }),
       ],
-      [],
-      2026,
-      true,
+      YEAR,
+      TODAY,
     );
     const options = buildFestaMajorRegionOptions(thinCalendar);
     expect(options).toEqual([
@@ -613,11 +674,10 @@ describe("festaMajorHubPathsFor", () => {
   it("returns each festa major act's town hub once, skipping the rest", () => {
     expect(
       festaMajorHubPathsFor([
-        { title: "Festa Major: correfoc", city: { slug: "gracia" } },
-        { title: "Festa Major de Gràcia: cercavila", city: { slug: "gracia" } },
+        { festaSlug: "festa-major-de-gracia", city: { slug: "gracia" } },
+        { festaEditionId: 42, city: { slug: "gracia" } },
         { title: "Concert de jazz", city: { slug: "sants" } },
-        { title: "Festa Major: havaneres", city: null },
-        { title: null, city: { slug: "sants" } },
+        { festaSlug: "festa-major", city: null },
         null,
       ]),
     ).toEqual(["/festa-major/gracia"]);
@@ -626,10 +686,7 @@ describe("festaMajorHubPathsFor", () => {
 
 describe("getFestaMajorCopy", () => {
   it("uses the promoted year in title and meta for a January-promoted town", async () => {
-    const data = page(town, {
-      ...years([]),
-      next: acts("Festa Major: ball", "2027-01-10", 5),
-    });
+    const data = pageData([ed("festa-major", "2027-01-10", 5)], "2026-12-25");
     const copy = await getFestaMajorCopy(data, "ca");
     expect(copy.title).toContain("2027");
     expect(copy.metaTitle).toContain("2027");
@@ -637,10 +694,7 @@ describe("getFestaMajorCopy", () => {
   });
 
   it("keeps the current year in title and meta for a last-year fallback town", async () => {
-    const data = page(
-      town,
-      years([], acts("Festa Major: ball", "2025-08-10", 6)),
-    );
+    const data = pageData([ed("festa-major", "2025-08-10", 6)]);
     const copy = await getFestaMajorCopy(data, "ca");
     expect(copy.title).toContain("2026");
     expect(copy.metaTitle).toContain("2026");

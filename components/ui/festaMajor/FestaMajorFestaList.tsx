@@ -17,17 +17,23 @@ export default async function FestaMajorFestaList({
   const t = await getTranslations({ locale, namespace: "Pages.FestaMajor" });
 
   return (
-    <section className="stack gap-2 w-full">
+    <section className="stack gap-3 w-full">
       <h2 className="heading-2">{title}</h2>
-      <ul className="stack gap-2 w-full">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
         {festes.map((festa) => {
           const name = festa.label ?? ownFestaLabel;
           // Spans over a month have no date label, so no "dates del" either.
           const dates = formatShortDateRange(festa.start, festa.end, locale);
-          const details =
+          const details = [
             dates && festa.year !== currentYear
               ? `${dates} · ${t("lastYearDates", { year: festa.year })}`
-              : dates;
+              : dates,
+            festa.count !== undefined
+              ? t("actsCount", { count: festa.count })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
           const href = festaLinkPath(townSlug, festa);
           const content = (
             <>
@@ -44,21 +50,18 @@ export default async function FestaMajorFestaList({
             </>
           );
           return (
-            <li
-              key={festa.key || "own"}
-              className="border-b border-border/30 pb-2 w-full"
-            >
+            <li key={festa.key || "own"} className="card-bordered w-full">
               {href ? (
                 <PressableAnchor
                   href={href}
-                  className="group block"
+                  className="group card-body block"
                   variant="inline"
                   prefetch={false}
                 >
                   {content}
                 </PressableAnchor>
               ) : (
-                content
+                <div className="card-body">{content}</div>
               )}
             </li>
           );

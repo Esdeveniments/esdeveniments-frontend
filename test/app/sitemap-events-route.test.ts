@@ -48,6 +48,13 @@ vi.mock("@lib/api/events", () => ({
         startDate: longAgo,
         endDate: null,
       },
+      {
+        slug: "cancelled-act",
+        title: "Cancelled",
+        startDate: tomorrow,
+        endDate: tomorrow,
+        cancelled: true,
+      },
     ],
   }),
 }));
@@ -73,6 +80,7 @@ describe("app/sitemap-events/[...parts]/route", () => {
     expect(bySlug["upcoming-edited"]).toBe("2026-01-02T10:00:00.000Z");
     expect(Object.keys(bySlug)).not.toContain("expired-long-ago");
     expect(Object.keys(bySlug)).not.toContain("expired-single-day");
+    expect(Object.keys(bySlug)).not.toContain("cancelled-act");
     expect(Object.keys(bySlug)).toHaveLength(3);
 
     const { fetchEvents } = await import("@lib/api/events");

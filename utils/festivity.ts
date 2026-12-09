@@ -10,7 +10,7 @@ import type {
 } from "types/festivity";
 import type { AppLocale } from "types/i18n";
 import type { SeoLinkItem } from "types/props";
-import { FESTIVITY_TYPES } from "@config/festivities";
+import { FESTIVITY_SLUGS, FESTIVITY_TYPES } from "@config/festivities";
 import { weekendFor } from "@lib/dates";
 import { FESTIVITY_MIN_INDEXABLE_TOWNS } from "./constants";
 import { addDaysYmd } from "./date-helpers";
@@ -60,6 +60,8 @@ export const seasonalFestivityLinks = (
   types.map((type) => ({ href: festivityPath(type.slug), label: name(type) }));
 
 export function matchesFestivity(type: FestivityType, title: string): boolean {
+  // A type without a title pattern gets its membership from event_festivity.
+  if (!type.include) return false;
   const normalized = normalizeForSearch(stripHtmlTags(title));
   return type.include.test(normalized) && !type.exclude?.test(normalized);
 }
@@ -68,15 +70,28 @@ export function matchesFestivity(type: FestivityType, title: string): boolean {
 export const festivitiesForTitle = (title: string): FestivityType[] =>
   FESTIVITY_TYPES.filter((type) => matchesFestivity(type, title));
 
-/** Collection pages a changed event appears on (for IndexNow). */
+/** Collection pages a changed event appears on (for IndexNow). Backend
+ * `festivitySlugs` own membership; titles only guess when they're absent. */
 export function festivityPathsFor(
-  events: readonly ({ title?: string | null } | null | undefined)[],
+  events: readonly (
+    | { title?: string | null; festivitySlugs?: readonly string[] }
+    | null
+    | undefined
+  )[],
 ): string[] {
-  const paths = events.flatMap((event) =>
-    event?.title
+  const paths = events.flatMap((event) => {
+    if (!event) return [];
+    if (event.festivitySlugs && event.festivitySlugs.length > 0) {
+      return event.festivitySlugs
+        .filter((slug): slug is FestivitySlug =>
+          (FESTIVITY_SLUGS as readonly string[]).includes(slug),
+        )
+        .map((slug) => festivityPath(slug));
+    }
+    return event.title
       ? festivitiesForTitle(event.title).map((type) => festivityPath(type.slug))
-      : [],
-  );
+      : [];
+  });
   return [...new Set(paths)];
 }
 

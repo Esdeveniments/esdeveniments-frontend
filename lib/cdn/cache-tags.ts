@@ -109,6 +109,7 @@ export function buildPageCdnTags(
 export function buildEventCdnTags(
   host: string,
   events: readonly (EventCdnScope | null | undefined)[],
+  options?: { includeSitemaps?: boolean },
 ): string[] {
   if (!host) return [];
 
@@ -126,5 +127,32 @@ export function buildEventCdnTags(
       tags.add(cdnTag(host, "user", event.owner.username));
     }
   }
+  // A confirmed cancellation/restore or a festa act changes what the event
+  // sitemap lists; festa acts also move the town's festa sitemap chunk.
+  const touchesEvents = events.some(
+    (event) => event?.cancelled !== undefined || event?.festaSlug,
+  );
+  const touchesFestes = events.some((event) => event?.festaSlug);
+  if (options?.includeSitemaps || touchesEvents) {
+    tags.add(cdnTag(host, "sitemap", "events"));
+  }
+  if (options?.includeSitemaps || touchesFestes) {
+    tags.add(cdnTag(host, "sitemap", "festa-major"));
+  }
   return [...tags];
+}
+
+/**
+ * Tags a sitemap response carries so a purge can drop it without touching
+ * HTML: every sitemap gets `<host>:sitemap`, plus its kind (events, festa-major).
+ */
+export function buildSitemapCdnTags(
+  host: string,
+  ...kinds: string[]
+): string[] {
+  if (!host) return [];
+  return [
+    cdnTag(host, "sitemap"),
+    ...kinds.map((kind) => cdnTag(host, "sitemap", kind)),
+  ];
 }

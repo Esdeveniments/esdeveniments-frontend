@@ -7,8 +7,17 @@ import { logPublishDraft, parsePublishLogId } from "@lib/publish-draft-log";
 import { getErrorStatus, isSessionAuthError } from "@utils/error-status";
 import type { E2EEventExtras } from "types/api/event";
 import type { EventCreateRequestDTO } from "types/api/event";
-import type { CreateEventActionResult } from "types/event";
-import { eventsTag, eventsCategorizedTag, eventTag } from "@lib/cache/tags";
+import type { EventSummaryResponseDTO } from "types/api/event";
+import type {
+  CreateEventActionResult,
+  CreateFestaBatchActionResult,
+} from "types/event";
+import {
+  eventsTag,
+  eventsCategorizedTag,
+  eventTag,
+  placeTag,
+} from "@lib/cache/tags";
 import { purgeEventPagesFromCdn } from "@lib/cdn/cloudflare-purge";
 import { submitEventsToIndexNow } from "@lib/seo/indexnow";
 import { hubPathsFor } from "@utils/festivity";
@@ -162,4 +171,89 @@ export async function createEventAction(
 
   // 3. Return the created event or result for your client
   return { success: true, event: created };
+}
+
+/**
+ * The multi-act festa publish: creates each act with the shared festa
+ * fields, then expires/purges once. `formData` carries `events` (a JSON array
+ * of EventCreateRequestDTO) and one optional shared `imageFile`.
+ */
+export async function createFestaBatchAction(
+  formData: FormData,
+): Promise<CreateFestaBatchActionResult> {
+  const rawEvents = formData.get("events");
+  if (typeof rawEvents !== "string") {
+    throw new Error("createFestaBatchAction: missing events payload");
+  }
+  let events: EventCreateRequestDTO[];
+  try {
+    const parsed: unknown = JSON.parse(rawEvents);
+    if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 20) {
+      throw new Error("bad shape");
+    }
+    events = parsed as EventCreateRequestDTO[];
+  } catch {
+    throw new Error("createFestaBatchAction: invalid payload JSON");
+  }
+  let imageFile: File | null;
+  try {
+    imageFile = await getValidatedImageFile(formData.get("imageFile"));
+  } catch {
+    return { success: false, created: [], failed: [{ index: -1, reason: "invalid-image" }] };
+  }
+
+  const created: EventSummaryResponseDTO[] = [];
+  const failed: { index: number; reason: string }[] = [];
+  for (const [index, event] of events.entries()) {
+    try {
+      const eventCreated = await createEvent(event, imageFile);
+      created.push(eventCreated);
+    } catch (err) {
+      const status = getErrorStatus(err);
+      if (status === 401 || status === 403) {
+        // Every later act would fail the same way; stop and say why.
+        failed.push({
+          index,
+          reason: status === 401 ? "stale-session" : "profile-incomplete",
+        });
+        for (let rest = index + 1; rest < events.length; rest++) {
+          failed.push({ index: rest, reason: "not-attempted" });
+        }
+        break;
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      failed.push({
+        index,
+        reason: matchCreateEventFailureReason(message, status) ?? "rejected",
+      });
+    }
+  }
+  if (created.length === 0 && failed.every((f) => f.reason !== "invalid-image")) {
+    return { success: false, created, failed };
+  }
+
+  // One expiry+purge pass for the batch: lists, each new slug, and the town's
+  // festa hub (placeTag on the shared city).
+  updateTag(eventsTag);
+  updateTag(eventsCategorizedTag);
+  for (const event of created) {
+    if (event?.slug) updateTag(eventTag(event.slug));
+  }
+  const citySlug = created[0]?.city?.slug;
+  if (citySlug) {
+    try {
+      updateTag(placeTag(citySlug));
+    } catch {
+      // Non-fatal: the CDN purge still clears the cached hub HTML.
+    }
+  }
+  after(async () => {
+    await purgeEventPagesFromCdn(created);
+    await submitEventsToIndexNow(
+      created.map((event) => event?.slug),
+      hubPathsFor(created),
+    );
+  });
+
+  return { success: created.length > 0, created, failed };
 }

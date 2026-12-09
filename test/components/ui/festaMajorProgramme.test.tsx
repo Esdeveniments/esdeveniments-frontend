@@ -27,6 +27,7 @@ vi.mock("@app/[locale]/e/[eventId]/components/EventReportLink", () => ({
 import FestaMajorProgramme from "@components/ui/festaMajor/FestaMajorProgramme";
 import FestaMajorProgrammeControls from "@components/ui/festaMajor/FestaMajorProgrammeControls";
 import FestaMajorActBlock from "@components/ui/festaMajor/FestaMajorActBlock";
+import FestaMajorSingleEventCard from "@components/ui/festaMajor/FestaMajorSingleEventCard";
 
 let nextId = 0;
 const act = (
@@ -298,6 +299,10 @@ describe("FestaMajorActBlock", () => {
     festaLabel: "Festa Major",
     year: 2026,
     festaDay: "2026-08-15",
+    dayAnchorId: "festa-festa-major-de-cardedeu-2026-08-15",
+    editionStart: "2026-08-14",
+    editionEnd: "2026-08-17",
+    editionTotalActs: 9,
     acts,
     currentActId: acts[1].id,
     locale: "ca" as const,
@@ -318,10 +323,35 @@ describe("FestaMajorActBlock", () => {
     expect(html).toContain('aria-current="location"');
     expect(html).not.toContain(`href="/e/${acts[1].slug}"`);
     expect(html).toContain("de matinada");
-    expect(html).toContain('href="/festa-major/cardedeu#programa"');
+    expect(html).toContain(
+      'href="/festa-major/cardedeu#festa-festa-major-de-cardedeu-2026-08-15"',
+    );
     expect(html).toContain("Veure el programa complet");
     expect(html).toContain('data-testid="event-report-link"');
     expect(html).toContain(">Concert<");
     expect(html).not.toContain("Festa Major: Pregó");
+  });
+});
+
+describe("FestaMajorSingleEventCard", () => {
+  it("renders the act, its page link and the official source", async () => {
+    const single = act("Cagar el tió", "2026-12-24", {
+      location: "Plaça Major",
+      url: "https://llinars.cat/tio",
+    });
+    const html = renderToStaticMarkup(
+      await FestaMajorSingleEventCard({
+        act: single,
+        officialUrl: null,
+        festaLabel: "Festa de llinars del Vallès",
+        today: "2026-12-01",
+        locale: "ca",
+      }),
+    );
+    expect(html).toContain('data-testid="festa-single-event-card"');
+    expect(html).toContain("Cagar el tió");
+    expect(html).toContain("Plaça Major");
+    expect(html).toContain(`href="/e/${single.slug}"`);
+    expect(html).toContain('href="https://llinars.cat/tio"');
   });
 });

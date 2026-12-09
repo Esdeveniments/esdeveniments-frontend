@@ -85,6 +85,8 @@ export const createEventFormSchema = (
     priceType: z.enum(EVENT_PRICE_TYPES).optional(),
     priceAmount: z.string().optional(),
     originalPrice: z.string().nullable().optional(),
+    festaEditionId: z.number().int().positive().nullable().optional(),
+    festaName: z.string().optional(),
   });
 
 // --- Zod schema for canonical event form data ---
@@ -140,6 +142,10 @@ export interface FormData {
   // Stored price the form can't show as free or one amount (scraper text such
   // as "10 € taquilla · 5 € online"). Sent back unchanged while the price stays "unknown".
   originalPrice?: string | null;
+  // Festa claim (/publica "Diversos actes d'una festa"): an existing edition
+  // of the picked town, or a new festa by name.
+  festaEditionId?: number | null;
+  festaName?: string;
 }
 
 export type EventPriceFormFields = Pick<FormData, "priceType" | "priceAmount" | "originalPrice">;
@@ -169,6 +175,7 @@ export interface FetchEventsParams {
   profileSlug?: string; // Filter events by profile/venue slug
   free?: boolean; // Backend free/paid filter: true = free or unknown price, false = paid
   // Note: API expects 'term' for search queries
+  festa?: string; // Festa slug filter (approved, public editions only)
 }
 
 /** fetchNextEdition: the ended event whose next edition we look for. */
@@ -240,6 +247,10 @@ export function distanceToRadius(
 export interface EventHeaderProps {
   title: string;
   temporalStatus: import("./event-status").EventTemporalStatus;
+  /** Renders the cancelled badge instead of the live-status one. */
+  isCancelled?: boolean;
+  /** Localized badge text shown when `isCancelled` (server-side tEvent lookup). */
+  cancelledLabel?: string;
   visits: number;
   interestedLabel: string;
   owner?: import("./api/user").OwnerSummaryDTO | null;
@@ -433,6 +444,18 @@ export type PublishErrorCategory =
 export type CreateEventActionResult =
   | { success: true; event: EventDetailResponseDTO }
   | { success: false; reason: CreateEventFailureReason };
+
+/** One act of the multi-act festa publish, keyed by its form row. */
+export interface CreateFestaBatchFailure {
+  index: number;
+  reason: string;
+}
+
+export interface CreateFestaBatchActionResult {
+  success: boolean;
+  created: EventSummaryResponseDTO[];
+  failed: CreateFestaBatchFailure[];
+}
 
 export interface UseEventsOptions {
   place?: string;

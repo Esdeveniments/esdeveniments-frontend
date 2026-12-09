@@ -115,6 +115,7 @@ export function buildEventsQuery(params: FetchEventsParams): URLSearchParams {
   if (params.to) query.to = params.to;
   if (params.profileSlug) query.profileSlug = params.profileSlug;
   if (params.free !== undefined) query.free = params.free;
+  if (params.festa) query.festa = params.festa;
 
   return new URLSearchParams(
     Object.fromEntries(

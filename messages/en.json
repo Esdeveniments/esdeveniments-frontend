@@ -471,6 +471,44 @@
         "errorInvalidImage": "Unreadable image. Try a JPG or PNG.",
         "errorNetwork": "Connection failed. Try again.",
         "errorGeneric": "Poster kept. Try again or fill in manually."
+      },
+      "festa": {
+        "modeLabel": "Publish type",
+        "modeSingle": "One event",
+        "modeMulti": "Several events of a festa",
+        "label": "Festa major (optional)",
+        "pickTownFirst": "Pick the town first",
+        "loading": "Loading festes…",
+        "none": "No festa",
+        "other": "Another festa major",
+        "customPlaceholder": "Festa name",
+        "verifyNotice": "Verified organisers create the festa directly; otherwise we review it manually.",
+        "reviewNotice": "A new festa is reviewed manually before it appears on the calendar.",
+        "townLabel": "Town",
+        "townPlaceholder": "Choose the town",
+        "townRequired": "The festa town is required.",
+        "categoriesLabel": "Categories (shared)",
+        "sharedUrlLabel": "Official link (optional)",
+        "sharedImageLabel": "Cover image (optional)",
+        "actHeading": "Event {index}",
+        "removeAct": "Remove",
+        "addAct": "Add an event",
+        "actTitle": "Event title",
+        "actLocation": "Venue",
+        "actDescription": "Description",
+        "submit": "Publish the festa",
+        "submitting": "Publishing…",
+        "submitFailed": "The events could not be published. Try again.",
+        "actIncomplete": "Event {index} needs a title and a date.",
+        "resultSuccess": "{count, plural, one {# event published} other {# events published}}",
+        "resultFailed": "No event could be published.",
+        "actFailed": "Event {index}: {reason}",
+        "resultHubLink": "See the town's festa major",
+        "authRequired": "Publishing several events needs an account. Sign in to continue.",
+        "profileRequired": "Complete your profile before publishing several events.",
+        "actDate": "Date",
+        "actStartTime": "Start time",
+        "actEndTime": "End time"
       }
     },
     "PlaceFallback": {
@@ -1062,7 +1100,11 @@
       "reportBody": "Page: {url}\n\nWhat should we check?\n",
       "houseAdTitle": "Organising something?",
       "houseAdText": "Publish your event for free and reach more people nearby.",
-      "houseAdCta": "Publish an event"
+      "houseAdCta": "Publish an event",
+      "cancelledBadge": "Cancelled",
+      "cancelledTitle": "This event has been cancelled",
+      "cancelledDescription": "The organiser has cancelled this event. We keep the information for reference.",
+      "cancelledExploreCta": "See what else is on {placeIn}"
     },
     "CardContent": {
       "dateRange": "{start} – {end}",
@@ -1670,7 +1712,10 @@
       "untilDate": "until {date}",
       "officialSourceLink": "Official source",
       "currentActBadge": "You are here",
-      "fullProgrammeLink": "See the full programme"
+      "fullProgrammeLink": "See the full programme",
+      "singleEventNotice": "The council published this festa as a single event: there is no detailed programme.",
+      "singleEventLink": "View the event",
+      "incompleteAgendaNotice": "The council publishes one generic event or a partial agenda, so this list may be incomplete. Check the official programme for details."
     },
     "FestesMajors": {
       "metaTitle": "Catalonia festes majors {year}: calendar by month",
@@ -1703,6 +1748,14 @@
       "moreTitle": "You might also like",
       "catalunyaAgenda": "Events in Catalonia",
       "types": {
+        "nadal": {
+          "name": "Christmas",
+          "title": "Christmas in Catalonia {year}",
+          "metaTitle": "Christmas {year} in Catalonia: markets, nativity scenes and parades",
+          "metaDescription": "Everything happening at Christmas in Catalonia {year}, town by town: Christmas markets and fairs, living nativity scenes, Three Kings parades and more, with dates and times.",
+          "eventLink": "All of Christmas in Catalonia",
+          "lead": "Markets, living nativity scenes, parades, tions and concerts: from the Tió to the Three Kings, here is everything each town does at Christmas, with dates and times."
+        },
         "firesDeNadal": {
           "name": "Christmas markets",
           "title": "Christmas markets in Catalonia {year}",

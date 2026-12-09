@@ -60,6 +60,10 @@ vi.mock("@components/ui/festaMajor/FestaMajorFestaList", () => ({
   default: () => null,
 }));
 
+vi.mock("@components/ui/festaMajor/FestaMajorSingleEventCard", () => ({
+  default: () => <div data-testid="festa-single-event-card" />,
+}));
+
 vi.mock("@components/ui/festaMajor/FestaMajorProgramme", () => ({
   default: (props: { title: string }) => (
     <div data-testid="festa-major-programme">{props.title}</div>
@@ -79,63 +83,162 @@ const { default: Directory } = await vi.importActual<
 import FestaMajorPageView from "@components/ui/festaMajor/FestaMajorPageView";
 import {
   groupByRollingMonth,
-  summarizeTowns,
   townsBetween,
 } from "@utils/festa-major-calendar";
-import { buildFestaMajorPageData } from "@utils/festa-major-hub";
+import {
+  buildFestaMajorTownFromFestes,
+  isTownIndexableFromEditions,
+  summarizeFestesCalendar,
+} from "@utils/festa-major-hub";
+import { addDaysYmd } from "@utils/date-helpers";
+import type { EventSummaryResponseDTO } from "types/api/event";
 import type {
+  FestaCoverageMode,
+  FestaDetailResponseDTO,
+  FestaEditionSummaryDTO,
+} from "types/api/festa";
+import type {
+  FestaMajorPageData,
   FestaMajorPlaceInfo,
-  FestaMajorPlacedAct,
-  FestaMajorPlaceYears,
 } from "types/festa-major";
 
 let nextId = 0;
-const act = (
-  title: string,
-  startDate: string,
-  town = "malgrat-de-mar",
-  region = "maresme",
-): FestaMajorPlacedAct => ({
-  id: String(++nextId),
-  slug: `act-${nextId}`,
-  title,
-  startDate,
-  startTime: null,
-  endDate: startDate,
-  endTime: null,
-  location: "",
-  citySlug: town,
-  cityName: town,
-  regionSlug: region,
-  regionName: region,
-});
 
-const acts = (
-  title: string,
+const ed = (
+  festaSlug: string,
   start: string,
   count: number,
-  town?: string,
-  region?: string,
-): FestaMajorPlacedAct[] =>
-  Array.from({ length: count }, (_, i) =>
-    act(
-      `${title} ${i}`,
-      `${start.slice(0, 8)}${String(Number(start.slice(8)) + i).padStart(2, "0")}`,
-      town,
-      region,
-    ),
-  );
+  opts: {
+    season?: number;
+    endDate?: string;
+    town?: string;
+    townName?: string;
+    region?: string | null;
+    festaName?: string;
+    coverageMode?: FestaCoverageMode;
+    officialUrl?: string | null;
+    imageUrl?: string | null;
+  } = {},
+): FestaEditionSummaryDTO => {
+  const endDate = opts.endDate ?? addDaysYmd(start, count - 1);
+  const town = opts.town ?? "malgrat-de-mar";
+  const region = opts.region === undefined ? "maresme" : opts.region;
+  return {
+    editionId: ++nextId,
+    festaId: ++nextId,
+    festaSlug,
+    legacyKey: null,
+    festaName: opts.festaName ?? "Festa Major",
+    kind: "FESTA_MAJOR",
+    season: opts.season ?? Number(start.slice(0, 4)),
+    startDate: start,
+    endDate,
+    status: "PUBLISHED",
+    coverageMode: opts.coverageMode ?? "PROGRAMME",
+    officialUrl: opts.officialUrl ?? null,
+    actCount: count,
+    imageUrl: opts.imageUrl ?? null,
+    firstActSlug: `${festaSlug}-act`,
+    firstActEndDate: endDate,
+    city: {
+      id: nextId,
+      name: opts.townName ?? town,
+      slug: town,
+      latitude: 0,
+      longitude: 0,
+      postalCode: "",
+      enabled: true,
+    },
+    region: region ? { id: nextId, name: region, slug: region } : null,
+  };
+};
 
-const calendar = summarizeTowns(
+const detail = (
+  edition: FestaEditionSummaryDTO,
+  acts: { slug: string; start: string; end?: string }[],
+): [number, FestaDetailResponseDTO] => [
+  edition.editionId,
+  {
+    id: edition.editionId,
+    slug: edition.festaSlug,
+    legacyKey: edition.legacyKey,
+    name: edition.festaName,
+    kind: edition.kind,
+    city: edition.city,
+    region: edition.region,
+    edition: null,
+    editions: [],
+    acts: acts.map(
+      (a) =>
+        ({
+          id: ++nextId,
+          slug: a.slug,
+          title: a.slug,
+          startDate: a.start,
+          startTime: null,
+          endDate: a.end ?? a.start,
+          endTime: null,
+          location: "",
+          city: edition.city,
+          region: edition.region,
+        }) as unknown as EventSummaryResponseDTO,
+    ),
+  },
+];
+
+const YEAR = 2026;
+
+const townData = (
+  place: FestaMajorPlaceInfo,
+  editions: FestaEditionSummaryDTO[],
+  today: string,
+  editionDetails: ReadonlyMap<number, FestaDetailResponseDTO> = new Map(),
+): FestaMajorPageData => {
+  const { town, festes } = buildFestaMajorTownFromFestes({
+    editions,
+    editionDetails,
+    currentYear: YEAR,
+    today,
+  });
+  return {
+    place,
+    currentYear: YEAR,
+    today,
+    town,
+    festes,
+    region: null,
+    available: true,
+    indexable: isTownIndexableFromEditions(editions, YEAR),
+    canonicalPath: `/festa-major/${place.slug}`,
+  };
+};
+
+const regionData = (
+  place: FestaMajorPlaceInfo,
+  editions: FestaEditionSummaryDTO[],
+  today: string,
+): FestaMajorPageData => ({
+  place,
+  currentYear: YEAR,
+  today,
+  town: null,
+  festes: [],
+  region: summarizeFestesCalendar(editions, YEAR, today),
+  available: true,
+  indexable: true,
+  canonicalPath: `/festa-major/${place.slug}`,
+});
+
+const calendar = summarizeFestesCalendar(
   [
-    ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
-    ...acts("Festa Major: ball", "2026-07-18", 3, "tordera"),
-    ...acts("Festa Major: ball", "2026-07-21", 7, "girona", "girones"),
-    ...acts("Festa Major: concert", "2026-08-10", 6, "malgrat-de-mar"),
+    ed("festa-major", "2026-07-25", 5, { town: "calella" }),
+    ed("festa-major", "2026-07-18", 3, { town: "tordera" }),
+    ed("festa-major", "2026-07-21", 7, { town: "girona", region: "girones" }),
+    ed("festa-major", "2026-08-10", 6),
+    ed("festa-major", "2025-07-22", 9, { town: "blanes", region: "selva" }),
   ],
-  acts("Festa Major: ball", "2025-07-22", 9, "blanes", "selva"),
-  2026,
-  true,
+  YEAR,
+  "2026-07-20",
 );
 
 describe("FestaMajorTownGrid", () => {
@@ -191,15 +294,14 @@ describe("FestaMajorTownGrid", () => {
   });
 
   it("suffixes wrapped months with next year and dates ended editions", async () => {
-    const december = summarizeTowns(
+    const december = summarizeFestesCalendar(
       [
-        ...acts("Festa Major: ball", "2026-12-12", 6, "vic", "osona"),
-        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
+        ed("festa-major", "2026-12-12", 6, { town: "vic", region: "osona" }),
+        ed("festa-major", "2026-07-25", 5, { town: "calella" }),
+        ed("festa-major", "2027-01-10", 6, { town: "valls", region: "alt-camp" }),
       ],
-      [],
-      2026,
-      true,
-      acts("Festa Major: ball", "2027-01-10", 6, "valls", "alt-camp"),
+      YEAR,
+      "2026-12-08",
     );
     const rolled = groupByRollingMonth(december.towns, "2026-12-08");
     const html = renderToStaticMarkup(
@@ -254,14 +356,13 @@ describe("FestaMajorSpotlight", () => {
   });
 
   it("counts the acts of the shown edition, not the town total", async () => {
-    const multi = summarizeTowns(
+    const multi = summarizeFestesCalendar(
       [
-        ...acts("Festa Major: ball", "2026-08-10", 6, "vic", "osona"),
-        ...acts("Festa Major: concert", "2026-12-05", 5, "vic", "osona"),
+        ed("festa-major", "2026-08-10", 6, { town: "vic", region: "osona" }),
+        ed("sant-nicolau", "2026-12-05", 5, { town: "vic", region: "osona" }),
       ],
-      [],
-      2026,
-      true,
+      YEAR,
+      "2026-12-05",
     );
     const towns = townsBetween(multi, "2026-12-01", "2026-12-31");
     expect(towns).toHaveLength(1);
@@ -318,15 +419,14 @@ describe("FestaMajorDirectory", () => {
   });
 
   it("rolls the month rail from today's month in December", async () => {
-    const december = summarizeTowns(
+    const december = summarizeFestesCalendar(
       [
-        ...acts("Festa Major: ball", "2026-12-12", 6, "vic", "osona"),
-        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
+        ed("festa-major", "2026-12-12", 6, { town: "vic", region: "osona" }),
+        ed("festa-major", "2026-07-25", 5, { town: "calella" }),
+        ed("festa-major", "2027-01-10", 6, { town: "valls", region: "alt-camp" }),
       ],
-      [],
-      2026,
-      true,
-      acts("Festa Major: ball", "2027-01-10", 6, "valls", "alt-camp"),
+      YEAR,
+      "2026-12-08",
     );
     const html = renderToStaticMarkup(
       await Directory({
@@ -362,11 +462,6 @@ describe("FestaMajorDirectory", () => {
   });
 });
 
-const years = (
-  current: FestaMajorPlacedAct[],
-  previous: FestaMajorPlacedAct[] = [],
-): FestaMajorPlaceYears => ({ year: 2026, current, previous, complete: true });
-
 const regionPlace: FestaMajorPlaceInfo = {
   slug: "maresme",
   label: "Maresme",
@@ -385,15 +480,10 @@ const townPlace: FestaMajorPlaceInfo = {
 
 describe("FestaMajorPageView", () => {
   it("region place renders the directory hub without comarca select or region grid", async () => {
-    const data = buildFestaMajorPageData({
-      place: regionPlace,
-      years: years([
-        ...acts("Festa Major: ball", "2026-07-25", 5, "calella"),
-        ...acts("Festa Major: concert", "2026-08-10", 6, "malgrat-de-mar"),
-      ]),
-      currentYear: 2026,
-      today: "2026-07-20",
-    });
+    const data = regionData(regionPlace, [
+      ed("festa-major", "2026-07-25", 5, { town: "calella" }),
+      ed("festa-major", "2026-08-10", 6),
+    ], "2026-07-20");
     const html = renderToStaticMarkup(
       await FestaMajorPageView({ data, locale: "ca" }),
     );
@@ -411,12 +501,11 @@ describe("FestaMajorPageView", () => {
   });
 
   it("town place keeps the programme timetable without directory chrome", async () => {
-    const data = buildFestaMajorPageData({
-      place: townPlace,
-      years: years(acts("Festa Major: correfoc", "2026-08-10", 5)),
-      currentYear: 2026,
-      today: "2026-07-20",
-    });
+    const data = townData(
+      townPlace,
+      [ed("festa-major", "2026-08-10", 5)],
+      "2026-07-20",
+    );
     const html = renderToStaticMarkup(
       await FestaMajorPageView({
         data,
@@ -432,22 +521,22 @@ describe("FestaMajorPageView", () => {
   });
 
   it("town place renders the hub header without a cover; past editions link the source", async () => {
-    const data = buildFestaMajorPageData({
-      place: townPlace,
-      years: years(
-        [],
-        [
-          {
-            ...act("Festa Major: ball", "2025-08-10"),
-            imageUrl: "https://x/p.jpg",
-            url: "https://malgrat.cat/festa-major",
-          },
-          ...acts("Festa Major: concert", "2025-08-11", 5),
-        ],
-      ),
-      currentYear: 2026,
-      today: "2026-01-20",
+    const past = ed("festa-major", "2025-08-10", 6, {
+      endDate: "2025-08-15",
+      officialUrl: "https://malgrat.cat/festa-major",
+      imageUrl: "https://x/p.jpg",
     });
+    const data = townData(
+      townPlace,
+      [past],
+      "2026-01-20",
+      new Map([
+        detail(past, [
+          { slug: "fm-1", start: "2025-08-10" },
+          { slug: "fm-2", start: "2025-08-15" },
+        ]),
+      ]),
+    );
     const html = renderToStaticMarkup(
       await FestaMajorPageView({
         data,
@@ -466,12 +555,7 @@ describe("FestaMajorPageView", () => {
   });
 
   it("empty current-year town hub shows no past-edition notice", async () => {
-    const data = buildFestaMajorPageData({
-      place: townPlace,
-      years: years([]),
-      currentYear: 2026,
-      today: "2026-07-20",
-    });
+    const data = townData(townPlace, [], "2026-07-20");
     const html = renderToStaticMarkup(
       await FestaMajorPageView({
         data,
@@ -483,19 +567,26 @@ describe("FestaMajorPageView", () => {
   });
 
   it("counts unique festa days, not editions, in the stats line", async () => {
-    const data = buildFestaMajorPageData({
-      place: townPlace,
-      years: years([
-        ...Array.from({ length: 3 }, (_, i) =>
-          act(`Festa Major de Sant Roc: concert ${i}`, "2026-08-10"),
-        ),
-        ...Array.from({ length: 3 }, (_, i) =>
-          act(`Festa Major de Sant Nicolau: ball ${i}`, "2026-08-10"),
-        ),
+    const santRoc = ed("sant-roc", "2026-08-10", 3);
+    const santNicolau = ed("sant-nicolau", "2026-08-10", 3);
+    const details = new Map([
+      detail(santRoc, [
+        { slug: "roc-1", start: "2026-08-10" },
+        { slug: "roc-2", start: "2026-08-10" },
+        { slug: "roc-3", start: "2026-08-10" },
       ]),
-      currentYear: 2026,
-      today: "2026-07-20",
-    });
+      detail(santNicolau, [
+        { slug: "nic-1", start: "2026-08-10" },
+        { slug: "nic-2", start: "2026-08-10" },
+        { slug: "nic-3", start: "2026-08-10" },
+      ]),
+    ]);
+    const data = townData(
+      townPlace,
+      [santRoc, santNicolau],
+      "2026-07-20",
+      details,
+    );
     const html = renderToStaticMarkup(
       await FestaMajorPageView({
         data,
@@ -505,5 +596,54 @@ describe("FestaMajorPageView", () => {
     );
     expect(html).toContain("1 dia");
     expect(html).not.toContain("2 dies");
+  });
+
+  it("SINGLE_EVENT coverage replaces the programme with the single-act card", async () => {
+    const tio = ed("festa-major", "2026-12-24", 1, {
+      coverageMode: "SINGLE_EVENT",
+    });
+    const data = townData(
+      townPlace,
+      [tio],
+      "2026-12-01",
+      new Map([detail(tio, [{ slug: "cagar-el-tio", start: "2026-12-24" }])]),
+    );
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({
+        data,
+        locale: "ca",
+        now: new Date("2026-12-01T12:00:00Z"),
+      }),
+    );
+    expect(html).toContain('data-testid="festa-single-event-card"');
+    expect(html).not.toContain('data-testid="festa-major-programme"');
+  });
+
+  it("INCOMPLETE_AGENDA coverage shows the notice above the programme", async () => {
+    const built = townData(
+      townPlace,
+      [ed("festa-major", "2026-09-23", 6)],
+      "2026-09-01",
+    );
+    const data = {
+      ...built,
+      town: {
+        ...built.town!,
+        coverageMode: "INCOMPLETE_AGENDA" as const,
+        officialUrl: "https://malgrat.cat/programa",
+      },
+    };
+    const html = renderToStaticMarkup(
+      await FestaMajorPageView({
+        data,
+        locale: "ca",
+        now: new Date("2026-09-01T12:00:00Z"),
+      }),
+    );
+    expect(html).toContain('data-testid="festa-incomplete-notice"');
+    expect(html).toContain('href="https://malgrat.cat/programa"');
+    // The acts still render below the notice.
+    expect(html).toContain('data-testid="festa-major-programme"');
+    expect(html).not.toContain('data-testid="festa-single-event-card"');
   });
 });

@@ -38,7 +38,14 @@ vi.mock("@components/hooks/usePublishDraft", () => ({
     };
   },
 }));
-// Only the dates and the submit matter here; the real wizard is covered elsewhere.
+// Only the dates and the submit matter here; the real wizard and the festa
+// multi-act section are covered elsewhere.
+vi.mock("@components/ui/publish/PublishFestaSection", () => ({
+  default: () => null,
+}));
+vi.mock("@components/hooks/useTownFestes", () => ({
+  useTownFestes: () => ({ festes: [], isLoading: false, isError: false }),
+}));
 vi.mock("@components/ui/EventForm", () => ({
   default: ({ form, onSubmit, handleFormChange }: EventFormProps) => (
     <div>

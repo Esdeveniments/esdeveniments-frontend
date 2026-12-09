@@ -307,7 +307,10 @@ export const generateJsonData = (
     startDate: withMadridOffset(resolvedStartDate),
     endDate: withMadridOffset(resolvedEndDate),
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    eventStatus: "https://schema.org/EventScheduled",
+    eventStatus:
+      event.cancelled || event.title === "CANCELLED"
+        ? "https://schema.org/EventCancelled"
+        : "https://schema.org/EventScheduled",
     location: {
       "@type": "Place" as const,
       name: placeName,

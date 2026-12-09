@@ -8,7 +8,7 @@ import {
 import { formatDayHeading, isAfterMidnightAct } from "@utils/festa-major";
 import { stripFestaTitlePrefix } from "@utils/festa-major-name";
 import { festaMajorPath } from "@utils/festa-major-paths";
-import { FESTA_MAJOR_PROGRAMME_ID } from "@utils/constants";
+import { formatShortDateRange } from "@utils/date-helpers";
 import type { FestaMajorActBlockProps } from "types/props";
 
 /**
@@ -20,6 +20,10 @@ export default async function FestaMajorActBlock({
   festaLabel,
   year,
   festaDay,
+  dayAnchorId,
+  editionStart,
+  editionEnd,
+  editionTotalActs,
   acts,
   currentActId,
   locale,
@@ -30,6 +34,16 @@ export default async function FestaMajorActBlock({
     getTranslations({ locale, namespace: "Utils.EventTime" }),
   ]);
   const timeLabels = buildEventTimeLabels(tTime);
+  const editionMeta = [
+    editionStart
+      ? formatShortDateRange(editionStart, editionEnd ?? editionStart, locale)
+      : null,
+    editionTotalActs !== undefined
+      ? t("actsCount", { count: editionTotalActs })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <section
       data-testid="festa-major-act-block"
@@ -37,6 +51,12 @@ export default async function FestaMajorActBlock({
     >
       <p className="body-small font-semibold text-primary-dark">
         {festaLabel} {year}
+        {editionMeta && (
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            · {editionMeta}
+          </span>
+        )}
       </p>
       <h2 className="heading-4 text-foreground-strong">
         <time dateTime={festaDay}>{formatDayHeading(festaDay, locale)}</time>
@@ -87,7 +107,7 @@ export default async function FestaMajorActBlock({
         })}
       </ul>
       <LocalizedPressableAnchor
-        href={`${festaMajorPath(citySlug)}#${FESTA_MAJOR_PROGRAMME_ID}`}
+        href={`${festaMajorPath(citySlug)}#${dayAnchorId}`}
         prefetch={false}
         locale={locale}
         className="btn-outline w-full sm:w-auto self-start"

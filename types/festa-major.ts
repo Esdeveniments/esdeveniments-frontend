@@ -1,3 +1,5 @@
+import type { FestaCoverageMode } from "./api/festa";
+
 /** One act of a festa major: the event fields the hubs render, kept lean for the cache. */
 export interface FestaMajorAct {
   id: string;
@@ -41,6 +43,11 @@ export interface FestaMajorDayNeighborResult {
   festaDay: string;
   editionLabel: string | null;
   editionKey: string;
+  /** The `#festa-<slug>-<day>` anchor the full-programme link targets. */
+  dayAnchorId: string;
+  editionStart?: string;
+  editionEnd?: string;
+  editionTotalActs?: number;
   acts: FestaMajorAct[];
   currentIndex: number;
 }
@@ -68,6 +75,14 @@ export interface FestaMajorEdition extends FestaMajorName {
   /** YYYY-MM-DD of the last act's end (long exhibitions don't stretch it). */
   end: string;
   acts: FestaMajorAct[];
+  /** Backend Phase 2: the edition's ids and metadata (absent on title-derived editions). */
+  editionId?: number;
+  /** Backend festa slug; also the programme's anchor key. */
+  festaSlug?: string;
+  /** Backend legacy key ("hivern") for `#festa-<legacyKey>` aliases; "" counts as defined. */
+  legacyKey?: string | null;
+  coverageMode?: FestaCoverageMode;
+  officialUrl?: string | null;
 }
 
 export type FestaMajorEditionSummary = Omit<FestaMajorEdition, "acts"> & {
@@ -91,23 +106,10 @@ export interface FestaMajorTownData extends FestaMajorYearChoice {
   previousEditions: FestaMajorEditionSummary[];
   /** This year's first acts, while last year's programme is still shown. */
   announced: FestaMajorAct[];
-}
-
-/** One year's acts as read from the backend. */
-export interface FestaMajorYearActs {
-  acts: FestaMajorPlacedAct[];
-  complete: boolean;
-}
-
-/** This and last year's acts of a town or region, as the backend returns them. */
-export interface FestaMajorPlaceYears {
-  year: number;
-  current: FestaMajorPlacedAct[];
-  previous: FestaMajorPlacedAct[];
-  /** December-only January lookahead acts; absent the rest of the year. */
-  next?: FestaMajorPlacedAct[];
-  /** false when a request cap cut the read short: shown, but not indexed. */
-  complete: boolean;
+  /** Coverage of the shown edition (SINGLE_EVENT / INCOMPLETE_AGENDA states). */
+  coverageMode?: FestaCoverageMode;
+  /** The council's official programme URL, when the backend has one. */
+  officialUrl?: string | null;
 }
 
 /** A town in the Catalonia-wide calendar. */
@@ -120,6 +122,8 @@ export interface FestaMajorTownSummary extends FestaMajorYearChoice {
   /** The festa with most acts. */
   main: FestaMajorEditionSummary;
   editions: FestaMajorEditionSummary[];
+  /** 2-year hysteresis result; absent on title-derived summaries. */
+  indexable?: boolean;
 }
 
 export interface FestaMajorCalendar {
@@ -145,6 +149,8 @@ export interface FestaMajorFestaLink
   inProgramme: boolean;
   /** Where a festa outside the programme links: its first act, null once that act's page is gone (actHasPage). */
   firstActSlug: string | null;
+  /** Backend act total for the shown season, when known. */
+  count?: number;
 }
 
 /** Everything a /festa-major/<place> page renders. */
@@ -176,4 +182,6 @@ export interface FestaMajorRegionLink {
 export interface FestaMajorHubEvent {
   title?: string | null;
   city?: { slug?: string | null } | null;
+  festaSlug?: string | null;
+  festaEditionId?: number | null;
 }

@@ -8,6 +8,7 @@ import {
   NO_STORE_CACHE_CONTROL,
 } from "@utils/constants";
 import { serviceUnavailableResponse } from "@utils/feed-response";
+import { buildSitemapCdnTags, getCdnHost } from "@lib/cdn/cache-tags";
 import { indexableHubPaths } from "@utils/festa-major-calendar";
 import { indexableFestivityPaths } from "@utils/festivity";
 import { buildAlternateLinks } from "@utils/i18n-seo";
@@ -89,6 +90,10 @@ export async function GET(request: NextRequest) {
     })),
   );
 
+  const sitemapTags = buildSitemapCdnTags(
+    getCdnHost(),
+    "festa-major",
+  );
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
@@ -96,6 +101,11 @@ export async function GET(request: NextRequest) {
       "Cache-Control": complete
         ? "public, s-maxage=21600, stale-while-revalidate=86400"
         : NO_STORE_CACHE_CONTROL,
+      // An incomplete answer is no-store (never CDN-cached), so only the
+      // complete snapshot carries purgeable tags.
+      ...(complete && sitemapTags.length > 0
+        ? { "Cache-Tag": sitemapTags.join(",") }
+        : {}),
     },
     status: 200,
   });

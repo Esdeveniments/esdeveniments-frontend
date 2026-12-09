@@ -318,6 +318,28 @@ describe("/api/revalidate", () => {
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
+    it('purges only the sitemap tag set for the "sitemaps" tag', async () => {
+      process.env.CLOUDFLARE_ZONE_ID = "test-zone-id";
+      process.env.CLOUDFLARE_API_TOKEN = "test-api-token";
+      const mockFetch = vi.fn(async () =>
+        cloudflareResponse(200, { success: true, errors: [], result: { id: "x" } })
+      );
+      global.fetch = mockFetch;
+
+      const { status, data } = await revalidate(["sitemaps"]);
+
+      expect(status).toBe(200);
+      // Sitemap chunks render from the events cache, so it expires too.
+      expect(revalidateTag).toHaveBeenCalledWith("events", { expire: 0 });
+      expect(data.cloudflare).toEqual({
+        purged: true,
+        tags: ["www.esdeveniments.cat:sitemap"],
+      });
+      expect(purgeBodies(mockFetch)).toEqual([
+        { tags: ["www.esdeveniments.cat:sitemap"] },
+      ]);
+    });
+
     it("purges all HTML by Cache-Tag for structural tags", async () => {
       process.env.CLOUDFLARE_ZONE_ID = "test-zone-id";
       process.env.CLOUDFLARE_API_TOKEN = "test-api-token";
@@ -444,6 +466,80 @@ describe("/api/revalidate", () => {
         ])
       );
       expect(submitEventsToIndexNow).toHaveBeenCalledWith(["old-title", "new-title"]);
+    });
+
+    it("expires the place tag and purges sitemap tags for a cancelled festa act", async () => {
+      process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
+      process.env.CLOUDFLARE_ZONE_ID = "zone";
+      process.env.CLOUDFLARE_API_TOKEN = "token";
+      const mockFetch = vi.fn(async () =>
+        new Response(JSON.stringify({ success: true, errors: [] }))
+      );
+      global.fetch = mockFetch as unknown as typeof fetch;
+      vi.resetModules();
+      const { POST } = await import("../app/api/revalidate/route");
+
+      const response = await POST(
+        createMockRequest({
+          headers: secretHeader,
+          body: {
+            events: [
+              {
+                slug: "correfoc",
+                city: { slug: "cardedeu" },
+                cancelled: true,
+                festaSlug: "festa-major-de-cardedeu",
+              },
+            ],
+          },
+        })
+      );
+
+      expect(response.status).toBe(200);
+      // The town hub's "use cache" entries clear immediately.
+      expect(revalidateTag).toHaveBeenCalledWith("place:cardedeu", { expire: 0 });
+
+      const task = vi.mocked(after).mock.calls[0][0] as () => Promise<void>;
+      await task();
+      const [, init] = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
+      const purged = JSON.parse(String(init.body)).tags;
+      expect(purged).toEqual(
+        expect.arrayContaining([
+          "www.esdeveniments.cat:event:correfoc",
+          "www.esdeveniments.cat:sitemap:events",
+          "www.esdeveniments.cat:sitemap:festa-major",
+        ])
+      );
+    });
+
+    it("purgeSitemaps forces sitemap tag purging for plain events", async () => {
+      process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
+      process.env.CLOUDFLARE_ZONE_ID = "zone";
+      process.env.CLOUDFLARE_API_TOKEN = "token";
+      const mockFetch = vi.fn(async () =>
+        new Response(JSON.stringify({ success: true, errors: [] }))
+      );
+      global.fetch = mockFetch as unknown as typeof fetch;
+      vi.resetModules();
+      const { POST } = await import("../app/api/revalidate/route");
+
+      const response = await POST(
+        createMockRequest({
+          headers: secretHeader,
+          body: {
+            purgeSitemaps: true,
+            events: [{ slug: "plain", city: { slug: "vic" } }],
+          },
+        })
+      );
+
+      expect(response.status).toBe(200);
+      const task = vi.mocked(after).mock.calls[0][0] as () => Promise<void>;
+      await task();
+      const [, init] = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
+      const purged = JSON.parse(String(init.body)).tags;
+      expect(purged).toContain("www.esdeveniments.cat:sitemap:events");
+      expect(purged).toContain("www.esdeveniments.cat:sitemap:festa-major");
     });
   });
 });

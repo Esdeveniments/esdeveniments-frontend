@@ -135,6 +135,7 @@ export function generateEventMetadata(
   prefixTitle?: string,
   locale: AppLocale = DEFAULT_LOCALE,
   descriptionSuffix?: string | readonly string[],
+  options?: { keepIndexedWhenExpired?: boolean },
 ): Metadata {
   if (!event) return { title: "No event found" };
 
@@ -290,8 +291,12 @@ export function generateEventMetadata(
       if (isMalformedEventSlug(event.slug)) {
         return { index: false, follow: true };
       }
+      // Cancelled events stay reachable but leave the index.
+      if (event.cancelled || event.title === "CANCELLED") {
+        return { index: false, follow: true };
+      }
       // Noindex events that ended more than 60 days ago to save crawl budget.
-      if (isExpiredEventDates(event)) {
+      if (isExpiredEventDates(event) && !options?.keepIndexedWhenExpired) {
         return { index: false, follow: true };
       }
       return DEFAULT_ROBOTS_POLICY;

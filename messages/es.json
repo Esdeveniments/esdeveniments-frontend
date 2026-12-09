@@ -471,6 +471,44 @@
         "errorInvalidImage": "Imagen ilegible. Prueba con un JPG o PNG.",
         "errorNetwork": "Sin conexión. Inténtalo de nuevo.",
         "errorGeneric": "Hemos guardado el cartel. Puedes intentarlo de nuevo o rellenarlo a mano."
+      },
+      "festa": {
+        "modeLabel": "Tipo de publicación",
+        "modeSingle": "Un acto",
+        "modeMulti": "Varios actos de una fiesta",
+        "label": "Fiesta mayor (opcional)",
+        "pickTownFirst": "Primero elige el pueblo",
+        "loading": "Cargando fiestas…",
+        "none": "Ninguna fiesta",
+        "other": "Otra fiesta mayor",
+        "customPlaceholder": "Nombre de la fiesta",
+        "verifyNotice": "Si eres organizador verificado, la fiesta se crea directamente; si no, la revisamos manualmente.",
+        "reviewNotice": "La fiesta nueva se revisa manualmente antes de aparecer en el calendario.",
+        "townLabel": "Pueblo",
+        "townPlaceholder": "Elige el pueblo",
+        "townRequired": "Hay que elegir el pueblo de la fiesta.",
+        "categoriesLabel": "Categorías (compartidas)",
+        "sharedUrlLabel": "Enlace oficial (opcional)",
+        "sharedImageLabel": "Imagen de portada (opcional)",
+        "actHeading": "Acto {index}",
+        "removeAct": "Eliminar",
+        "addAct": "Añade un acto",
+        "actTitle": "Título del acto",
+        "actLocation": "Lugar",
+        "actDescription": "Descripción",
+        "submit": "Publica la fiesta",
+        "submitting": "Publicando…",
+        "submitFailed": "No se han podido publicar los actos. Vuelve a intentarlo.",
+        "actIncomplete": "El acto {index} necesita título y fecha.",
+        "resultSuccess": "{count, plural, one {# acto publicado} other {# actos publicados}}",
+        "resultFailed": "No se ha podido publicar ningún acto.",
+        "actFailed": "Acto {index}: {reason}",
+        "resultHubLink": "Ver la fiesta mayor del pueblo",
+        "authRequired": "Para publicar varios actos hace falta una cuenta. Inicia sesión para continuar.",
+        "profileRequired": "Completa el perfil antes de publicar varios actos.",
+        "actDate": "Fecha",
+        "actStartTime": "Hora de inicio",
+        "actEndTime": "Hora de fin"
       }
     },
     "PlaceFallback": {
@@ -1062,7 +1100,11 @@
       "reportBody": "Página: {url}\n\n¿Qué hay que revisar?\n",
       "houseAdTitle": "¿Organizas algo?",
       "houseAdText": "Publica tu evento gratis y llega a más gente de la zona.",
-      "houseAdCta": "Publica un evento"
+      "houseAdCta": "Publica un evento",
+      "cancelledBadge": "Cancelado",
+      "cancelledTitle": "Este evento se ha cancelado",
+      "cancelledDescription": "La organización ha cancelado el acto. Mantenemos la información como referencia.",
+      "cancelledExploreCta": "Mira qué más se hace {placeIn}"
     },
     "CardContent": {
       "dateRange": "Del {start} al {end}",
@@ -1670,7 +1712,10 @@
       "untilDate": "hasta el {date}",
       "officialSourceLink": "Fuente oficial",
       "currentActBadge": "Estás aquí",
-      "fullProgrammeLink": "Ver el programa completo"
+      "fullProgrammeLink": "Ver el programa completo",
+      "singleEventNotice": "El ayuntamiento ha publicado la fiesta como un único acto: no hay programa detallado.",
+      "singleEventLink": "Ver el acto",
+      "incompleteAgendaNotice": "El ayuntamiento publica un acto genérico o una agenda parcial, así que la lista puede no estar completa. Consulta el programa oficial para los detalles."
     },
     "FestesMajors": {
       "metaTitle": "Fiestas mayores de Cataluña {year}: calendario por meses",
@@ -1703,6 +1748,14 @@
       "moreTitle": "También te puede interesar",
       "catalunyaAgenda": "Agenda de Cataluña",
       "types": {
+        "nadal": {
+          "name": "Navidad",
+          "title": "Navidad en Cataluña {year}",
+          "metaTitle": "Navidad {year} en Cataluña: ferias, belenes y cabalgatas",
+          "metaDescription": "Toda la Navidad de Cataluña {year} pueblo a pueblo: ferias y mercados de Navidad, belenes vivientes, cabalgatas de Reyes, tions y más, con fechas y horarios.",
+          "eventLink": "Toda la Navidad de Cataluña",
+          "lead": "Ferias, belenes vivientes, cabalgatas, tions y conciertos: del Tió a los Reyes, aquí tienes toda la Navidad de cada pueblo, con fechas y horarios."
+        },
         "firesDeNadal": {
           "name": "Ferias de Navidad",
           "title": "Ferias de Navidad en Cataluña {year}",

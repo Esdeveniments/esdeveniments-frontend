@@ -16,12 +16,14 @@ import { useImagePreview } from "@components/hooks/useImagePreview";
 import { usePublishDraft } from "@components/hooks/usePublishDraft";
 import { usePublishPosterAutofill } from "@components/hooks/usePublishPosterAutofill";
 import PosterAutofillCard from "@components/ui/publish/PosterAutofillCard";
+import PublishFestaSection from "@components/ui/publish/PublishFestaSection";
 import PublishDraftPanel from "@components/ui/publish/PublishDraftPanel";
 import { getPublishDraftWarnings, hasPublishFormEnded } from "@utils/publish-draft-warnings";
 import { useGetRegionsWithCities } from "@components/hooks/useGetRegionsWithCities";
 import { useCategories } from "@components/hooks/useCategories";
 import { createEventAction } from "./actions";
 import type { EventFormStep, FormData } from "types/event";
+import type { PublishFestaMode } from "types/props";
 import { Option } from "types/common";
 import type { E2EEventExtras } from "types/api/event";
 import type { CitySummaryResponseDTO } from "types/api/city";
@@ -126,6 +128,7 @@ const PublishForm = () => {
   const router = useRouter();
   const locale = useLocale();
   const [form, setForm] = useState<FormData>(emptyForm);
+  const [publishMode, setPublishMode] = useState<PublishFestaMode>("single");
   // True while the dates are the filled-in defaults; picking or restoring dates turns it off.
   const autoDatesRef = useRef(true);
   const refreshDefaultDates = useEffectEvent(() => {
@@ -932,6 +935,26 @@ const PublishForm = () => {
           <fieldset disabled={isDraftLocked || isPending} inert={isDraftLocked}
             hidden={draft.status === "decision" && !draft.dirty}>
           <div className="w-full stack gap-6">
+            <PublishFestaSection
+              form={form}
+              handleFormChange={handleFormChange}
+              handleTownChange={handleTownChange}
+              cityOptions={cityOptions}
+              cityToRegionOptionMap={cityToRegionOptionMap}
+              categoryOptions={categoryOptions}
+              isAuthenticated={isAuthenticated}
+              isProfileIncomplete={user?.profileCompleted === false}
+              disabled={isDraftLocked || isPending}
+              onModeChange={setPublishMode}
+              onAuthCta={() => { void beginAuthReturn(); }}
+              authCtaLabel={
+                !isAuthenticated
+                  ? t("earlySignIn")
+                  : t("publishCta.completeProfile")
+              }
+            />
+            {publishMode === "single" && (
+            <>
             <PosterAutofillCard
               key={`autofill-${editorVersion}`}
               currentImageFile={imageFile}
@@ -980,6 +1003,8 @@ const PublishForm = () => {
               onPreview={handlePreview}
               canPreview={true}
             />
+            </>
+            )}
           </div>
           </fieldset>
           <fieldset disabled={handingOff || isPending} inert={handingOff || isPending}>

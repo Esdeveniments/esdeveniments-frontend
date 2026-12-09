@@ -3,6 +3,7 @@ import type { FestaMajorPlacedAct } from "./festa-major";
 
 /** Catalonia-wide festivity collections; each is also its URL segment (/fires-de-nadal). */
 export type FestivitySlug =
+  | "nadal"
   | "fires-de-nadal"
   | "pessebres-vivents"
   | "cavalcades-de-reis"
@@ -10,6 +11,7 @@ export type FestivitySlug =
 
 /** Message key under Pages.Festivity.types (next-intl keys are camelCase). */
 export type FestivityMessageKey =
+  | "nadal"
   | "firesDeNadal"
   | "pessebresVivents"
   | "cavalcadesDeReis"
@@ -27,11 +29,12 @@ export interface FestivityType {
   /**
    * Title text the backend matches: a case-insensitive substring, and accents
    * count ("santa llucia" misses "Santa Llúcia"). Broad on purpose; `include`
-   * picks the real ones.
+   * picks the real ones. Optional since Phase 2: `event_festivity` owns
+   * membership, so a type with no terms is never title-matched client-side.
    */
-  terms: readonly string[];
+  terms?: readonly string[];
   /** Tested against the normalized title (lowercase, no accents). */
-  include: RegExp;
+  include?: RegExp;
   exclude?: RegExp;
   /** Added to the season's start year in titles: the Reis ride in January. */
   yearOffset: 0 | 1;

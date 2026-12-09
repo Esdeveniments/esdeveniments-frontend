@@ -6,6 +6,7 @@ import { buildAlternateLinks } from "@utils/i18n-seo";
 import { isExpiredEventDates } from "@utils/event-helpers";
 import { isMalformedEventSlug } from "@utils/event-slug-quality";
 import { SITEMAP_EVENTS_PER_CHUNK } from "@utils/constants";
+import { buildSitemapCdnTags, getCdnHost } from "@lib/cdn/cache-tags";
 
 export async function GET(
   _request: Request,
@@ -61,6 +62,7 @@ export async function GET(
 
   const fields: SitemapField[] = events
     .filter((event) => !event.isAd)
+    .filter((event) => !event.cancelled)
     .filter((event) => !isMalformedEventSlug(event.slug))
     .filter((event) => !isExpiredEventDates(event, now))
     .map((data) => {
@@ -83,10 +85,12 @@ export async function GET(
     });
 
   const xml = buildSitemap(fields, { includeImage: true });
+  const sitemapTags = buildSitemapCdnTags(getCdnHost(), "events");
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       "Cache-Control": "public, s-maxage=600, stale-while-revalidate=86400",
+      ...(sitemapTags.length > 0 ? { "Cache-Tag": sitemapTags.join(",") } : {}),
     },
     status: 200,
   });

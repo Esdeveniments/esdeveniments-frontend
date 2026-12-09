@@ -94,6 +94,17 @@ const EventSummaryBaseSchema = z
     categories: z.array(CategorySummaryResponseDTOSchema),
     updatedAt: z.string().optional(),
     weather: nullAsMissing(WeatherSchema),
+    cancelled: z.boolean().default(false),
+    festaSlug: optionalText.optional().transform((v) => v ?? null),
+    festaEditionId: z
+      .number()
+      .int()
+      .positive()
+      .nullish()
+      .transform((v) => v ?? null),
+    festaName: optionalText.optional().transform((v) => v ?? null),
+    festaStartDate: optionalText.optional().transform((v) => v ?? null),
+    festaEndDate: optionalText.optional().transform((v) => v ?? null),
   })
   .passthrough();
 
@@ -168,6 +179,10 @@ export const EventDetailResponseDTOSchema = EventDetailBaseSchema.extend({
     .optional()
     .nullable()
     .transform(sanitizeMetaField),
+  festivitySlugs: z
+    .array(z.string())
+    .nullish()
+    .transform((v) => v ?? undefined),
 });
 
 export function parseEventDetail(
@@ -271,7 +286,7 @@ export function parseCategorizedEvents(
   return Object.fromEntries(normalizedEntries) as CategorizedEvents;
 }
 
-function enhanceEventImage<
+export function enhanceEventImage<
   T extends { imageUrl?: string | null; hash?: string | null; updatedAt?: string }
 >(event: T): T {
   const cacheKey = event.hash || event.updatedAt;

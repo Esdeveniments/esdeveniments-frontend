@@ -1,7 +1,5 @@
 import type {
   FestaMajorCalendar,
-  FestaMajorEditionSummary,
-  FestaMajorPlacedAct,
   FestaMajorRegionLink,
   FestaMajorTownSummary,
 } from "types/festa-major";
@@ -13,119 +11,14 @@ import {
   getShortMonthNames,
 } from "./constants";
 import { addDaysYmd } from "./date-helpers";
-import {
-  dedupeActs,
-  groupEditions,
-  mainEdition,
-  pickYear,
-  startingIn,
-  summarizeEdition,
-} from "./festa-major";
 import { festaMajorPath, monthAnchorId } from "./festa-major-paths";
 import { buildDirectoryRegionOptions } from "./directory-helpers";
 import { comparePlaceNames } from "./string-helpers";
 
-/** Acts per town, deduped per town: two towns can share an act title and day. */
-const byTown = (
-  acts: FestaMajorPlacedAct[],
-): Map<string, FestaMajorPlacedAct[]> => {
-  const towns = new Map<string, FestaMajorPlacedAct[]>();
-  for (const act of acts) {
-    towns.set(act.citySlug, [...(towns.get(act.citySlug) ?? []), act]);
-  }
-  for (const [slug, townActs] of towns) towns.set(slug, dedupeActs(townActs));
-  return towns;
-};
 
-/**
- * Every town with festa major acts this year (or last year), by its main
- * festa's date. `nextActs` is the December-only January lookahead: a town
- * with no December edition can promote next year's January programme; the
- * rest keep this year's summary and only gain the January edition for
- * spotlights.
- */
-export function summarizeTowns(
-  currentActs: FestaMajorPlacedAct[],
-  previousActs: FestaMajorPlacedAct[],
-  currentYear: number,
-  complete: boolean,
-  nextActs: FestaMajorPlacedAct[] = [],
-): FestaMajorCalendar {
-  const current = byTown(startingIn(currentActs, currentYear));
-  const previous = byTown(startingIn(previousActs, currentYear - 1));
-  const next = byTown(startingIn(nextActs, currentYear + 1));
-  const towns: FestaMajorTownSummary[] = [];
-  for (const slug of new Set([
-    ...current.keys(),
-    ...previous.keys(),
-    ...next.keys(),
-  ])) {
-    const thisYear = current.get(slug) ?? [];
-    const lastYear = previous.get(slug) ?? [];
-    const nextYear = next.get(slug) ?? [];
-    let choice = pickYear(currentYear, thisYear.length, lastYear.length);
-    let acts = choice.isCurrentYear ? thisYear : lastYear;
-    let baseEditions: ReturnType<typeof summarizeEdition>[] | null = null;
-    let extraEditions: ReturnType<typeof summarizeEdition>[] = [];
-    if (nextYear.length > 0) {
-      const thisEditions =
-        thisYear.length > 0
-          ? groupEditions(thisYear, thisYear[0].cityName).map(
-              summarizeEdition,
-            )
-          : [];
-      const nextEditions = groupEditions(
-        nextYear,
-        nextYear[0].cityName,
-      ).map(summarizeEdition);
-      const promoteNext = shouldPromoteNextYear({
-        currentYear,
-        thisYearCount: thisYear.length,
-        lastYearCount: lastYear.length,
-        nextYearCount: nextYear.length,
-        thisYearEditions: thisEditions,
-      });
-      if (promoteNext) {
-        choice = {
-          currentYear,
-          year: currentYear + 1,
-          isCurrentYear: true,
-        };
-        acts = nextYear;
-        baseEditions = nextEditions;
-      } else {
-        if (acts === thisYear) baseEditions = thisEditions;
-        if (choice.isCurrentYear) extraEditions = nextEditions;
-      }
-    }
-    const [{ cityName, regionSlug, regionName }] = acts;
-    baseEditions ??= groupEditions(acts, cityName).map(summarizeEdition);
-    // `main` always comes from the chosen year's editions: a bigger
-    // next-year January teaser must not hijack a non-promoted town's main.
-    const main = mainEdition(baseEditions);
-    if (!main) continue;
-    const editions = [...baseEditions, ...extraEditions];
-    towns.push({
-      ...choice,
-      slug,
-      name: cityName,
-      regionSlug,
-      regionName,
-      count: acts.length,
-      main,
-      editions,
-    });
-  }
-  towns.sort(
-    (a, b) =>
-      a.main.start.slice(5).localeCompare(b.main.start.slice(5)) ||
-      comparePlaceNames(a.name, b.name, "ca"),
-  );
-  return { currentYear, towns, complete };
-}
 
 const isIndexableTown = (town: FestaMajorTownSummary): boolean =>
-  town.count >= FESTA_MAJOR_MIN_INDEXABLE_ACTS;
+  town.indexable ?? town.count >= FESTA_MAJOR_MIN_INDEXABLE_ACTS;
 
 /** Towns with enough acts to stand alone; a region hub needs two of them. */
 export const countIndexableTowns = (calendar: FestaMajorCalendar): number =>
@@ -176,47 +69,6 @@ export function townsBetween(
         comparePlaceNames(a.name, b.name, "ca"),
     );
 }
-
-/** Whether `today` is in December, when the January lookahead fetch runs. */
-export const isDecemberLookahead = (today: string): boolean =>
-  today.slice(5, 7) === "12";
-
-export const hasDecemberEdition = (
-  editions: readonly Pick<FestaMajorEditionSummary, "start" | "end">[],
-  currentYear: number,
-): boolean =>
-  editions.some(
-    (e) =>
-      e.start <= `${currentYear}-12-31` &&
-      e.end >= `${currentYear}-12-01`,
-  );
-
-/**
- * Whether December's January lookahead promotes `currentYear + 1` as a town's
- * main edition. Shared by `summarizeTowns` and `buildFestaMajorPageData` so
- * a directory card and its town hub never disagree.
- */
-export const shouldPromoteNextYear = ({
-  currentYear,
-  thisYearCount,
-  lastYearCount,
-  nextYearCount,
-  thisYearEditions,
-}: {
-  currentYear: number;
-  thisYearCount: number;
-  lastYearCount: number;
-  nextYearCount: number;
-  thisYearEditions: readonly Pick<FestaMajorEditionSummary, "start" | "end">[];
-}): boolean =>
-  nextYearCount > 0 &&
-  !hasDecemberEdition(thisYearEditions, currentYear) &&
-  ((thisYearCount === 0 && lastYearCount === 0) ||
-    pickYear(
-      currentYear + 1,
-      nextYearCount,
-      Math.max(thisYearCount, lastYearCount),
-    ).isCurrentYear);
 
 /**
  * Rotates month groups into a rolling 12-month window from `today`'s month:

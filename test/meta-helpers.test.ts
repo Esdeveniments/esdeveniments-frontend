@@ -182,6 +182,45 @@ describe("meta helpers (black-box)", () => {
       expect(meta.robots).toEqual({ index: false, follow: true });
     });
 
+    it("emits {index:false, follow:true} for cancelled events", () => {
+      // A cancelled act stays reachable (organizers still link it) but leaves
+      // the index.
+      process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
+      delete process.env.NEXT_PUBLIC_VERCEL_ENV;
+      expect(
+        generateEventMetadata({ ...baseEvent, cancelled: true }).robots,
+      ).toEqual({ index: false, follow: true });
+      expect(
+        generateEventMetadata({ ...baseEvent, title: "CANCELLED" }).robots,
+      ).toEqual({ index: false, follow: true });
+    });
+
+    it("keeps an expired single-act festa page indexed with keepIndexedWhenExpired", () => {
+      // Generic 1-act festa events on a non-indexable hub (< 5 acts) must not
+      // lose their page to the 60-day expired rule.
+      process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
+      delete process.env.NEXT_PUBLIC_VERCEL_ENV;
+      const oldEvent = {
+        ...baseEvent,
+        startDate: "2020-01-01",
+        endDate: "2020-01-01",
+      };
+      expect(generateEventMetadata(oldEvent).robots).toEqual({
+        index: false,
+        follow: true,
+      });
+      expect(
+        generateEventMetadata(
+          oldEvent,
+          undefined,
+          undefined,
+          "ca",
+          undefined,
+          { keepIndexedWhenExpired: true },
+        ).robots,
+      ).not.toEqual({ index: false, follow: true });
+    });
+
     // Imported single-day events come with endDate: null (summer-moguda,
     // #808): the start day is then the last day.
     it.each([

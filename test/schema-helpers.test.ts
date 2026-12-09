@@ -62,6 +62,18 @@ describe("generateJsonData", () => {
     expect(schema.offers).toBeUndefined();
   });
 
+  it("emits EventCancelled only for cancelled events", () => {
+    expect(
+      generateJsonData(createEvent({ cancelled: true })).eventStatus,
+    ).toBe("https://schema.org/EventCancelled");
+    expect(
+      generateJsonData(createEvent({ title: "CANCELLED" })).eventStatus,
+    ).toBe("https://schema.org/EventCancelled");
+    expect(generateJsonData(createEvent()).eventStatus).toBe(
+      "https://schema.org/EventScheduled",
+    );
+  });
+
   it("drops markdown and HTML from the description", () => {
     const schema = generateJsonData(
       createEvent({

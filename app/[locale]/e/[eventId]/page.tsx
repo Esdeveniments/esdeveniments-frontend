@@ -6,7 +6,9 @@ import {
   buildCalendarEventData,
   getDefaultEventNoun,
   getEventAnalyticsSlugs,
+  isExpiredEventDates,
 } from "@utils/event-helpers";
+import { madridTodayYmd } from "@lib/dates";
 import { getCachedEventBySlug } from "@lib/api/events";
 import { cacheLife, cacheTag } from "next/cache";
 import { eventsTag, eventTag, placeTag } from "@lib/cache/tags";
@@ -29,10 +31,11 @@ import PastEventBanner from "./components/PastEventBanner";
 import FestaMajorHubLink from "@components/ui/festaMajor/FestaMajorHubLink";
 import FestivityHubLink from "@components/ui/festivity/FestivityHubLink";
 import NextEditionLink from "./components/NextEditionLink";
-import { isFestaMajorTitle } from "@utils/festa-major-name";
-import { festaDayOf, selectSameDayNeighbors } from "@utils/festa-major";
+import { selectEditionDayNeighbors } from "@utils/festa-major";
 import { formatPlacePhrases } from "@utils/string-helpers";
-import { getFestaDayActs } from "@lib/api/festes-majors";
+import { getFestaEditionForEvent } from "@lib/api/festes-majors";
+import { getFestesCached } from "@lib/api/festes";
+import { isTownIndexableFromEditions } from "@utils/festa-major-hub";
 import FestaMajorActBlock from "@components/ui/festaMajor/FestaMajorActBlock";
 import type { FestaMajorDayNeighborResult } from "types/festa-major";
 import Breadcrumbs from "@components/ui/common/Breadcrumbs";
@@ -66,6 +69,7 @@ import EventWeather from "./components/EventWeather";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
 import { withLocalePath, toLocalizedUrl } from "@utils/i18n-seo";
+import { Link } from "@i18n/routing";
 import { buildShareKitEvent } from "@utils/share-kit-event";
 import { buildShareText } from "@utils/share-kit";
 import type { AppLocale } from "types/i18n";
@@ -118,6 +122,35 @@ async function buildEventPageMetadata(
   // Use canonical derived from the event itself to avoid locking old slugs
   // into metadata; this helps consolidate SEO to the canonical path.
   const canonical = `${siteUrl}${withLocalePath(`/e/${event.slug}`, locale)}`;
+
+  // A generic one-act festa page stays indexed when its town hub can't stand
+  // alone (< MIN_INDEXABLE_ACTS): there's no hub to consolidate into.
+  let keepIndexedWhenExpired = false;
+  if (
+    !event.cancelled &&
+    event.festaSlug &&
+    event.festaEditionId &&
+    event.city?.slug &&
+    isExpiredEventDates(event)
+  ) {
+    try {
+      const year = Number(madridTodayYmd().slice(0, 4));
+      const editions = await getFestesCached({
+        place: event.city.slug,
+        from: `${year - 2}-01-01`,
+        to: `${year + 1}-12-31`,
+      });
+      const own = editions.find(
+        (edition) => edition.editionId === event.festaEditionId,
+      );
+      keepIndexedWhenExpired =
+        !isTownIndexableFromEditions(editions, year) &&
+        (own?.actCount === 1 || own?.coverageMode === "SINGLE_EVENT");
+    } catch {
+      // Fail-open: a broken hub check keeps the default expired rule.
+    }
+  }
+
   return generateEventMetadata(
     event,
     canonical,
@@ -129,6 +162,7 @@ async function buildEventPageMetadata(
       t("descriptionSuffix"),
       t("descriptionSuffixCompact"),
     ],
+    { keepIndexedWhenExpired },
   );
 }
 
@@ -207,7 +241,6 @@ async function EventPageContent({
   ]);
 
   if (!event) notFound();
-  if (event.title === "CANCELLED") notFound();
 
   // If the requested slug doesn't match the canonical one, redirect
   // to consolidate SEO. This prevents duplicate content issues and ensures
@@ -346,29 +379,28 @@ async function EventPageBody({
     : explorePlaceHref;
   const jsonData = generateJsonData({ ...event }, locale);
 
-  // On a festa major act, the acts sharing its festa day (06:00–06:00) in the
-  // same edition replace the hub link and report link.
-  const isFestaMajorAct =
-    Boolean(citySlug && cityName) && isFestaMajorTitle(event.title);
+  // On a festa act, the acts sharing its festa day (06:00–06:00) in the same
+  // backend edition replace the hub link and report link.
+  const isFestaAct = Boolean(
+    event.festaSlug && event.festaEditionId && citySlug && cityName,
+  );
   const actStartDay = event.startDate?.slice(0, 10);
   const validActStartDay =
     actStartDay && /^\d{4}-\d{2}-\d{2}$/.test(actStartDay)
       ? actStartDay
       : null;
-  if (isFestaMajorAct && citySlug) {
+  if (isFestaAct && citySlug) {
     cacheTag(placeTag(citySlug));
   }
-  const festaDayActsPromise =
-    isFestaMajorAct && citySlug && validActStartDay
-      ? getFestaDayActs(
+  const festaDetailPromise =
+    isFestaAct && citySlug && event.festaSlug && event.festaEditionId
+      ? getFestaEditionForEvent(
+          event.festaSlug,
+          event.festaEditionId,
           citySlug,
-          festaDayOf({
-            startDate: validActStartDay,
-            startTime: event.startTime || null,
-          }),
         ).catch(() => null)
       : Promise.resolve(null);
-  const tFestaPromise = isFestaMajorAct
+  const tFestaPromise = isFestaAct
     ? getTranslations({ locale, namespace: "Pages.FestaMajor" })
     : Promise.resolve(null);
 
@@ -383,7 +415,7 @@ async function EventPageBody({
     tBreadcrumbs,
     tEventsAround,
     tFesta,
-    dayResult,
+    festaDetail,
   ] = await Promise.all([
     getTranslations({ locale, namespace: "Utils.EventStatus" }),
     getTranslations({ locale, namespace: "Components.EventPage" }),
@@ -394,7 +426,7 @@ async function EventPageBody({
     getTranslations({ locale, namespace: "Components.Breadcrumbs" }),
     getTranslations({ locale, namespace: "Components.EventsAround" }),
     tFestaPromise,
-    festaDayActsPromise,
+    festaDetailPromise,
   ]);
   const primaryCategoryLabel = primaryCategorySlug
     ? getCategoryLabel(
@@ -436,17 +468,14 @@ async function EventPageBody({
     event.endTime,
     statusLabels
   );
+  const isCancelled = Boolean(event.cancelled) || event.title === "CANCELLED";
   let festaNeighbors: FestaMajorDayNeighborResult | null = null;
-  if (dayResult?.complete && validActStartDay) {
-    festaNeighbors = selectSameDayNeighbors(
-      dayResult.acts,
-      {
-        id: String(event.id),
-        startDate: validActStartDay,
-        startTime: event.startTime || null,
-      },
-      cityName || "",
-    );
+  if (festaDetail && validActStartDay) {
+    festaNeighbors = selectEditionDayNeighbors(festaDetail, {
+      id: String(event.id),
+      startDate: validActStartDay,
+      startTime: event.startTime || null,
+    });
   }
   const festaLabel = festaNeighbors
     ? (festaNeighbors.editionLabel ??
@@ -598,6 +627,10 @@ async function EventPageBody({
                   <EventHeader
                     title={title}
                     temporalStatus={temporalStatus}
+                    isCancelled={isCancelled}
+                    cancelledLabel={
+                      isCancelled ? tEvent("cancelledBadge") : undefined
+                    }
                     visits={event.visits}
                     interestedLabel={tEvent("interested", { count: event.visits })}
                     owner={event.owner}
@@ -626,12 +659,39 @@ async function EventPageBody({
                       </>
                     }
                   >
-                    {isFestaMajorAct && !festaNeighbors && citySlug && cityName && (
+                    {isFestaAct && !festaNeighbors && citySlug && cityName && (
                       <FestaMajorHubLink citySlug={citySlug} cityName={cityName} />
                     )}
-                    <FestivityHubLink title={event.title} />
+                    <FestivityHubLink festivitySlugs={event.festivitySlugs} />
                     {temporalStatus.state === "past" && nextEditionSlot}
                   </EventHeader>
+
+                  {isCancelled && (
+                    <div
+                      data-testid="event-cancelled-notice"
+                      role="status"
+                      className="rounded-card border border-error/40 bg-error/5 p-card-padding-sm stack gap-2"
+                    >
+                      <p className="body-small font-semibold text-error-dark">
+                        {tEvent("cancelledTitle")}
+                      </p>
+                      <p className="body-small text-muted-foreground">
+                        {tEvent("cancelledDescription")}
+                      </p>
+                      <Link
+                        href={explorePlaceHref}
+                        className="body-small font-medium text-error-dark underline"
+                      >
+                        {tEvent("cancelledExploreCta", {
+                          placeIn: formatPlacePhrases(
+                            cityName || regionName || "Catalunya",
+                            placeType,
+                            locale as AppLocale,
+                          ).placeIn,
+                        })}
+                      </Link>
+                    </div>
+                  )}
 
                   {/* Mobile: date, time, place, price. Desktop: place only
                       (the sidebar card has the rest). */}
@@ -650,6 +710,10 @@ async function EventPageBody({
                     festaLabel={festaLabel!}
                     year={Number(festaNeighbors.festaDay.slice(0, 4))}
                     festaDay={festaNeighbors.festaDay}
+                    dayAnchorId={festaNeighbors.dayAnchorId}
+                    editionStart={festaNeighbors.editionStart}
+                    editionEnd={festaNeighbors.editionEnd}
+                    editionTotalActs={festaNeighbors.editionTotalActs}
                     acts={festaNeighbors.acts}
                     currentActId={String(event.id)}
                     locale={locale as AppLocale}
@@ -668,7 +732,9 @@ async function EventPageBody({
                       description={event.description}
                       introText={introText}
                       locale={locale as AppLocale}
-                      showTranslate={temporalStatus.state !== "past"}
+                      showTranslate={
+                        temporalStatus.state !== "past" && !isCancelled
+                      }
                     />
                   </CollapsibleDescription>
                 </DetailSectionTracker>
@@ -686,7 +752,7 @@ async function EventPageBody({
                   />
                 </DetailSectionTracker>
 
-                {temporalStatus.state !== "past" && (
+                {temporalStatus.state !== "past" && !isCancelled && (
                   <div className="lg:hidden">
                     <EventWeather weather={event.weather} />
                   </div>
@@ -780,7 +846,7 @@ async function EventPageBody({
       {latestNewsSlot}
 
       {/* Mobile action bar: server-rendered and fixed, so it never shifts the page */}
-      {temporalStatus.state !== "past" && <EventActionBar event={event} locale={locale} calendar={calendar} />}
+      {temporalStatus.state !== "past" && !isCancelled && <EventActionBar event={event} locale={locale} calendar={calendar} />}
     </>
   );
 }

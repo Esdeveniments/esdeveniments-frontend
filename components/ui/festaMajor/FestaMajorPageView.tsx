@@ -9,6 +9,7 @@ import FestaMajorFestaList from "@components/ui/festaMajor/FestaMajorFestaList";
 import FestaMajorLinkList from "@components/ui/festaMajor/FestaMajorLinkList";
 import FestaMajorProgramme from "@components/ui/festaMajor/FestaMajorProgramme";
 import FestaMajorPreviousYear from "@components/ui/festaMajor/FestaMajorPreviousYear";
+import FestaMajorSingleEventCard from "@components/ui/festaMajor/FestaMajorSingleEventCard";
 import {
   buildFestaMajorSchemas,
   getFestaMajorCopy,
@@ -138,7 +139,14 @@ export default async function FestaMajorPageView({
         <span>{t("daysCount", { count: totalDays })}</span>
       </>
     ) : undefined;
-  const officialUrl = shown?.acts.find((act) => act.url)?.url;
+  const officialUrl =
+    shown?.officialUrl ?? shown?.acts.find((act) => act.url)?.url;
+  const isSingleEvent = Boolean(
+    shown &&
+      (shown.coverageMode === "SINGLE_EVENT" ||
+        (shown.editions.length === 1 && shown.acts.length === 1)),
+  );
+  const singleAct = isSingleEvent ? shown?.acts[0] : undefined;
   const showPastNotice = Boolean(
     shown &&
       shown.acts.length > 0 &&
@@ -160,10 +168,31 @@ export default async function FestaMajorPageView({
           stats={townStats}
         />
 
+        {shown?.coverageMode === "INCOMPLETE_AGENDA" && (
+          <div
+            data-testid="festa-incomplete-notice"
+            className="rounded-card border border-border bg-muted/40 p-card-padding-sm stack gap-2"
+          >
+            <p className="body-small text-muted-foreground">
+              {t("incompleteAgendaNotice")}
+            </p>
+            {officialUrl && (
+              <a
+                href={officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="body-small font-semibold text-primary-dark hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              >
+                {t("officialSourceLink")}
+              </a>
+            )}
+          </div>
+        )}
+
         {shown && showPastNotice && (
           <p className="body-small text-muted-foreground">
             {t("previousYearNotice", { year: shown.year })}
-            {officialUrl && (
+            {officialUrl && shown.coverageMode !== "INCOMPLETE_AGENDA" && (
               <>
                 {" "}
                 <a
@@ -226,7 +255,17 @@ export default async function FestaMajorPageView({
           ownFestaLabel={ownFestaLabel}
         />
 
-        {shown && shown.editions.length > 0 && (
+        {shown && singleAct && (
+          <FestaMajorSingleEventCard
+            act={singleAct}
+            officialUrl={officialUrl}
+            festaLabel={main?.label ?? ownFestaLabel}
+            today={today}
+            locale={locale}
+          />
+        )}
+
+        {shown && !singleAct && shown.editions.length > 0 && (
           <FestaMajorProgramme
             id={FESTA_MAJOR_PROGRAMME_ID}
             title={t("programmeTitle")}

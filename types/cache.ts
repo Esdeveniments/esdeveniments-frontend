@@ -76,7 +76,8 @@ export type RevalidatableTag =
   | "regions"
   | "regions:options"
   | "cities"
-  | "categories";
+  | "categories"
+  | "sitemaps";
 
 /**
  * Cache entry type for time-based caching utilities

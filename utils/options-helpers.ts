@@ -75,6 +75,7 @@ export function generateCityOptionsWithRegionMap(
       const cityOption: Option = {
         value: city.id.toString(),
         label: city.label,
+        slug: city.value,
         placeType: "town",
         latitude: city.latitude,
         longitude: city.longitude,

@@ -79,6 +79,8 @@ export const PUBLIC_API_PATTERNS = [
   /^\/api\/places(\/(nearby|photo|[^/]+))?$/,
   // Users: base, [username], or [username]/events
   /^\/api\/users(\/[^/]+(\/events)?)?$/,
+  // Festa editions: base or [slug] (GET-only, public read for /publica)
+  /^\/api\/festes(\/[^/]+)?$/,
 ];
 
 // Routes that require exact match

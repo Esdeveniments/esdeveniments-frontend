@@ -113,7 +113,8 @@ export async function purgeProfilePagesFromCdn(
  */
 export async function purgeEventPagesFromCdn(
   events: readonly (EventCdnScope | null | undefined)[],
+  options?: { includeSitemaps?: boolean },
 ): Promise<CloudflarePurgeOutcome> {
-  const tags = buildEventCdnTags(getCdnHost(), events);
+  const tags = buildEventCdnTags(getCdnHost(), events, options);
   return purgeCloudflareCache({ tags });
 }

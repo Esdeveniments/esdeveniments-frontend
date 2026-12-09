@@ -18,7 +18,7 @@ export interface CloudflarePurgeConfig {
 }
 
 /** Page kinds labelled with a Cloudflare Cache-Tag (lib/cdn/cache-tags.ts). */
-export type CdnTagKind = "html" | "home" | "place" | "event" | "user";
+export type CdnTagKind = "html" | "home" | "place" | "event" | "user" | "sitemap";
 
 /**
  * The event fields that decide which CDN-cached pages show an event: its own
@@ -30,4 +30,8 @@ export interface EventCdnScope {
   region?: { slug?: string } | null;
   province?: { slug?: string } | null;
   owner?: { username?: string } | null;
+  /** Defined (true or false) means a confirmed cancellation or restore. */
+  cancelled?: boolean;
+  /** A festa act moves the town's festa sitemap and hub when it changes. */
+  festaSlug?: string | null;
 }

@@ -11,6 +11,8 @@ import EventByline from "./EventByline";
 export default function EventHeader({
   title,
   temporalStatus,
+  isCancelled = false,
+  cancelledLabel,
   visits,
   interestedLabel,
   owner,
@@ -23,7 +25,13 @@ export default function EventHeader({
     <header className="w-full flex flex-col gap-2 min-w-0">
       <div className="flex min-h-button items-center justify-between gap-element-gap">
         <div className="flex flex-wrap items-center gap-x-element-gap gap-y-1">
-          <EventStatusBadge status={temporalStatus} />
+          {isCancelled ? (
+            <span className="inline-flex items-center gap-1.5 rounded-badge px-badge-x py-badge-y text-xs font-semibold bg-error/10 text-error-dark border border-error/30">
+              {cancelledLabel}
+            </span>
+          ) : (
+            <EventStatusBadge status={temporalStatus} />
+          )}
           <SocialProofCounter visits={visits} interestedLabel={interestedLabel} />
         </div>
         {!owner && actionsGroup}

@@ -15,6 +15,8 @@ import type {
 export interface Option {
   label: string;
   value: string;
+  /** City/region slug when the option comes from a place DTO. */
+  slug?: string;
   placeType?: PlaceType;
   latitude?: number;
   longitude?: number;

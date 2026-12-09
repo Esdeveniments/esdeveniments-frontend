@@ -1,6 +1,5 @@
 import type { FestaMajorFestaLink, FestaMajorHubEvent } from "types/festa-major";
 import { FESTA_MAJOR_SEGMENT } from "./constants";
-import { isFestaMajorTitle } from "./festa-major-name";
 
 export const festaMajorPath = (place: string): string =>
   `/${FESTA_MAJOR_SEGMENT}/${place}`;
@@ -35,7 +34,8 @@ export function festaMajorHubPathsFor(
   events: readonly (FestaMajorHubEvent | null | undefined)[],
 ): string[] {
   const paths = events.flatMap((event) =>
-    event?.city?.slug && event.title && isFestaMajorTitle(event.title)
+    event?.city?.slug &&
+    (event.festaSlug || event.festaEditionId)
       ? [festaMajorPath(event.city.slug)]
       : [],
   );

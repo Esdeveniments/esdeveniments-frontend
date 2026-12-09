@@ -280,6 +280,29 @@ export const addDaysYmd = (date: string, days: number): string =>
     .toISOString()
     .slice(0, 10);
 
+/**
+ * YYYY-MM-DD `months` later, clamping to the target month's last day
+ * ("2026-10-31" + 4 → "2027-02-28"). Pure UTC math, string in/out.
+ */
+export const addMonthsYmd = (ymd: string, months: number): string => {
+  const [year, month, day] = ymd.split("-").map(Number);
+  const firstOfTarget = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(firstOfTarget.getUTCFullYear(), firstOfTarget.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  const clamped = Math.min(day, lastDay);
+  const mm = String(firstOfTarget.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(clamped).padStart(2, "0");
+  return `${firstOfTarget.getUTCFullYear()}-${mm}-${dd}`;
+};
+
+/** Whether `startDate` is at most `months` after `today` (hub year-switch window). */
+export const isWithinSwitchWindow = (
+  startDate: string,
+  today: string,
+  months = 4,
+): boolean => startDate <= addMonthsYmd(today, months);
+
 /** Easter Sunday of a year as "YYYY-MM-DD" (anonymous Gregorian algorithm). */
 export function easterSundayYmd(year: number): string {
   const a = year % 19;

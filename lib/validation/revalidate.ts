@@ -10,6 +10,8 @@ const EventCdnScopeSchema = z.object({
   region: slugRef,
   province: slugRef,
   owner: z.object({ username: z.string().min(1) }).nullish(),
+  cancelled: z.boolean().optional(),
+  festaSlug: z.string().min(1).max(300).nullish(),
 });
 
 /**

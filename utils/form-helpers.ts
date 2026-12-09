@@ -27,6 +27,13 @@ export function getTownValue(
   return null;
 }
 
+/** The place slug behind a town pick (Option or city DTO), for /api/festes. */
+export function getTownSlug(
+  town: Option | { slug?: string } | null | undefined
+): string | null {
+  return town?.slug ?? null;
+}
+
 export function formDataToBackendDTO(
   form: FormData
 ): EventBaseRequestDTO {
@@ -45,8 +52,12 @@ export function formDataToBackendDTO(
       : form.town.id
     : 0;
 
+  const festaName = form.festaName?.trim();
   return {
     title: form.title,
+    // Only sent when set: payloads without a festa claim stay unchanged.
+    ...(form.festaEditionId ? { festaEditionId: form.festaEditionId } : {}),
+    ...(festaName ? { festaName } : {}),
     url: form.url || null,
     description: form.description,
     regionId,

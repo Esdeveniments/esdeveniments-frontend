@@ -61,6 +61,14 @@ export interface EventSummaryResponseDTO {
   categories: CategorySummaryResponseDTO[];
   profile?: ProfileSummaryResponseDTO;
   updatedAt?: string; // ISO date string for last update
+  // Phase 2: a cancelled event stays on its detail page but leaves every list.
+  cancelled?: boolean;
+  // The event's festa edition, only when its claim is approved and public.
+  festaSlug?: string | null;
+  festaEditionId?: number | null;
+  festaName?: string | null;
+  festaStartDate?: string | null;
+  festaEndDate?: string | null;
   weather?: {
     temperature: string;
     description: string;
@@ -122,6 +130,8 @@ export interface EventDetailResponseDTO extends EventSummaryResponseDTO {
    * (only when verified === true). Null on legacy/imported events.
    */
   owner?: OwnerSummaryDTO | null;
+  /** Seasonal collections (nadal, fires-de-nadal, …) the backend tagged it with. */
+  festivitySlugs?: string[];
 }
 
 export type CategorizedEvents = {
@@ -155,6 +165,10 @@ export interface EventBaseRequestDTO {
   // "0" = free, "10" = 10 €, null = not given. Update replaces it, so edits must
   // always send the current value or the backend clears it.
   price: string | null;
+  // Optional festa claim on create/update: an existing edition, or a new festa
+  // by name in the event's town (backend resolves/creates it).
+  festaEditionId?: number | null;
+  festaName?: string | null;
 }
 
 // `indexed` is required by the backend's UpdateEventRequestDTO (PUT /events/{uuid}).

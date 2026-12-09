@@ -16,7 +16,7 @@ import {
   isMultiDayAct,
   mainEdition,
 } from "@utils/festa-major";
-import { festaAnchorId } from "@utils/festa-major-paths";
+import { festaAnchorId, festaDayAnchorId } from "@utils/festa-major-paths";
 import { stripFestaTitlePrefix } from "@utils/festa-major-name";
 import type {
   FestaMajorAct,
@@ -54,6 +54,21 @@ export default async function FestaMajorProgramme({
   const showEditionHeadings = editions.length > 1;
   const DayHeading = showEditionHeadings ? "h4" : "h3";
   const anchored = new Set<string>();
+  // Legacy `#festa-<legacyKey>` aliases point at the edition they belonged to;
+  // several festes can share a legacy key ("" is common), so render each once.
+  const renderedAliases = new Set<string>();
+  const aliasSpan = (aliasId: string) => {
+    if (renderedAliases.has(aliasId)) return null;
+    renderedAliases.add(aliasId);
+    return (
+      <span
+        key={aliasId}
+        id={aliasId}
+        aria-hidden="true"
+        className="block h-0 scroll-mt-16 nav:scroll-mt-sticky-offset"
+      />
+    );
+  };
 
   const primary = showControls
     ? (editions.find((e) => e.end >= today) ?? mainEdition(editions))
@@ -112,13 +127,22 @@ export default async function FestaMajorProgramme({
     );
   };
 
-  const dayGroup = (group: FestaMajorDayGroup, muted: boolean) => (
+  const dayGroup = (
+    group: FestaMajorDayGroup,
+    muted: boolean,
+    legacyKey?: string | null,
+  ) => (
     <div
       key={group.day}
       id={group.anchorId}
       data-programme-day={group.day}
       className="stack gap-2 w-full scroll-mt-16 nav:scroll-mt-sticky-offset"
     >
+      {legacyKey != null &&
+        (() => {
+          const alias = festaDayAnchorId(legacyKey, group.day);
+          return alias !== group.anchorId ? aliasSpan(alias) : null;
+        })()}
       <DayHeading className="heading-4 flex items-baseline gap-2">
         <time dateTime={group.day}>{formatDayHeading(group.day, locale)}</time>
         <span className="body-small text-muted-foreground font-normal tabular-nums">
@@ -197,11 +221,11 @@ export default async function FestaMajorProgramme({
               {t("pastDaysToggle", { count: pastGroups.length })}
             </summary>
             <div className="stack gap-4 w-full px-3 pb-3">
-              {pastGroups.map((g) => dayGroup(g, true))}
+              {pastGroups.map((g) => dayGroup(g, true, edition.legacyKey))}
             </div>
           </details>
         )}
-        {liveGroups.map((g) => dayGroup(g, mutePast))}
+        {liveGroups.map((g) => dayGroup(g, mutePast, edition.legacyKey))}
       </>
     );
     if (!isPrimary || !id) return body;
@@ -244,6 +268,12 @@ export default async function FestaMajorProgramme({
         const anchor =
           id && !anchored.has(edition.key) ? festaAnchorId(edition.key) : null;
         if (anchor) anchored.add(edition.key);
+        const legacyAnchor =
+          edition.legacyKey != null &&
+          festaAnchorId(edition.legacyKey) !== anchor &&
+          festaAnchorId(edition.legacyKey) !== festaAnchorId(edition.key)
+            ? festaAnchorId(edition.legacyKey)
+            : null;
         const isPrimary = primary === edition;
         return (
           <div
@@ -251,6 +281,7 @@ export default async function FestaMajorProgramme({
             id={anchor ?? undefined}
             className="stack gap-4 w-full scroll-mt-4 nav:scroll-mt-20"
           >
+            {legacyAnchor && aliasSpan(legacyAnchor)}
             {showEditionHeadings && (
               <h3 className="heading-3">
                 {edition.label ?? ownFestaLabel}

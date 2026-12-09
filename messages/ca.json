@@ -471,6 +471,44 @@
         "errorInvalidImage": "Imatge no llegible. Prova amb un JPG o PNG.",
         "errorNetwork": "Sense connexió. Torna-ho a provar.",
         "errorGeneric": "Hem desat el cartell. Pots tornar-ho a provar o omplir els camps a mà."
+      },
+      "festa": {
+        "modeLabel": "Tipus de publicació",
+        "modeSingle": "Un acte",
+        "modeMulti": "Diversos actes d'una festa",
+        "label": "Festa major (opcional)",
+        "pickTownFirst": "Primer tria el poble",
+        "loading": "Carregant festes…",
+        "none": "Cap festa",
+        "other": "Una altra festa major",
+        "customPlaceholder": "Nom de la festa",
+        "verifyNotice": "Si ets organitzador verificat, la festa es crea directament; si no, la revisem manualment.",
+        "reviewNotice": "La festa nova es revisa manualment abans d'aparèixer al calendari.",
+        "townLabel": "Poble",
+        "townPlaceholder": "Tria el poble",
+        "townRequired": "Cal triar el poble de la festa.",
+        "categoriesLabel": "Categories (compartides)",
+        "sharedUrlLabel": "Enllaç oficial (opcional)",
+        "sharedImageLabel": "Imatge de portada (opcional)",
+        "actHeading": "Acte {index}",
+        "removeAct": "Elimina",
+        "addAct": "Afegeix un acte",
+        "actTitle": "Títol de l'acte",
+        "actLocation": "Lloc",
+        "actDescription": "Descripció",
+        "submit": "Publica la festa",
+        "submitting": "Publicant…",
+        "submitFailed": "No s'han pogut publicar els actes. Torna-ho a provar.",
+        "actIncomplete": "L'acte {index} necessita títol i data.",
+        "resultSuccess": "{count, plural, one {# acte publicat} other {# actes publicats}}",
+        "resultFailed": "No s'ha pogut publicar cap acte.",
+        "actFailed": "Acte {index}: {reason}",
+        "resultHubLink": "Veure la festa major del poble",
+        "authRequired": "Per publicar diversos actes cal un compte. Inicia sessió per continuar.",
+        "profileRequired": "Completa el perfil abans de publicar diversos actes.",
+        "actDate": "Data",
+        "actStartTime": "Hora d'inici",
+        "actEndTime": "Hora de fi"
       }
     },
     "PlaceFallback": {
@@ -1080,7 +1118,11 @@
       "reportBody": "Pàgina: {url}\n\nQuè cal revisar?\n",
       "houseAdTitle": "Organitzes alguna cosa?",
       "houseAdText": "Publica el teu esdeveniment gratis i arriba a més gent de la zona.",
-      "houseAdCta": "Publica un esdeveniment"
+      "houseAdCta": "Publica un esdeveniment",
+      "cancelledBadge": "Cancel·lat",
+      "cancelledTitle": "Aquest esdeveniment s'ha cancel·lat",
+      "cancelledDescription": "L'organització ha cancel·lat l'acte. Mantenim la informació com a referència.",
+      "cancelledExploreCta": "Mira què més es fa {placeIn}"
     },
     "CardContent": {
       "dateRange": "Del {start} al {end}",
@@ -1670,7 +1712,10 @@
       "untilDate": "fins al {date}",
       "officialSourceLink": "Font oficial",
       "currentActBadge": "Ets aquí",
-      "fullProgrammeLink": "Veure el programa complet"
+      "fullProgrammeLink": "Veure el programa complet",
+      "singleEventNotice": "L'ajuntament ha publicat la festa com un únic acte: no hi ha programa detallat.",
+      "singleEventLink": "Veure l'acte",
+      "incompleteAgendaNotice": "L'ajuntament publica un acte genèric o una agenda parcial, així que la llista pot no estar completa. Consulta el programa oficial per als detalls."
     },
     "FestesMajors": {
       "metaTitle": "Festes majors de Catalunya {year}: calendari per mesos",
@@ -1703,6 +1748,14 @@
       "moreTitle": "També et pot interessar",
       "catalunyaAgenda": "Agenda de Catalunya",
       "types": {
+        "nadal": {
+          "name": "Nadal",
+          "title": "Nadal a Catalunya {year}",
+          "metaTitle": "Nadal {year} a Catalunya: fires, pessebres i cavalcades",
+          "metaDescription": "Tot el Nadal de Catalunya {year} poble a poble: fires i mercats de Nadal, pessebres vivents, cavalcades de Reis, tions i més, amb dates i horaris.",
+          "eventLink": "Tot el Nadal de Catalunya",
+          "lead": "Fires, pessebres vivents, cavalcades, tions i concerts: del Tió als Reis, aquí tens tot el Nadal de cada poble, amb dates i horaris."
+        },
         "firesDeNadal": {
           "name": "Fires de Nadal",
           "title": "Fires de Nadal a Catalunya {year}",
