@@ -11,6 +11,7 @@ import {
   DocsLink,
 } from "@components/ui/developers/DocsPrimitives";
 import {
+  CLAUDE_CONNECTOR_DIRECTORY_URL,
   MCP_PROTOCOL_VERSION,
   MCP_RATE_LIMIT_PER_MINUTE,
   MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
@@ -78,6 +79,17 @@ const DevelopersMcpPage: NextPage = async () => {
 
           <section className="stack gap-3">
             <h2 className="heading-3">{t("endpointTitle")}</h2>
+            <p className="body-normal text-foreground/80">
+              {t("claudeDirectoryBody")}
+            </p>
+            <a
+              href={CLAUDE_CONNECTOR_DIRECTORY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary w-fit transition-interactive"
+            >
+              {t("claudeDirectoryCta")}
+            </a>
             <p className="body-normal text-foreground/80">
               {t("endpointBody")}
             </p>
