@@ -183,7 +183,9 @@ import type { NewsListResult, NewsSummaryResponseDTO } from "types/api/news";
 import type { AppLocale, NonDefaultLocale } from "types/i18n";
 import type { EventFormProps, EventPriceFormFields } from "types/event";
 import type {
+  FestaMajorAct,
   FestaMajorCalendar,
+  FestaMajorDayRailOption,
   FestaMajorEdition,
   FestaMajorEditionSummary,
   FestaMajorFestaLink,
@@ -1572,10 +1574,34 @@ export interface FestaMajorProgrammeProps {
   locale: AppLocale;
   /** Madrid YYYY-MM-DD: acts whose page is gone (actHasPage) aren't linked. */
   today: string;
+  /** Madrid calendar YYYY-MM-DD for actHasPage expiry (default: `today`, which is a festa day). */
+  calendarToday?: string;
   /** Mute the days before `today`. */
   mutePast?: boolean;
   /** Heading for a festa without its own name. */
   ownFestaLabel: string;
+  /** Deterministic "now" for tests; the page passes the request instant. */
+  now?: Date;
+  /** Day rail + time-of-day filters on the primary edition (main programme only). */
+  showControls?: boolean;
+}
+
+export interface FestaMajorProgrammeControlsProps {
+  days: FestaMajorDayRailOption[];
+  hasSlots: boolean;
+  programmeAnchorId: string;
+  children: ReactNode;
+}
+
+export interface FestaMajorActBlockProps {
+  citySlug: string;
+  festaLabel: string;
+  year: number;
+  festaDay: string;
+  acts: FestaMajorAct[];
+  currentActId: string;
+  locale: AppLocale;
+  report: EventReportLinkProps;
 }
 
 export interface FestaMajorTownGridProps {
@@ -1637,6 +1663,8 @@ export interface FestaMajorPreviousYearProps {
 export interface FestaMajorPageViewProps {
   data: FestaMajorPageData;
   locale: AppLocale;
+  /** Deterministic "now" for tests; the server defaults to new Date() after connection(). */
+  now?: Date;
 }
 
 export interface FestaMajorLinkListProps {

@@ -1336,6 +1336,18 @@
       "sharePlace": "Lloc: {place}",
       "email": "Envia per correu",
       "moreOptions": "Més opcions"
+    },
+    "FestaMajorProgramme": {
+      "daysNavLabel": "Dies de la festa",
+      "today": "Avui",
+      "timeFilterLabel": "Filtra per horari",
+      "slotAll": "Tots",
+      "slotMati": "Matí",
+      "slotTarda": "Tarda",
+      "slotVespre": "Vespre",
+      "slotNit": "Nit",
+      "noSlotActs": "Cap acte en aquesta franja.",
+      "showAllSlots": "Mostra'ls tots"
     }
   },
   "Partials": {
@@ -1632,10 +1644,7 @@
       "regionTitle": "Festes majors {placeOf} {year}",
       "breadcrumbHome": "Inici",
       "breadcrumbAll": "Festes majors",
-      "intro": "{count, plural, one {# acte} other {# actes}} al programa.",
-      "introDates": "Dates: {dates}.",
-      "introFestaDates": "Dates de la {festa}: {dates}.",
-      "previousYearNotice": "Encara no tenim el programa complet del {currentYear}. Aquí tens el del {year}.",
+      "previousYearNotice": "Programa del {year}.",
       "announcedTitle": "Actes del {year}",
       "empty": "Encara no tenim actes de la festa major {placeOf}. Quan es publiqui el programa, el trobaràs aquí.",
       "unavailable": "Ara mateix no podem carregar el programa. Torna-ho a provar d'aquí a una estona.",
@@ -1651,7 +1660,17 @@
       "regionEmpty": "Encara no tenim festes majors {placeOf}.",
       "lastYearDates": "dates del {year}",
       "actsCount": "{count, plural, one {# acte} other {# actes}}",
-      "regionLead": "Totes les festes majors de la comarca, mes a mes."
+      "regionLead": "Totes les festes majors de la comarca, mes a mes.",
+      "daysCount": "{count, plural, one {# dia} other {# dies}}",
+      "pastDaysToggle": "{count, plural, one {# dia ja passat} other {# dies ja passats}}",
+      "earlyMorning": "de matinada",
+      "liveNow": "En curs",
+      "alreadyStarted": "ja ha començat",
+      "alsoLabel": "També:",
+      "untilDate": "fins al {date}",
+      "officialSourceLink": "Font oficial",
+      "currentActBadge": "Ets aquí",
+      "fullProgrammeLink": "Veure el programa complet"
     },
     "FestesMajors": {
       "metaTitle": "Festes majors de Catalunya {year}: calendari per mesos",

@@ -1336,6 +1336,18 @@
       "sharePlace": "Place: {place}",
       "email": "Send by email",
       "moreOptions": "More options"
+    },
+    "FestaMajorProgramme": {
+      "daysNavLabel": "Festival days",
+      "today": "Today",
+      "timeFilterLabel": "Filter by time of day",
+      "slotAll": "All",
+      "slotMati": "Morning",
+      "slotTarda": "Afternoon",
+      "slotVespre": "Evening",
+      "slotNit": "Late night",
+      "noSlotActs": "No events in this time slot.",
+      "showAllSlots": "Show all"
     }
   },
   "Partials": {
@@ -1632,10 +1644,7 @@
       "regionTitle": "Festes majors {placeOf} {year}",
       "breadcrumbHome": "Home",
       "breadcrumbAll": "Festes majors",
-      "intro": "{count, plural, one {# event} other {# events}} in the programme.",
-      "introDates": "Dates: {dates}.",
-      "introFestaDates": "{festa} dates: {dates}.",
-      "previousYearNotice": "We don't have the full {currentYear} programme yet. Here is the {year} one.",
+      "previousYearNotice": "{year} programme.",
       "announcedTitle": "{year} events",
       "empty": "We don't have any Festa Major {placeOf} events yet. Once the programme is out, you'll find it here.",
       "unavailable": "We can't load the programme right now. Please try again in a while.",
@@ -1651,7 +1660,17 @@
       "regionEmpty": "We don't have any festes majors {placeOf} yet.",
       "lastYearDates": "{year} dates",
       "actsCount": "{count, plural, one {# event} other {# events}}",
-      "regionLead": "Every festa major in the comarca, month by month."
+      "regionLead": "Every festa major in the comarca, month by month.",
+      "daysCount": "{count, plural, one {# day} other {# days}}",
+      "pastDaysToggle": "{count, plural, one {# day already over} other {# days already over}}",
+      "earlyMorning": "after midnight",
+      "liveNow": "Live",
+      "alreadyStarted": "already started",
+      "alsoLabel": "Also:",
+      "untilDate": "until {date}",
+      "officialSourceLink": "Official source",
+      "currentActBadge": "You are here",
+      "fullProgrammeLink": "See the full programme"
     },
     "FestesMajors": {
       "metaTitle": "Catalonia festes majors {year}: calendar by month",

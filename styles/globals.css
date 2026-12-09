@@ -1119,3 +1119,16 @@ video {
 [data-directory-scope] [hidden] {
   display: none !important;
 }
+
+/* Festa major programme: [hidden] must win over .stack's display:flex too. */
+[data-programme-scope] [hidden] {
+  display: none !important;
+}
+
+/* Festa major programme time-of-day filter: CSS hides non-matching SSR rows. */
+[data-programme-scope][data-active-slot="mati"] [data-slot]:not([data-slot="mati"]),
+[data-programme-scope][data-active-slot="tarda"] [data-slot]:not([data-slot="tarda"]),
+[data-programme-scope][data-active-slot="vespre"] [data-slot]:not([data-slot="vespre"]),
+[data-programme-scope][data-active-slot="nit"] [data-slot]:not([data-slot="nit"]) {
+  display: none !important;
+}

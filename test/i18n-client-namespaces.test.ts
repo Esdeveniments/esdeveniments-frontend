@@ -308,7 +308,10 @@ const ROUTE_SCOPES: Record<
       "app/[locale]/festes-majors/layout.tsx",
       "app/[locale]/festa-major/layout.tsx",
     ],
-    files: ["components/ui/directory/"],
+    files: [
+      "components/ui/directory/",
+      "components/ui/festaMajor/FestaMajorProgrammeControls.tsx",
+    ],
   },
   publish: {
     layouts: ["app/[locale]/publica/layout.tsx"],

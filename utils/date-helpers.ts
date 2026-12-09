@@ -385,6 +385,15 @@ export const normalizeEndTime = (
   return startTime && startTime === endTime ? null : endTime;
 };
 
+export const buildEventTimeLabels = (
+  t: (key: string, values?: Record<string, string>) => string,
+): EventTimeLabels => ({
+  consult: t("consult"),
+  startsAt: t("startsAt", { time: "{time}" }),
+  range: t("range", { start: "{start}", end: "{end}" }),
+  simpleRange: t("simpleRange", { start: "{start}", end: "{end}" }),
+});
+
 /**
  * Format event time for display in UI
  * Returns "Consultar horaris" if no start time or start time is "00:00" (all-day event)

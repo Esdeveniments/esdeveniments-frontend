@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { cacheLife, cacheTag } from "next/cache";
 import { captureMessage } from "@sentry/nextjs";
 import type {
+  FestaMajorAct,
   FestaMajorCalendar,
   FestaMajorPageData,
   FestaMajorPlaceYears,
@@ -10,7 +11,8 @@ import type {
   FestaMajorYearActs,
 } from "types/festa-major";
 import { FESTA_MAJOR_TERM } from "@utils/constants";
-import { yearRange } from "@utils/festa-major";
+import { toFestaMajorAct, yearRange } from "@utils/festa-major";
+import { addDaysYmd } from "@utils/date-helpers";
 import { buildFestaMajorPageData, toPlacedAct } from "@utils/festa-major-hub";
 import {
   isDecemberLookahead,
@@ -228,3 +230,34 @@ export const fetchFestaMajorPage = cache(
     });
   },
 );
+
+const MAX_DAY_BLOCK_REQUESTS = 3;
+const DAY_BLOCK_TIMEOUT_MS = 2000;
+
+/** Festa major acts starting on the festa day or the next calendar day, for the /e/[slug] block; shared across all acts and locales of that day. Callers filter to their own festa day. */
+export async function getFestaDayActs(
+  place: string,
+  festaDay: string,
+): Promise<{ acts: FestaMajorAct[]; complete: boolean }> {
+  "use cache";
+  cacheTag(eventsTag, placeTag(place));
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
+  return reportCachedReadFailure(
+    async () => {
+      const { events, complete } = await fetchAllEventPagesExternal(
+        {
+          place,
+          term: FESTA_MAJOR_TERM,
+          from: festaDay,
+          to: addDaysYmd(festaDay, 1),
+        },
+        { maxRequests: MAX_DAY_BLOCK_REQUESTS, timeout: DAY_BLOCK_TIMEOUT_MS },
+      );
+      const acts = events
+        .map(toFestaMajorAct)
+        .filter((act): act is FestaMajorAct => act !== null);
+      return { acts, complete };
+    },
+    { tags: { section: "festes-majors" }, extra: { place, festaDay } },
+  );
+}

@@ -11,6 +11,10 @@ export const monthAnchorId = (month: string): string => `mes-${month}`;
 /** The id of a festa's part of a hub programme ("" is the town's own festa). */
 export const festaAnchorId = (key: string): string => `festa-${key || "major"}`;
 
+/** The id of one festa day's section inside a festa's programme. */
+export const festaDayAnchorId = (key: string, day: string): string =>
+  `${festaAnchorId(key)}-${day}`;
+
 /**
  * Where a festa in a town's list links: its part of the hub's programme, or
  * its first act when the programme shows another year. Null when that act's

@@ -10,6 +10,39 @@ export interface FestaMajorAct {
   location: string;
   /** The event's card image, with its cache key. */
   imageUrl?: string;
+  /** External official/source URL (e.g. a past edition's council page). */
+  url?: string;
+}
+
+/** Time-of-day slot for the programme filter ("" for untimed acts). */
+export type FestaMajorTimeSlot = "mati" | "tarda" | "vespre" | "nit";
+
+/** How an act shows against "now": past, live (end known), started (no end), upcoming. */
+export type FestaMajorActState = "past" | "live" | "started" | "upcoming";
+
+export interface FestaMajorDayGroup {
+  day: string;
+  anchorId: string;
+  acts: FestaMajorAct[];
+  /** Multi-day acts started on an earlier festa day that cover this festa day. */
+  also: FestaMajorAct[];
+}
+
+export interface FestaMajorDayRailOption {
+  day: string;
+  anchorId: string;
+  label: string;
+  count: number;
+  isToday: boolean;
+  isPast: boolean;
+}
+
+export interface FestaMajorDayNeighborResult {
+  festaDay: string;
+  editionLabel: string | null;
+  editionKey: string;
+  acts: FestaMajorAct[];
+  currentIndex: number;
 }
 
 /** A festa major act with the town it belongs to (Catalonia-wide reads). */

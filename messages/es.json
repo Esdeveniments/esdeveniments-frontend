@@ -1336,6 +1336,18 @@
       "sharePlace": "Lugar: {place}",
       "email": "Enviar por correo",
       "moreOptions": "Más opciones"
+    },
+    "FestaMajorProgramme": {
+      "daysNavLabel": "Días de la fiesta",
+      "today": "Hoy",
+      "timeFilterLabel": "Filtra por horario",
+      "slotAll": "Todos",
+      "slotMati": "Mañana",
+      "slotTarda": "Tarde",
+      "slotVespre": "Noche",
+      "slotNit": "Madrugada",
+      "noSlotActs": "Ningún acto en esta franja.",
+      "showAllSlots": "Mostrar todos"
     }
   },
   "Partials": {
@@ -1632,10 +1644,7 @@
       "regionTitle": "Fiestas mayores {placeOf} {year}",
       "breadcrumbHome": "Inicio",
       "breadcrumbAll": "Fiestas mayores",
-      "intro": "{count, plural, one {# acto} other {# actos}} en el programa.",
-      "introDates": "Fechas: {dates}.",
-      "introFestaDates": "Fechas de la {festa}: {dates}.",
-      "previousYearNotice": "Aún no tenemos el programa completo de {currentYear}. Aquí tienes el de {year}.",
+      "previousYearNotice": "Programa de {year}.",
       "announcedTitle": "Actos de {year}",
       "empty": "Aún no tenemos actos de la fiesta mayor {placeOf}. Cuando se publique el programa, lo encontrarás aquí.",
       "unavailable": "Ahora mismo no podemos cargar el programa. Vuelve a probarlo dentro de un rato.",
@@ -1651,7 +1660,17 @@
       "regionEmpty": "Aún no tenemos fiestas mayores {placeOf}.",
       "lastYearDates": "fechas de {year}",
       "actsCount": "{count, plural, one {# acto} other {# actos}}",
-      "regionLead": "Todas las fiestas mayores de la comarca, mes a mes."
+      "regionLead": "Todas las fiestas mayores de la comarca, mes a mes.",
+      "daysCount": "{count, plural, one {# día} other {# días}}",
+      "pastDaysToggle": "{count, plural, one {# día ya pasado} other {# días ya pasados}}",
+      "earlyMorning": "de madrugada",
+      "liveNow": "En curso",
+      "alreadyStarted": "ya ha empezado",
+      "alsoLabel": "También:",
+      "untilDate": "hasta el {date}",
+      "officialSourceLink": "Fuente oficial",
+      "currentActBadge": "Estás aquí",
+      "fullProgrammeLink": "Ver el programa completo"
     },
     "FestesMajors": {
       "metaTitle": "Fiestas mayores de Cataluña {year}: calendario por meses",
