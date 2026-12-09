@@ -78,6 +78,7 @@ export const COMMUNITY_STRIP_LIST_AFTER_INDEX = 6;
  * crawler waits; after the budget the sitemap lists only the calendar.
  */
 export const FESTA_SITEMAP_READ_BUDGET_MS = 8000;
+export const NEWS_FEED_READ_BUDGET_MS = 8000;
 
 // Year range for sitemap/archive pages validation
 export const MIN_VALID_YEAR = 2000;
@@ -482,6 +483,27 @@ export const REVEAL_THROTTLE_OFF_SCRIPT =
 export const SIGNED_IN_HINT_KEY = "esdeveniments:signed-in";
 export const SIGNED_IN_HINT_SCRIPT = `try{if(localStorage.getItem("${SIGNED_IN_HINT_KEY}"))document.documentElement.setAttribute("data-signed-in","")}catch(e){}`;
 
-// Fair-use read limit we publish for agents. Only /mcp enforces it in code.
+export const NEWS_RETRY_AFTER_SECONDS = 30;
+export const NO_STORE_CACHE_CONTROL = "private, no-store";
+
+// Fair-use read limit we publish for the public API. /mcp enforces its own limit, below.
 export const PUBLIC_RATE_LIMIT_PER_MINUTE = 60;
-export const PUBLIC_RATE_LIMIT_TEXT = `Fair use: stay under ${PUBLIC_RATE_LIMIT_PER_MINUTE} requests per minute per IP. /mcp enforces it with HTTP 429 and a Retry-After header.`;
+export const PUBLIC_RATE_LIMIT_TEXT = `Fair use: stay under ${PUBLIC_RATE_LIMIT_PER_MINUTE} requests per minute per IP on the public API.`;
+
+// Shared host IPs (Anthropic, OpenAI) carry many users, so /mcp allows more
+// per IP than the public API and adds a cap for the whole container.
+export const MCP_RATE_LIMIT_PER_MINUTE = 240;
+export const MCP_RATE_LIMIT_TOTAL_PER_MINUTE = 900;
+export const MCP_RATE_LIMIT_TEXT = `Fair use: up to ${MCP_RATE_LIMIT_PER_MINUTE} requests per minute per IP and ${MCP_RATE_LIMIT_TOTAL_PER_MINUTE} per minute in total. /mcp enforces both with HTTP 429 and a Retry-After header.`;
+
+export const MCP_PROTOCOL_VERSION = "2025-11-25";
+
+export const MCP_APP_SDK_VERSION = "2.0.4";
+export const MCP_APP_BUNDLE_PATH = `/static/ext-apps-v${MCP_APP_SDK_VERSION}/app-with-deps.js`;
+export const MCP_CARD_SEARCH_URI = "ui://esdeveniments-cat/events-search/v1";
+export const MCP_CARD_DETAIL_URI = "ui://esdeveniments-cat/event-detail/v1";
+export const MCP_CARD_MIME_TYPE = "text/html;profile=mcp-app";
+
+// OpenAI domain-verification token served at /.well-known/openai-apps-challenge.
+export const OPENAI_APPS_CHALLENGE_TOKEN =
+  "Md7_obvbfHttKa9F0E9D4xWqDFOipCjpfYSXeZRHNkQ";

@@ -43,3 +43,27 @@ describe("server event cards", () => {
     expect(html).toMatch(/^<ul[^>]*><li[^>]*><span>card<\/span><\/li><\/ul>$/);
   });
 });
+
+describe("list item props", () => {
+  it("merges getItemProps data attributes, hidden and className onto the li", () => {
+    const html = renderToStaticMarkup(
+      <List
+        events={[event]}
+        getItemProps={(_item, index) => ({
+          "data-region": "maresme",
+          "data-weekend": "1",
+          "data-search": "mataro fira",
+          hidden: index === 0,
+          className: "extra-class",
+        })}
+      >
+        {() => <span>card</span>}
+      </List>,
+    );
+    expect(html).toContain('data-region="maresme"');
+    expect(html).toContain('data-weekend="1"');
+    expect(html).toContain('data-search="mataro fira"');
+    expect(html).toMatch(/<li[^>]*\bhidden(?:=""|\b)[^>]*>/);
+    expect(html).toContain("content-auto extra-class");
+  });
+});

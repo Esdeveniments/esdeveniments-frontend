@@ -5,12 +5,17 @@ import { fetchWithHmac } from "@lib/api/fetch-wrapper";
 import { fetchAllEventPagesExternal } from "@lib/api/events-external";
 import { easterSundayYmd } from "@utils/date-helpers";
 import {
+  buildDirectoryRegionOptions,
+  buildDirectorySearchText,
   buildFestivityPageData,
+  collectFestivityRegions,
+  isThisWeekend,
   festivitiesForTitle,
   festivityPathsFor,
   getFestivityType,
   indexableFestivityPaths,
   isInFestivitySeason,
+  normalizeRegionSlug,
   seasonYearOf,
   selectSeasonEvents,
 } from "@utils/festivity";
@@ -416,5 +421,134 @@ describe("fetchAllEventPagesExternal", () => {
         { maxRequests: 30 },
       ),
     ).rejects.toThrow("HTTP 503");
+  });
+});
+
+const ev = (
+  startDate: string,
+  endDate: string | null,
+): Pick<EventSummaryResponseDTO, "startDate" | "endDate"> => ({
+  startDate,
+  endDate,
+});
+
+describe("isThisWeekend", () => {
+  // 2026-12-10 is a Thursday; that weekend runs Friday 11 to Sunday 13.
+  const thursday = "2026-12-10";
+  const saturday = "2026-12-12";
+
+  it.each([
+    ["2026-12-11", true],
+    ["2026-12-12", true],
+    ["2026-12-13", true],
+    ["2026-12-10", false],
+    ["2026-12-14", false],
+  ])("single-day event on %s (endDate null) is %s", (start, expected) => {
+    expect(isThisWeekend(ev(start, null), thursday)).toBe(expected);
+  });
+
+  it("treats endDate equal to startDate like a single day", () => {
+    expect(isThisWeekend(ev("2026-12-12", "2026-12-12"), thursday)).toBe(true);
+    expect(isThisWeekend(ev("2026-12-15", "2026-12-15"), thursday)).toBe(false);
+  });
+
+  it("falls back to startDate on corrupt endDate < startDate", () => {
+    expect(isThisWeekend(ev("2026-12-12", "2026-12-01"), thursday)).toBe(true);
+    expect(isThisWeekend(ev("2026-12-15", "2026-12-01"), thursday)).toBe(false);
+  });
+
+  it("matches a multi-day event spanning the weekend", () => {
+    expect(isThisWeekend(ev("2026-12-13", "2027-01-10"), thursday)).toBe(true);
+    expect(isThisWeekend(ev("2026-12-08", "2026-12-12"), thursday)).toBe(true);
+  });
+
+  it("misses a multi-day event ending Thursday", () => {
+    expect(isThisWeekend(ev("2026-12-08", "2026-12-10"), thursday)).toBe(false);
+  });
+
+  it("misses a multi-day event starting the Monday after", () => {
+    expect(isThisWeekend(ev("2026-12-14", "2026-12-20"), thursday)).toBe(false);
+  });
+
+  it("on Saturday drops a Friday-only event and keeps a Fri-Sun one", () => {
+    expect(isThisWeekend(ev("2026-12-11", null), saturday)).toBe(false);
+    expect(isThisWeekend(ev("2026-12-11", "2026-12-13"), saturday)).toBe(true);
+    expect(isThisWeekend(ev("2026-12-12", null), saturday)).toBe(true);
+  });
+
+  it("reads ISO timestamps with an offset in Madrid time", () => {
+    // Friday 00:30 in Madrid.
+    expect(isThisWeekend(ev("2026-12-10T23:30:00Z", null), thursday)).toBe(true);
+    // Monday 00:30 in Madrid.
+    expect(isThisWeekend(ev("2026-12-13T23:30:00Z", null), thursday)).toBe(false);
+  });
+});
+
+describe("directory region options", () => {
+  const tagged = (
+    regionSlug: string | null,
+    regionName: string | null,
+  ): FestivityListItem => ({
+    ...item("town", "2026-12-12"),
+    regionSlug,
+    regionName,
+  });
+
+  it("unions regions across upcoming, pending and past", () => {
+    const upcoming = [
+      { region: { slug: "maresme", name: "Maresme" } },
+      { region: { slug: "valles", name: "Vallès" } },
+      { region: { slug: "maresme", name: "Maresme" } },
+    ] as unknown as EventSummaryResponseDTO[];
+    const data = {
+      upcoming,
+      pending: [tagged("selva", "Selva")],
+      past: [tagged("maresme", "Maresme"), tagged("osona", "Osona")],
+    };
+    expect(collectFestivityRegions(data)).toEqual([
+      { slug: "maresme", name: "Maresme", count: 3 },
+      { slug: "osona", name: "Osona", count: 1 },
+      { slug: "selva", name: "Selva", count: 1 },
+      { slug: "valles", name: "Vallès", count: 1 },
+    ]);
+  });
+
+  it("skips regionless items so no blank option is produced", () => {
+    const options = buildDirectoryRegionOptions([
+      tagged(null, null),
+      tagged("  ", "Maresme"),
+      tagged("maresme", " "),
+      tagged("maresme", "Maresme"),
+    ]);
+    expect(options).toEqual([
+      { slug: "maresme", name: "Maresme", count: 1 },
+    ]);
+  });
+});
+
+describe("buildDirectorySearchText", () => {
+  it("normalizes accents, trims and joins parts", () => {
+    expect(buildDirectorySearchText("  Mataró ", null, "Premià de Dalt")).toBe(
+      "mataro premia de dalt",
+    );
+    expect(buildDirectorySearchText("Mataró", "Fira de Santa Llúcia")).toBe(
+      "mataro fira de santa llucia",
+    );
+    expect(buildDirectorySearchText(null, undefined)).toBe("");
+  });
+
+  it("strips HTML tags and decodes entities", () => {
+    expect(buildDirectorySearchText("<b>Fira</b> d&#39;Avet &amp; Tió")).toBe(
+      "fira d'avet & tio",
+    );
+  });
+});
+
+describe("normalizeRegionSlug", () => {
+  it("trims and turns nullish into an empty string", () => {
+    expect(normalizeRegionSlug("  maresme ")).toBe("maresme");
+    expect(normalizeRegionSlug(null)).toBe("");
+    expect(normalizeRegionSlug(undefined)).toBe("");
+    expect(normalizeRegionSlug("")).toBe("");
   });
 });

@@ -7,6 +7,7 @@ import {
   isAllowedVisionModel,
 } from "@lib/api/ai-gateway";
 import { normalizePosterForAi } from "@lib/api/poster-image";
+import { logPublishDraft, parsePublishLogId } from "@lib/publish-draft-log";
 import {
   acquireAccountScanLease,
   chargePosterScan,
@@ -100,20 +101,24 @@ async function readBoundedBody(
   return { ok: true, body: combined };
 }
 
+function hasSessionCookie(request: NextRequest) {
+  return (
+    request.cookies.has(ID_TOKEN_COOKIE) ||
+    request.cookies.has(ACCESS_TOKEN_COOKIE) ||
+    request.cookies.has(REFRESH_TOKEN_COOKIE)
+  );
+}
+
 async function readAuthenticatedSession(request: NextRequest) {
   const idToken = readTokenFromRequest(request, ID_TOKEN_COOKIE);
   const refreshToken = readTokenFromRequest(request, REFRESH_TOKEN_COOKIE);
   const accessToken = readTokenFromRequest(request, ACCESS_TOKEN_COOKIE);
-  const hasRawCookie =
-    request.cookies.has(ID_TOKEN_COOKIE) ||
-    request.cookies.has(ACCESS_TOKEN_COOKIE) ||
-    request.cookies.has(REFRESH_TOKEN_COOKIE);
 
   return resolveSession({
     idToken,
     refreshToken,
     accessToken,
-    hasRawCookie,
+    hasRawCookie: hasSessionCookie(request),
   });
 }
 
@@ -182,6 +187,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 export async function POST(request: NextRequest): Promise<Response> {
   await connection();
 
+  const draftId = parsePublishLogId(request.headers.get("x-publish-draft-id"));
   const session = await readAuthenticatedSession(request);
   if (session.kind !== "ok") {
     const response = errorResponse(
@@ -194,6 +200,14 @@ export async function POST(request: NextRequest): Promise<Response> {
         code: session.kind === "transient" ? "upstream_error" : "unauthorized",
       },
     );
+    // Before authentication, so only for callers that sent a session cookie.
+    if (hasSessionCookie(request)) {
+      logPublishDraft(draftId, {
+        step: "poster_scan",
+        result: "failed",
+        status: response.status,
+      });
+    }
     if (session.kind === "unauthorized" && session.clearCookies) {
       clearTokenCookies(response);
     }
@@ -201,7 +215,12 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   const accountId = session.user.logtoId ?? session.user.id;
-  const attachRefreshedCookies = (response: NextResponse) => {
+  const finishScan = (response: NextResponse) => {
+    logPublishDraft(draftId, {
+      step: "poster_scan",
+      result: response.ok ? "completed" : "failed",
+      status: response.status,
+    });
     if (session.refreshedTokens) {
       setTokenCookies(response, session.refreshedTokens);
     }
@@ -212,7 +231,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const attempt = await checkUploadAttemptLimit(accountId);
   if (!attempt.allowed) {
     const retryAfter = attempt.retryAfterSec ?? 60;
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(
         429,
         {
@@ -229,7 +248,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     request.headers.get("transfer-encoding") ?? ""
   ).toLowerCase();
   if (transferEncoding.includes("chunked")) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(411, {
         error: "Chunked transfer encoding is not supported",
         code: "invalid_image",
@@ -239,7 +258,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   const rawContentLength = request.headers.get("content-length");
   if (!rawContentLength) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(411, {
         error: "Content-Length header is required",
         code: "invalid_image",
@@ -252,7 +271,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     contentLength <= 0 ||
     contentLength > MAX_POSTER_REQUEST_BYTES
   ) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(413, {
         error: "Poster image is too large",
         code: "too_large",
@@ -265,7 +284,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     !contentType.startsWith("multipart/form-data") ||
     !contentType.includes("boundary=")
   ) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(415, {
         error: "Expected multipart/form-data with a boundary",
         code: "invalid_image",
@@ -274,7 +293,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   if (!isAiGatewayConfigured()) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(503, {
         error: "AI poster extraction is not configured",
         code: "not_configured",
@@ -285,7 +304,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   let form: FormData;
   const bounded = await readBoundedBody(request, MAX_POSTER_REQUEST_BYTES);
   if (!bounded.ok) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(
         bounded.reason === "too_large" ? 413 : 400,
         {
@@ -306,7 +325,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       body: bounded.body,
     }).formData();
   } catch {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(400, {
         error: "Invalid form data",
         code: "invalid_image",
@@ -316,7 +335,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   const file = form.get("imageFile");
   if (!(file instanceof File) || file.size <= 0) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(400, {
         error: "Missing 'imageFile' field",
         code: "invalid_image",
@@ -325,7 +344,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   if (file.size > MAX_TOTAL_UPLOAD_BYTES) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(413, {
         error: "Poster image is too large",
         code: "too_large",
@@ -335,7 +354,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   const detectedType = await detectImageType(file);
   if (!isBackendImageType(detectedType)) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(415, {
         error: "Unsupported image format (JPEG or PNG required)",
         code: "invalid_image",
@@ -356,7 +375,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const normalized = await normalizePosterForAi(inputBuffer);
   if (!normalized.ok) {
     if (normalized.reason === "overloaded") {
-      return attachRefreshedCookies(
+      return finishScan(
         errorResponse(
           503,
           {
@@ -367,7 +386,7 @@ export async function POST(request: NextRequest): Promise<Response> {
         ),
       );
     }
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(415, {
         error: "Could not decode poster image",
         code: "invalid_image",
@@ -380,7 +399,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   // while allowing a new mount/tab clientId to start cleanly at seq 1).
   const lease = acquireAccountScanLease(accountId, parsedSeq, clientId);
   if (!lease) {
-    return attachRefreshedCookies(
+    return finishScan(
       errorResponse(409, {
         error: "Superseded by a newer poster selection",
         code: "upstream_error",
@@ -392,7 +411,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     const quota = await chargePosterScan(accountId);
     if (!quota.allowed) {
       const retryAfter = quota.retryAfterSec ?? 60;
-      return attachRefreshedCookies(
+      return finishScan(
         errorResponse(
           429,
           {
@@ -429,7 +448,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     if (!aiResult.ok) {
       if (aiResult.reason === "aborted") {
         // Cancellation counts against daily budget to avoid rapid-abort abuse.
-        return attachRefreshedCookies(
+        return finishScan(
           errorResponse(408, {
             error: "Poster analysis was cancelled",
             code: "upstream_timeout",
@@ -441,7 +460,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       await refundAccountPosterScan(accountId, quota.chargedDay);
 
       if (aiResult.reason === "not_configured") {
-        return attachRefreshedCookies(
+        return finishScan(
           errorResponse(503, {
             error: "AI poster extraction is not configured",
             code: "not_configured",
@@ -449,14 +468,14 @@ export async function POST(request: NextRequest): Promise<Response> {
         );
       }
       if (aiResult.reason === "timeout") {
-        return attachRefreshedCookies(
+        return finishScan(
           errorResponse(504, {
             error: "Poster analysis timed out",
             code: "upstream_timeout",
           }),
         );
       }
-      return attachRefreshedCookies(
+      return finishScan(
         errorResponse(502, {
           error: "Poster analysis service failed",
           code: "upstream_error",
@@ -466,7 +485,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
     if (!isAllowedVisionModel(aiResult.model)) {
       await refundAccountPosterScan(accountId, quota.chargedDay);
-      return attachRefreshedCookies(
+      return finishScan(
         errorResponse(503, {
           error: "Vision model unavailable",
           code: "model_rejected",
@@ -479,7 +498,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       rawJson = parseAiJson(aiResult.content);
     } catch {
       await refundAccountPosterScan(accountId, quota.chargedDay);
-      return attachRefreshedCookies(
+      return finishScan(
         errorResponse(502, {
           error: "Could not parse AI extraction output",
           code: "upstream_error",
@@ -492,7 +511,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     });
     if (!extracted) {
       await refundAccountPosterScan(accountId, quota.chargedDay);
-      return attachRefreshedCookies(
+      return finishScan(
         errorResponse(502, {
           error: "AI extraction output did not match expected schema",
           code: "upstream_error",
@@ -506,7 +525,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       model: aiResult.model,
     };
 
-    return attachRefreshedCookies(
+    return finishScan(
       NextResponse.json(payload, { status: 200, headers: NO_STORE }),
     );
   } finally {

@@ -95,6 +95,7 @@ export default function ShareMenu({ id, target, onClose, onShared }: ShareMenuPr
         target="_blank"
         rel="noopener noreferrer"
         className={itemClassName}
+        data-analytics-link-type="share"
         onClick={() => {
           onShared("whatsapp");
           onClose();

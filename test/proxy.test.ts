@@ -6,6 +6,8 @@ import { getCategoriesForProxy } from "../lib/api/categories-proxy";
 import { isProfileMissingForProxy } from "../lib/api/profiles-proxy";
 import { getExpiredFestaActTown } from "../lib/api/events-proxy";
 import { isEventReadFailing } from "../lib/api/event-outage";
+import { readNewsList } from "../lib/api/news";
+import { NEWS_PAGE_SNAPSHOT_HEADER } from "../lib/api/news-page";
 import { generateHmac } from "../utils/hmac";
 
 const originalEnv = { ...process.env };
@@ -90,6 +92,7 @@ vi.mock("../lib/api/event-outage", () => ({
   EVENT_OUTAGE_WINDOW_MS: 60_000,
   isEventReadFailing: vi.fn(() => false),
 }));
+vi.mock("../lib/api/news", () => ({ readNewsList: vi.fn() }));
 
 describe("proxy", () => {
   beforeEach(() => {
@@ -125,6 +128,7 @@ describe("proxy", () => {
     (resolvePlaceForProxy as Mock).mockResolvedValue({ kind: "unknown" });
     (getCategoriesForProxy as Mock).mockReset();
     (getCategoriesForProxy as Mock).mockResolvedValue(null);
+    vi.mocked(readNewsList).mockReset().mockResolvedValue({ kind: "unavailable" });
   });
 
   afterEach(() => {
@@ -177,6 +181,50 @@ describe("proxy", () => {
 
       const mockResponse = { headers: new Headers() };
       (NextResponse.rewrite as Mock).mockReturnValue(mockResponse);
+
+      const result = await proxy(mockRequest);
+
+      expect(result.headers.get("Cache-Control")).toBe(
+        "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
+      );
+    });
+
+    it.each(["/noticies/rss.xml", "/es/noticies/barcelona/rss.xml"])(
+      "leaves Cache-Control and Cache-Tag to the RSS route on %s",
+      async (pathname) => {
+        process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
+        const mockRequest = {
+          nextUrl: mockNextUrl({ pathname }),
+          headers: new Headers({ accept: "text/html" }),
+          method: "GET",
+        } as unknown as NextRequest;
+        const mockResponse = {
+          headers: new Headers(),
+          cookies: { set: vi.fn() },
+        };
+        (NextResponse.rewrite as Mock).mockReturnValue(mockResponse);
+        (NextResponse.next as Mock).mockReturnValue(mockResponse);
+
+        const result = await proxy(mockRequest);
+
+        expect(result.headers.get("Cache-Control")).toBeNull();
+        expect(result.headers.get("Cache-Tag")).toBeNull();
+        expect(result.headers.get("Content-Language")).not.toBeNull();
+      },
+    );
+
+    it("keeps the normal Cache-Control on other rss.xml paths", async () => {
+      const mockRequest = {
+        nextUrl: mockNextUrl({ pathname: "/barcelona/rss.xml" }),
+        headers: new Headers({ accept: "text/html" }),
+        method: "GET",
+      } as unknown as NextRequest;
+      const mockResponse = {
+        headers: new Headers(),
+        cookies: { set: vi.fn() },
+      };
+      (NextResponse.rewrite as Mock).mockReturnValue(mockResponse);
+      (NextResponse.next as Mock).mockReturnValue(mockResponse);
 
       const result = await proxy(mockRequest);
 
@@ -754,6 +802,7 @@ describe("proxy", () => {
         const [rewriteUrl, init] = (NextResponse.rewrite as Mock).mock.calls[0];
         expect(rewriteUrl.pathname).toBe(expectedRewrite);
         expect(init.status).toBe(404);
+        expect(readNewsList).not.toHaveBeenCalled();
       });
 
       it("lets 3-segment news article paths pass through on missing place so the page can redirect to the article's canonical place", async () => {
@@ -780,6 +829,42 @@ describe("proxy", () => {
         expect(resolvePlaceForProxy).not.toHaveBeenCalled();
       });
     });
+  });
+
+  it("sends a retryable uncached News document on cold failure", async () => {
+    (NextResponse.rewrite as Mock).mockReturnValue({ headers: new Headers() });
+    const response = await proxy({
+      nextUrl: mockNextUrl({ pathname: "/noticies" }),
+      method: "GET",
+      headers: new Headers({ accept: "text/html" }),
+      cookies: { get: vi.fn() },
+    } as unknown as NextRequest);
+
+    expect(NextResponse.rewrite).toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: "/ca/noticies" }),
+      expect.objectContaining({ status: 503 }),
+    );
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.has("Cache-Tag")).toBe(false);
+    expect(response.headers.get("Retry-After")).toBe("30");
+  });
+
+  it("strips incoming News snapshots from client navigations", async () => {
+    (NextResponse.rewrite as Mock).mockReturnValue({ headers: new Headers() });
+    await proxy({
+      nextUrl: mockNextUrl({ pathname: "/noticies" }),
+      method: "GET",
+      headers: new Headers({
+        "sec-fetch-mode": "cors",
+        [NEWS_PAGE_SNAPSHOT_HEADER]: "unavailable",
+      }),
+      cookies: { get: vi.fn() },
+    } as unknown as NextRequest);
+
+    const [, init] = (NextResponse.rewrite as Mock).mock.calls[0];
+    expect(init.status).toBeUndefined();
+    expect(init.request.headers.has(NEWS_PAGE_SNAPSHOT_HEADER)).toBe(false);
+    expect(readNewsList).not.toHaveBeenCalled();
   });
 
   describe("event read outage", () => {

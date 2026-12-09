@@ -161,6 +161,10 @@ Production runs on Coolify/Docker/Node 26; Vercel previews are a different runti
 
 That real-socket design has a cost: it's a real HTTP server on a real (ephemeral) port, so it can flake under CPU/port contention rather than a code bug. It failed once in `yarn test --run` right after a `git push` (2213/2215) while a dev server and browser automation were still running in the background, then passed 3/3 in isolation and 2215/2215 once those processes were killed. Before "fixing" a failure here, rule out background load (`next dev`, headless browsers, other test runs) rather than touching the dispatcher code.
 
+## An upstream `Content-Type` is a claim, and a comma list means its last type
+
+The image proxy sent the upstream `Content-Type` back when it started with `image/`. A host that answers `image/png,text/html` passes that check, and browsers read a comma list as its last valid type, so the browser showed the body as HTML on our origin. `X-Content-Type-Options: nosniff` does not stop it, because the header names the type and the browser has nothing to guess. A route that relays bytes from another host sets the type from the bytes or from a fixed list. `test/image-proxy-content-type.test.ts` checks it on a real socket.
+
 ## Council WAFs block the image proxy's default User-Agent
 
 Some council sites sit behind a CloudFront WAF that answers 403 to undici's default `user-agent: undici` and to an empty one, while browsers get the image. The proxy turned that 403 into a 502, so the card showed the default image and nothing else looked broken. Seen on 2026-11-13 with Santa Susanna on staging. Probing the home pages of the 947 town websites in the dashboard registry found 7 that answer the same way (Badalona, Figueres, Matadepera, Mollet del Vallès, Salou, Santa Susanna, Vic), and two more (L'Esquirol, and Lleida's paeria.cat) block an empty User-Agent only.
@@ -1375,3 +1379,19 @@ must stay at or below `BACKEND_EVENTS_MAX_PAGE_SIZE` (`100`). When raising or
 lowering `SITEMAP_EVENTS_PER_CHUNK`, `EVENT_CHUNKS_MAX` in
 `lib/seo/sitemap-chunks.ts` derives from `Math.ceil(10_000 / SITEMAP_EVENTS_PER_CHUNK)`
 so the 10,000-event sitemap cap stays constant.
+
+## Proxy's `applyPageHeaders` overwrites a route handler's `Cache-Control`
+
+Route handlers under `app/[locale]` go through `proxy.ts`, and `applyPageHeaders` (`utils/proxy-page-headers.ts`) sets `Cache-Control` on every proxied response. The news RSS routes sent their own `503` with `private, no-store`, and it went out as `public, s-maxage=1800`, so Cloudflare would have cached the outage. `ROUTE_OWNED_CACHE_RE` now skips `Cache-Control` and `Cache-Tag` for the two `rss.xml` routes. Unit tests that call a route directly never see this; only a probe against a built server does. A new route handler under `app/[locale]` that sets its own cache header needs the same check.
+
+## A safe-empty reader is wrong for an agent tool
+
+`fetchNews` returns an empty page when the backend fails, so the `/mcp` `listNews` tool told agents there was no news during an outage. Read through `readNewsList` and answer a tool error when it returns `unavailable`, so an empty list only means a successful read with no matches. `listCategories` and `listPlaces` do the same: when their cached `storeEmpty: false` reader comes back empty during an outage, they answer a tool error too.
+
+## A cache key is data
+
+The MCP dated-search cache used the serialized query as its key, so the search text stayed readable in server memory while the privacy policy said searches are not stored. `createKeyedCache` never sweeps expired keys. Key it with an HMAC digest over a per-process random secret.
+
+## `buildOptimizedImageUrl`'s second argument is a cache-busting key
+
+`lib/mcp/events.ts` passed `event.id`, so a replaced poster kept its old URL and the image proxy kept serving the old image from its cache. Pass `event.hash || event.updatedAt`, as `enhanceEventImage` does.

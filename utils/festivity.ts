@@ -1,21 +1,27 @@
 import type { EventSummaryResponseDTO } from "types/api/event";
 import type { FestaMajorHubEvent } from "types/festa-major";
 import type {
+  DirectoryRegionOption,
   FestivityListItem,
   FestivityPageData,
   FestivitySeasons,
   FestivitySlug,
   FestivityType,
 } from "types/festivity";
+import type { AppLocale } from "types/i18n";
 import type { SeoLinkItem } from "types/props";
 import { FESTIVITY_TYPES } from "@config/festivities";
+import { weekendFor } from "@lib/dates";
 import { FESTIVITY_MIN_INDEXABLE_TOWNS } from "./constants";
 import { addDaysYmd } from "./date-helpers";
 import { compareActs } from "./festa-major";
 import { toPlacedAct } from "./festa-major-hub";
 import { festaMajorHubPathsFor } from "./festa-major-paths";
+import { buildDirectoryRegionOptions } from "./directory-helpers";
 import { normalizeForSearch } from "./string-helpers";
+import { resolveEventWindow } from "./event-window";
 import { stripHtmlTags } from "./sanitize";
+import type { EventWindowInput } from "types/event-status";
 
 export const festivityPath = (slug: FestivitySlug): `/${FestivitySlug}` =>
   `/${slug}`;
@@ -164,6 +170,47 @@ export function buildFestivityPageData({
       FESTIVITY_MIN_INDEXABLE_TOWNS,
   };
 }
+
+/**
+ * Whether an event overlaps the Friday-to-Sunday weekend `today` falls in.
+ * Single-day events carry `endDate: null` and corrupt `endDate < startDate`
+ * falls back to the start, matching toFestaMajorAct.
+ */
+export function isThisWeekend(
+  event: EventWindowInput,
+  today: string,
+): boolean {
+  const window = resolveEventWindow(event);
+  if (!window) return false;
+  const effectiveEnd = window.endDay ?? window.startDay;
+  const { from, until } = weekendFor(today);
+  const weekendFrom = from.toISOString().slice(0, 10);
+  const weekendUntil = until.toISOString().slice(0, 10);
+  return window.startDay <= weekendUntil && effectiveEnd >= weekendFrom;
+}
+
+export {
+  normalizeRegionSlug,
+  buildDirectoryRegionOptions,
+  buildDirectorySearchText,
+} from "./directory-helpers";
+
+/** Regions across all three directory sections, so pending/past towns are reachable. */
+export const collectFestivityRegions = (
+  data: Pick<FestivityPageData, "upcoming" | "pending" | "past">,
+  locale: AppLocale = "ca",
+): DirectoryRegionOption[] =>
+  buildDirectoryRegionOptions(
+    [
+      ...data.upcoming.map((event) => ({
+        regionSlug: event.region?.slug ?? null,
+        regionName: event.region?.name ?? null,
+      })),
+      ...data.pending,
+      ...data.past,
+    ],
+    locale,
+  );
 
 /** Indexable collection paths, for the sitemap. */
 export const indexableFestivityPaths = (

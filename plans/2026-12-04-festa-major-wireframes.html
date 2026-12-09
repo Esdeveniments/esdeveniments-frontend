@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festa Major wireframes</title>
+<style>
+  :root {
+    --primary: #D6002F;
+    --primary-press: #A80025;
+    --primary-soft: rgba(214, 0, 47, 0.10);
+    --canvas: #FFFFFF;
+    --muted: #F7F7F7;
+    --fg: #454545;
+    --fg-strong: #000000;
+    --muted-fg: #666666;
+    --border: #CCCCCC;
+    --hair: rgba(204, 204, 204, 0.45);
+    --radius: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body { margin: 0; font-family: var(--font); font-size: 16px; line-height: 1.45; color: var(--fg); background: var(--muted); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; cursor: pointer; }
+  svg.ico { width: 18px; height: 18px; flex: none; }
+
+  .page-head { max-width: 1280px; margin: 0 auto; padding: 32px 16px 8px; }
+  .eyebrow { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-fg); }
+  .page-head h1 { margin: 6px 0 8px; font-size: 28px; line-height: 1.2; font-weight: 700; color: var(--fg-strong); }
+  .lede { margin: 0; max-width: 760px; font-size: 16px; }
+
+  .tabs { max-width: 1280px; margin: 0 auto; padding: 16px 16px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg); font-size: 14px; font-weight: 500; }
+  .tab[aria-pressed="true"] { background: var(--fg-strong); border-color: var(--fg-strong); color: #fff; }
+
+  .screen { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  .screen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .screen-head h2 { margin: 0; font-size: 20px; font-weight: 600; color: var(--fg-strong); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; background: var(--canvas); padding: 3px; }
+  .seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--fg); font-size: 13px; font-weight: 500; }
+  .seg button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+
+  .stage { display: grid; grid-template-columns: minmax(0, auto) minmax(260px, 380px); gap: 32px; align-items: start; }
+  .notes { margin: 0; padding: 0; list-style: none; counter-reset: note; display: grid; gap: 14px; }
+  .notes li { counter-increment: note; display: grid; grid-template-columns: 24px 1fr; gap: 10px; font-size: 14px; }
+  .notes li::before { content: counter(note); width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--primary); color: var(--primary); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+  .notes b { color: var(--fg-strong); font-weight: 600; }
+  .n { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+
+  .phone { width: 390px; max-width: 100%; height: 800px; display: flex; flex-direction: column; background: var(--canvas); border: 1px solid var(--border); border-radius: 28px; overflow: hidden; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: relative; scrollbar-width: thin; }
+  .topbar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--hair); }
+  .logo { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--fg-strong); }
+  .logo span { color: var(--primary); }
+  .lang { font-size: 13px; }
+  .entra { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); border: 1.5px solid var(--primary); border-radius: 999px; padding: 6px 12px; }
+  .tabbar { flex: none; display: flex; justify-content: space-around; align-items: center; height: 64px; border-top: 1px solid var(--hair); }
+  .tabbar span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); }
+  .tabbar span.on { background: var(--primary-soft); color: var(--primary); }
+  .tabbar svg { width: 22px; height: 22px; }
+
+  .crumbs { padding: 12px 16px 0; font-size: 12px; color: var(--muted-fg); }
+  .crumbs b { color: var(--fg); font-weight: 500; }
+  .h1 { margin: 8px 16px 0; font-size: 24px; line-height: 1.2; font-weight: 700; color: var(--fg-strong); }
+  .sub { margin: 6px 16px 0; font-size: 14px; color: var(--muted-fg); }
+  .cover { margin: 12px 16px 0; height: 180px; border-radius: var(--radius); display: grid; place-items: center; text-align: center; padding: 0 24px; font-size: 13px; color: var(--muted-fg); background: repeating-linear-gradient(135deg, #EFEFEF 0 12px, #E7E7E7 12px 24px); }
+  .rail { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; padding: 10px 16px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; background: var(--canvas); border-bottom: 1px solid var(--hair); }
+  .rail::-webkit-scrollbar { display: none; }
+  .daychip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--fg-strong); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .daychip.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .daychip.is-past { color: var(--muted-fg); }
+  .daychip .nacts { font-size: 12px; opacity: .7; }
+  .filters { display: flex; gap: 8px; padding: 12px 16px 0; overflow-x: auto; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter { flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg); font-size: 13px; font-weight: 500; }
+  .filter.is-active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-press); }
+
+  .past-toggle { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 32px); margin: 16px 16px 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--muted-fg); font-size: 14px; text-align: left; }
+  .past-toggle span { color: var(--fg-strong); font-weight: 500; }
+  .day { padding: 20px 16px 0; scroll-margin-top: 58px; }
+  .day-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 2px; font-size: 18px; font-weight: 600; color: var(--fg-strong); }
+  .day-h .count { font-size: 13px; font-weight: 400; color: var(--muted-fg); white-space: nowrap; }
+  .sample { margin: 8px 0 0; font-size: 14px; color: var(--muted-fg); }
+  .acts { list-style: none; margin: 0; padding: 0; }
+  .act { display: grid; grid-template-columns: 56px 1fr 44px; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+  .act[hidden], .more-day[hidden], .daychip[hidden], .day-nav button[hidden] { display: none; }
+  .act.is-past .title, .act.is-past .time { color: var(--muted-fg); }
+  .time { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+  .time small { display: block; font-size: 12px; font-weight: 400; color: var(--muted-fg); }
+  .title { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--fg-strong); text-decoration: none; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--muted-fg); }
+  .tag { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted-fg); font-size: 12px; }
+  .live { display: inline-flex; align-items: center; gap: 5px; color: var(--primary-press); font-size: 12px; font-weight: 600; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+  .heart { width: 44px; height: 44px; margin: -6px 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted-fg); }
+  .heart svg { width: 22px; height: 22px; }
+  .heart[aria-pressed="true"] { color: var(--primary); }
+  .day-nav { display: none; gap: 8px; padding: 12px 0 4px; }
+  .day-nav button { flex: 1; height: 40px; border-radius: 999px; border: 1px solid var(--border); background: var(--canvas); color: var(--fg-strong); font-size: 13px; font-weight: 500; }
+  .day-nav button:disabled { opacity: .4; }
+
+  .more { padding: 28px 16px 0; }
+  .more h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; color: var(--fg-strong); }
+  .more ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+  .more li { padding: 8px 0; border-bottom: 1px solid var(--hair); }
+  .more li span { color: var(--muted-fg); }
+  .faq details { border-bottom: 1px solid var(--hair); }
+  .faq summary { padding: 10px 0; font-size: 15px; font-weight: 600; color: var(--fg-strong); cursor: pointer; }
+  .faq p { margin: 0 0 10px; font-size: 14px; }
+  .end { height: 24px; }
+
+  .desktop-wrap { max-width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--canvas); }
+  .desktop { width: 1280px; height: 820px; display: flex; flex-direction: column; transform-origin: top left; }
+  .desktop .scroll { padding: 0 32px 32px; }
+  .desktop .crumbs { padding: 16px 0 0; }
+  .desktop .h1 { margin: 8px 0 0; font-size: 36px; }
+  .desktop .sub { margin: 6px 0 0; font-size: 16px; }
+  .cols { display: grid; grid-template-columns: 200px minmax(0, 1fr) 260px; gap: 32px; align-items: start; margin-top: 24px; }
+  .side { position: sticky; top: 56px; padding-top: 4px; }
+  .side h4, .main > h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--muted-fg); letter-spacing: .06em; text-transform: uppercase; }
+  .desktop .rail { position: static; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; padding: 4px 0; overflow: visible; border: 0; background: none; }
+  .desktop .daychip { justify-content: space-between; height: 36px; border: 0; border-radius: 8px; padding: 0 10px; }
+  .desktop .daychip.is-active { background: var(--primary-soft); color: var(--primary-press); }
+  .desktop .daychip.is-active .nacts { opacity: 1; }
+  .desktop .filters { padding: 0 0 4px; }
+  .desktop .day { padding: 24px 0 0; scroll-margin-top: 64px; }
+  .desktop .act { grid-template-columns: 72px 1fr 44px; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 24px; }
+  .key { border: 1px solid var(--hair); border-radius: var(--radius); overflow: hidden; }
+  .key .img { height: 120px; display: grid; place-items: center; font-size: 12px; color: var(--muted-fg); background: repeating-linear-gradient(135deg, #EFEFEF 0 12px, #E7E7E7 12px 24px); }
+  .key .txt { padding: 10px 12px 12px; }
+  .key .when { font-size: 13px; color: var(--muted-fg); }
+  .key .title { font-size: 16px; margin-top: 2px; }
+  .info { border: 1px solid var(--hair); border-radius: var(--radius); padding: 14px; font-size: 14px; }
+  .info p { margin: 0 0 10px; }
+  .info p:last-child { margin: 0; }
+  .info b { display: block; color: var(--fg-strong); font-weight: 600; }
+
+  .facts { display: grid; gap: 10px; margin: 20px 16px 0; }
+  .fact { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; font-size: 16px; }
+  .fact svg { margin-top: 3px; color: var(--muted-fg); }
+  .fact small { display: block; font-size: 13px; color: var(--muted-fg); }
+  .state { display: inline-flex; align-items: center; gap: 6px; margin: 12px 16px 0; padding: 4px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-press); font-size: 13px; font-weight: 600; }
+  .byline { display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; font-size: 14px; color: var(--muted-fg); }
+  .byline .sp { flex: 1; }
+  .iconbtn { width: 44px; height: 44px; margin: -8px 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--fg); }
+  .iconbtn svg { width: 22px; height: 22px; }
+  .festa { margin: 20px 16px 0; padding: 14px 14px 6px; border: 1px solid var(--hair); border-radius: var(--radius); }
+  .festa h3 { margin: 4px 0 2px; font-size: 18px; font-weight: 600; color: var(--fg-strong); }
+  .festa .dates { margin: 0; font-size: 14px; color: var(--muted-fg); }
+  .festa .day-h { margin-top: 14px; font-size: 16px; }
+  .festa .act { grid-template-columns: 56px 1fr 44px; }
+  .festa .act.is-current { margin: 0 -8px; padding: 10px 8px; border-bottom-color: transparent; border-radius: 8px; background: var(--primary-soft); }
+  .festa .act.is-current .title { color: var(--primary-press); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin: 12px 0 8px; padding: 0 20px; border: 2px solid var(--primary); border-radius: 999px; background: var(--canvas); color: var(--primary); font-size: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+  [data-variant="A"] .festa-slim, [data-variant="B"] .festa-full { display: none; }
+  .desc { margin: 24px 16px 0; }
+  .desc h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; color: var(--fg-strong); }
+  .desc p { margin: 0; font-size: 16px; }
+
+  .model { display: grid; gap: 28px; max-width: 900px; }
+  .boxes { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: stretch; }
+  .boxes.seasonal { grid-template-columns: 1fr auto 1fr; }
+  .box { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--canvas); }
+  .box .t { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 600; color: var(--fg-strong); }
+  .box .d { margin: 6px 0 8px; font-size: 14px; }
+  .box code { font-size: 12px; color: var(--muted-fg); }
+  .arrow { align-self: center; font-size: 12px; color: var(--muted-fg); white-space: nowrap; }
+  .model h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--fg-strong); }
+  .model ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
+  .model li { padding: 10px 12px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--canvas); }
+  .model li b { color: var(--fg-strong); font-weight: 600; }
+  .model code { font-size: 13px; }
+
+  [data-variant="B"] .day { display: none; }
+  [data-variant="B"] .day.is-active { display: block; }
+  [data-variant="B"] .past-toggle { display: none; }
+  [data-variant="B"] .past-days[hidden] { display: block; }
+  [data-variant="B"] .day-nav { display: flex; }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: minmax(0, 1fr); }
+    .boxes, .boxes.seasonal { grid-template-columns: 1fr; }
+    .arrow { justify-self: center; }
+  }
+  @media (max-width: 480px) {
+    .screen { padding: 16px 0 48px; }
+    .screen-head { padding: 0 16px; }
+    .notes { padding: 0 16px; }
+    .phone { width: 100%; height: auto; min-height: 760px; border: 0; border-radius: 0; }
+    .scroll { max-height: 760px; }
+    .page-head h1 { font-size: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll { scroll-behavior: auto; }
+  }
+  .ev-cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; align-items: start; margin-top: 16px; }
+  .ev-side { display: grid; gap: 16px; }
+  .card-bordered { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
+  .card-bordered .fact { font-size: 15px; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 44px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+  .pill-primary { background: var(--primary); border: 2px solid var(--primary); color: #fff; }
+  .pill-neutral { background: var(--canvas); border: 1px solid var(--border); color: var(--fg-strong); }
+  .sponsor { height: 120px; border: 1px solid var(--hair); border-radius: var(--radius); display: grid; place-items: center; font-size: 12px; color: var(--muted-fg); background: repeating-linear-gradient(135deg, #EFEFEF 0 12px, #E7E7E7 12px 24px); }
+  .desktop .state, .desktop .byline, .desktop .facts, .desktop .report, .desktop .festa, .desktop .desc { margin-left: 0; margin-right: 0; }
+  .desktop .topbar { position: sticky; top: 0; z-index: 20; margin: 0 -32px; padding: 0 32px; background: var(--canvas); }
+  .scroll > .sponsor { margin: 12px 16px 0; height: 56px; }
+  .festa .heart { display: none; }
+  .festa .act { grid-template-columns: 56px 1fr; }
+  .desktop .festa .act { grid-template-columns: 72px 1fr; }
+  .festa .report { margin: 4px 0 8px; padding-top: 10px; border-top: 1px solid var(--hair); }
+  [data-phase="1"] .festa .dates,
+  [data-phase="1"] .festa [data-slot="daycount"],
+  [data-phase="1"] .festa [data-slot="moreday"] { display: none; }
+  .actionbar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; padding: 0 16px; border-top: 1px solid var(--hair); }
+  .actionbar .ab-when { font-size: 14px; font-weight: 500; color: var(--fg-strong); }
+  .actionbar .ab-cta { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 26px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; }
+  [data-phase="1"] .p3 { display: none !important; }
+  [data-phase="1"] .cover { display: none; }
+  [data-phase="1"] .heart { display: none; }
+  [data-phase="1"] .filter[data-filter="saved"] { display: none; }
+  [data-phase="1"] .act { grid-template-columns: 56px 1fr; }
+  [data-phase="1"] .desktop .act { grid-template-columns: 72px 1fr; }
+  [data-phase="1"] .cols { grid-template-columns: 200px minmax(0, 1fr); }
+
+  .single { margin: 12px 16px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); font-size: 14px; color: var(--fg); }
+  .single p { margin: 0 0 8px; }
+  .single a { color: var(--primary); font-weight: 500; }
+  .report { margin: 10px 16px 0; font-size: 13px; }
+  .report a { color: var(--muted-fg); text-decoration: underline; }
+  .more-day { display: block; margin-top: 10px; font-size: 14px; font-weight: 500; color: var(--primary); text-decoration: none; }
+  .also { margin: 6px 0 0; font-size: 13px; color: var(--muted-fg); }
+  .also b { color: var(--fg); font-weight: 500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 21s6.5-6.2 6.5-11.2A6.5 6.5 0 0 0 5.5 9.8C5.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+  <symbol id="i-heart-solid" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7"/></symbol>
+</svg>
+
+<header class="page-head">
+  <p class="eyebrow">Wireframes · 4 December 2026</p>
+  <h1>Festa Major page proposals</h1>
+  <p class="lede">Five screens and the data model behind them. The acts are real. Llinars del Vallès is a small town with a full programme, and the examples pretend it is Friday 4 September 2026 at 19:30. Badalona is a big town where the council publishes the festa as one event, and the example pretends it is Saturday 16 May 2026 at 20:30. Interface text is Catalan, as on the site. This file is a throwaway sketch for deciding the design.</p>
+</header>
+
+<nav class="tabs" aria-label="Screens">
+  <button class="tab" data-screen="hub-mobile" aria-pressed="true">Programme · phone</button>
+  <button class="tab" data-screen="hub-desktop" aria-pressed="false">Programme · desktop</button>
+  <button class="tab" data-screen="act-mobile" aria-pressed="false">Act · phone</button>
+  <button class="tab" data-screen="act-desktop" aria-pressed="false">Act · desktop</button>
+  <button class="tab" data-screen="hub-city" aria-pressed="false">Big city · phone</button>
+  <button class="tab" data-screen="model" aria-pressed="false">Data model</button>
+</nav>
+
+<main>
+  <section class="screen" id="hub-mobile" data-variant="A" data-phase="1">
+    <div class="screen-head">
+      <h2>Programme on a phone</h2>
+      <div class="seg" role="group" aria-label="Scope">
+        <button data-phase="1" aria-pressed="true">Phase 1 · now</button>
+        <button data-phase="3" aria-pressed="false">Phase 3 · full</button>
+      </div>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · one scroll</button>
+        <button data-variant="B" aria-pressed="false">B · one day at a time</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="phone" lang="ca" data-frame>
+        <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+        <div class="scroll" data-scroll>
+          <div data-slot="header"></div>
+          <div class="sponsor">anunci</div>
+          <div class="rail" data-slot="rail"></div>
+          <div data-slot="filters"></div>
+          <div data-slot="programme"></div>
+          <div class="more">
+            <h3><span class="n">11</span>Festes majors de Llinars del Vallès</h3>
+            <ul>
+              <li>Festa Major del barri de Sant Josep <span>· 3 i 4 de juliol · 2 actes</span></li>
+              <li>Festa Major del barri de Can Boatell <span>· del 17 al 19 de juliol · 3 actes</span></li>
+              <li>Festa Major de Collsabadell <span>· 25 i 26 de juliol · 1 acte</span></li>
+              <li>Festa Major de Sant Esteve del Coll <span>· 1 i 2 d'agost · 1 acte</span></li>
+            </ul>
+          </div>
+          <div class="end"></div>
+        </div>
+        <div class="tabbar"><span class="on"><svg><use href="#i-home"/></svg></span><span><svg><use href="#i-agenda"/></svg></span><span><svg><use href="#i-heart"/></svg></span><span><svg><use href="#i-plus"/></svg></span><span><svg><use href="#i-news"/></svg></span></div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Header (phase 1).</b> Name, year, dates, number of acts and days. The dates come from the festa edition in the backend in phase 2, with a last-updated date.</span></li>
+        <li><span><b>Cover.</b> Phase 1 drops the top 3:2 image on the phone so the day rail and first act start above the fold; an optional poster card in the desktop sidebar is a phase 3 idea. The SponsorBannerSlot scrolls away above the rail.</span></li>
+        <li><span><b>Day rail (phase 1).</b> One chip per day, sticky, with the number of acts. Today reads "Avui". Each chip links to the day's anchor, so a day can be shared. Variant A keeps every day on one page. Variant B shows one day at a time with previous and next buttons.</span></li>
+        <li><span><b>Festa day (phase 1).</b> A day runs from 06:00 to 05:59. The 01:30 concert is listed at the end of Friday and tagged "de matinada", because it belongs to Friday night. 23 acts in 2026 start between 00:00 and 05:59.</span></li>
+        <li><span><b>Filters (phase 1).</b> Time of day, from the start time. Rows hide in the browser and the URL does not change, so the page keeps one cache entry. Type filters wait for data: only 27% of festa acts have a category today, and none from council RSS feeds.</span></li>
+        <li><span><b>Act row (phase 1).</b> Start time, end time, title. The repeated "Festa Major 2026:" prefix is dropped because the heading already says it. A venue appears only when the act has one. Llinars has none today. The save button is phase 3.</span></li>
+        <li><span><b>Today (phase 1).</b> Past acts are dimmed, the running act is marked "En curs", and earlier days fold into one line. "En curs" needs an end time. An act that started with no end time gets "ja ha començat" and is not dimmed, because we do not know when it ends.</span></li>
+        <li><span><b>Acts that run for days (phase 1).</b> 220 acts in 2026 end on a later day. They show once, on their first day, with their range. Every day they cover gets a "També" line under the heading. Llinars has none in the main festa. The big city screen has two.</span></li>
+        <li><span><b>Past edition (phase 1).</b> When the hub shows a year that is over, the header says which year it is and links to the council's page. It does not claim that the new programme is not published.</span></li>
+        <li><span><b>Whole festa as one act (phase 2).</b> Some councils publish the festa as a single event. The hub then shows one card with the dates and the official link. See the big city screen.</span></li>
+        <li><span><b>Other festes of the town (phase 2).</b> Llinars has four more festa majors in 2026, with 7 acts between them. Today the title rule puts those 7 acts in the same list as the main festa, so the list runs from July to September. With editions they become cards like these. Last year's programme stays below.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="hub-desktop" data-variant="A" data-phase="1" hidden>
+    <div class="screen-head">
+      <h2>Programme on desktop</h2>
+      <div class="seg" role="group" aria-label="Scope">
+        <button data-phase="1" aria-pressed="true">Phase 1 · now</button>
+        <button data-phase="3" aria-pressed="false">Phase 3 · full</button>
+      </div>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · one scroll</button>
+        <button data-variant="B" aria-pressed="false">B · one day at a time</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="desktop-wrap" lang="ca">
+        <div class="desktop" data-frame>
+          <div class="scroll" data-scroll>
+            <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+            <div data-slot="header"></div>
+            <div class="sponsor" style="height:56px;margin-top:16px">anunci</div>
+            <div class="cols">
+              <aside class="side"><h4>Dies</h4><div class="rail" data-slot="rail"></div></aside>
+              <div class="main">
+                <h3 class="p3"><span class="n">2</span>No t'ho perdis</h3>
+                <div class="keys p3">
+                  <div class="key"><div class="img">imatge de l'acte</div><div class="txt"><div class="when">dv. 4 de setembre · 21:00</div><a class="title" href="#acte">Tret d'inici, focs a l'antiga i ballada d'El Borni</a></div></div>
+                  <div class="key"><div class="img">imatge de l'acte</div><div class="txt"><div class="when">ds. 5 de setembre · 18:00</div><a class="title" href="#acte">Espectacle de circ 'El somni d'un Pardal'</a></div></div>
+                  <div class="key"><div class="img">imatge de l'acte</div><div class="txt"><div class="when">ds. 5 de setembre · 23:00</div><a class="title" href="#acte">Concert d'Hotel Cochambre</a></div></div>
+                </div>
+                <div data-slot="filters"></div>
+                <div data-slot="programme"></div>
+              </div>
+              <aside class="side p3">
+                <h4><span class="n">4</span>Informació pràctica</h4>
+                <div class="info">
+                  <p><b>Dates</b>Del 28 d'agost al 13 de setembre de 2026</p>
+                  <p><b>Actes</b>100 actes en 13 dies</p>
+                  <p><b>Cartell</b>Disponible quan la festa en té un</p>
+                  <p><b>Programa en PDF</b>Disponible quan l'ajuntament el publica</p>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Day rail (phase 1).</b> Days with act counts, sticky on the left. On a wide screen it replaces the chips.</span></li>
+        <li><span><b>Key acts (phase 3, optional).</b> Three acts picked for the top. How they are chosen is an open question in the plan.</span></li>
+        <li><span><b>Programme (phase 1).</b> The same rows as on the phone, in one column.</span></li>
+        <li><span><b>Practical info (phase 3).</b> Poster, programme PDF and council link appear only when the festa has them.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="act-mobile" data-variant="A" data-phase="1" hidden>
+    <div class="screen-head">
+      <h2>Act page on a phone</h2>
+      <div class="seg" role="group" aria-label="Scope">
+        <button data-phase="1" aria-pressed="true">Phase 1 · now</button>
+        <button data-phase="2" aria-pressed="false">Phase 2 · full</button>
+      </div>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · full block</button>
+        <button data-variant="B" aria-pressed="false">B · slim banner</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="phone" lang="ca" data-frame>
+        <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+        <div class="scroll" data-scroll>
+          <nav class="crumbs">Inici › Barcelona › Vallès Oriental › <b>Concerts</b></nav>
+          <span class="state"><svg class="ico"><use href="#i-clock"/></svg>Comença d'aquí a 3 hores</span>
+          <h1 class="h1">Concert d'Arribar i ploure</h1>
+          <div class="byline"><span>Publicat per <b style="color:var(--fg-strong);font-weight:500">Esdeveniments.cat</b></span><span class="sp"></span><button class="iconbtn" aria-label="Comparteix"><svg><use href="#i-share"/></svg></button><button class="iconbtn" aria-label="Desa"><svg><use href="#i-heart"/></svg></button></div>
+          <div class="facts">
+            <div class="fact"><svg class="ico"><use href="#i-cal"/></svg><span>Divendres, 4 de setembre del 2026</span></div>
+            <div class="fact"><svg class="ico"><use href="#i-clock"/></svg><span>Comença a les 22:30</span></div>
+          </div>
+          <div class="festa festa-full">
+            <p class="eyebrow"><span class="n">1</span>Part de la Festa Major</p>
+            <h3>Festa Major de Llinars del Vallès 2026</h3>
+            <p class="dates">Del 28 d'agost al 13 de setembre · 100 actes</p>
+            <h4 class="day-h"><time datetime="2026-09-04">Divendres, 4 de setembre</time><span class="count" data-slot="daycount">9 actes</span></h4>
+            <ul class="acts" data-slot="sameday"></ul>
+            <a class="more-day" href="#programa" data-slot="moreday">Veure els 9 actes del dia</a>
+            <a class="btn" href="#programa"><span class="n">2</span>Veure el programa complet</a>
+            <p class="report"><a href="#avisa">Alguna dada no és correcta? Avisa'ns</a></p>
+          </div>
+          <div class="festa festa-slim">
+            <p class="eyebrow">Part de la Festa Major</p>
+            <h3>Festa Major de Llinars del Vallès 2026</h3>
+            <p class="dates">Del 28 d'agost al 13 de setembre · 100 actes</p>
+            <a class="btn" href="#programa">Veure el programa complet</a>
+            <p class="report"><a href="#avisa">Alguna dada no és correcta? Avisa'ns</a></p>
+          </div>
+          <div class="desc">
+            <h3>Descripció</h3>
+            <p>Concert del grup Arribar i ploure dins la Festa Major de Llinars del Vallès 2026. Lloc i preu encara no publicats per l'organitzador.</p>
+          </div>
+          <div class="end"></div>
+        </div>
+        <div class="actionbar"><span class="ab-when">Dv. 4 set. · 22:30</span><a class="ab-cta" href="#info">Més info</a></div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Placement (phase 1).</b> The block goes after the facts (date, place, price) and before the description. Variant A shows the whole day. Variant B is a slim banner, close to today's link. The same-day read is computed inside the cached EventPageBody, so there is no request-time Suspense gap and zero CLS.</span></li>
+        <li><span><b>Header (phase 1 vs 2).</b> Festa name, year and the day. The festa's dates, total and the "Veure els N actes del dia" link arrive with the backend edition in phase 2, so they hide under Phase 1.</span></li>
+        <li><span><b>Report a change (phase 1).</b> The existing <b>EventReportLink</b> ("Alguna dada no és correcta? Avisa'ns") sits in the footer of the festa block, right below "Veure el programa complet". It opens a prefilled mailto to info@esdeveniments.cat, one link per page, so the copy at the bottom of the event is suppressed.</span></li>
+        <li><span><b>Action bar.</b> EventActionBar, as on /e/[eventId] today: date and time on the left, filled primary "Més info" pill on the right.</span></li>
+        <li><span><b>Link (phase 1).</b> "Veure el programa complet" opens the hub programme. Phase 2 links to the exact day.</span></li>
+        <li><span><b>Acts of the day (phase 1).</b> The other acts of the same festa day, with the current one marked "Ets aquí" and not linked. This is the part a visitor landing from Google needs most.</span></li>
+        <li><span><b>Cap (phase 1).</b> At most 5 acts, 2 before and 3 after the current one, then "Veure els 9 actes del dia" (phase 2). The 01:30 concert is on this day because it belongs to Friday night.</span></li>
+        <li><span><b>Missing data.</b> This act has no venue or price in our data, so those rows are left out, as today.</span></li>
+        <li><span><b>No other act that day (phase 1).</b> The block hides and only the hub link stays. This is the case for a festa published as one event.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="act-desktop" data-variant="A" data-phase="1" hidden>
+    <div class="screen-head">
+      <h2>Act page on desktop</h2>
+      <div class="seg" role="group" aria-label="Scope">
+        <button data-phase="1" aria-pressed="true">Phase 1 · now</button>
+        <button data-phase="2" aria-pressed="false">Phase 2 · full</button>
+      </div>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · full block</button>
+        <button data-variant="B" aria-pressed="false">B · slim banner</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="desktop-wrap" lang="ca">
+        <div class="desktop" data-frame>
+          <div class="scroll" data-scroll>
+            <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+            <div class="ev-cols">
+              <div class="ev-main">
+                <nav class="crumbs">Inici › Barcelona › Vallès Oriental › <b>Concerts</b></nav>
+                <span class="state"><svg class="ico"><use href="#i-clock"/></svg>Comença d'aquí a 3 hores</span>
+                <h1 class="h1">Concert d'Arribar i ploure</h1>
+                <div class="byline"><span>Publicat per <b style="color:var(--fg-strong);font-weight:500">Esdeveniments.cat</b></span><span class="sp"></span><button class="iconbtn" aria-label="Comparteix"><svg><use href="#i-share"/></svg></button><button class="iconbtn" aria-label="Desa"><svg><use href="#i-heart"/></svg></button></div>
+                <div class="facts">
+                  <div class="fact"><svg class="ico"><use href="#i-pin"/></svg><span>Llinars del Vallès, Vallès Oriental</span></div>
+                </div>
+                <div class="festa festa-full">
+                  <p class="eyebrow"><span class="n">1</span>Part de la Festa Major</p>
+                  <h3>Festa Major de Llinars del Vallès 2026</h3>
+                  <p class="dates">Del 28 d'agost al 13 de setembre · 100 actes</p>
+                  <h4 class="day-h"><time datetime="2026-09-04">Divendres, 4 de setembre</time><span class="count" data-slot="daycount">9 actes</span></h4>
+                  <ul class="acts" data-slot="sameday"></ul>
+                  <a class="more-day" href="#programa" data-slot="moreday">Veure els 9 actes del dia</a>
+                  <a class="btn" href="#programa"><span class="n">2</span>Veure el programa complet</a>
+                  <p class="report"><a href="#avisa">Alguna dada no és correcta? Avisa'ns</a></p>
+                </div>
+                <div class="festa festa-slim">
+                  <p class="eyebrow">Part de la Festa Major</p>
+                  <h3>Festa Major de Llinars del Vallès 2026</h3>
+                  <p class="dates">Del 28 d'agost al 13 de setembre · 100 actes</p>
+                  <a class="btn" href="#programa">Veure el programa complet</a>
+                  <p class="report"><a href="#avisa">Alguna dada no és correcta? Avisa'ns</a></p>
+                </div>
+                <div class="desc">
+                  <h3>Descripció</h3>
+                  <p>Concert del grup Arribar i ploure dins la Festa Major de Llinars del Vallès 2026. Lloc i preu encara no publicats per l'organitzador.</p>
+                </div>
+              </div>
+              <aside class="ev-side">
+                <div class="card-bordered">
+                  <div class="fact"><svg class="ico"><use href="#i-cal"/></svg><span>Divendres, 4 de setembre del 2026</span></div>
+                  <div class="fact"><svg class="ico"><use href="#i-clock"/></svg><span>Comença a les 22:30</span></div>
+                  <a class="pill pill-primary" href="#info"><span class="n">3</span>Més info</a>
+                  <a class="pill pill-neutral" href="#cal">Afegeix al calendari</a>
+                </div>
+                <div class="card-bordered">
+                  <div class="fact"><svg class="ico"><use href="#i-pin"/></svg><span>Llinars del Vallès<small>Vallès Oriental</small></span></div>
+                </div>
+                <div class="sponsor">anunci</div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Placement (phase 1).</b> On desktop, EventFacts uses placeOnlyOnDesktop while date, time and the CTA live in EventSidebar. The festa block renders in the left main column right below EventFacts and above EventDescription, visible without competing with the sidebar card. Variant A is the full block, variant B the slim banner.</span></li>
+        <li><span><b>Same-day acts (phase 1).</b> The other acts of the same festa day, with the current one marked "Ets aquí" and not linked. The block replaces the existing FestaMajorHubLink inside EventHeader, so the hub link never appears twice.</span></li>
+        <li><span><b>Sidebar (today).</b> The EventSidebar card keeps full facts (date and time; price omitted because it is unknown, per DESIGN.md), the filled primary "Més info" pill and the neutral "Afegeix al calendari" pill, then the location block and the sponsor card slot below. EventSidebar stays non-sticky per EventSidebar.tsx:20-21, because its content can exceed the viewport and would hide the sponsor card.</span></li>
+        <li><span><b>Report link (phase 1).</b> The existing EventReportLink ("Alguna dada no és correcta? Avisa'ns") sits in the footer of the festa block, one link per page, no new endpoint.</span></li>
+        <li><span><b>Phase toggle.</b> Phase 1 hides the festa dates, the day count and the per-day link, since they need the backend edition. Row hearts stay hidden in both phases; they are phase 3.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="hub-city" data-variant="A" hidden>
+    <div class="screen-head">
+      <h2>Big city on a phone</h2>
+      <div class="seg" role="group" aria-label="Variant">
+        <button data-variant="A" aria-pressed="true">A · with the programme (phase 2)</button>
+        <button data-variant="B" aria-pressed="false">B · today, one event</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="phone" lang="ca" data-frame data-set="badalona">
+        <div class="topbar"><span class="logo">ESDEVENIMENTS<span>.CAT</span></span><span class="lang">Cat</span><span class="entra">Entra</span></div>
+        <div class="scroll" data-scroll>
+          <div data-slot="header"></div>
+          <div class="city-single" hidden>
+            <div class="single">
+              <p><b>L'ajuntament publica aquesta festa com un sol esdeveniment</b>, datat l'1 de maig de 2026. No tenim el programa dividit per actes.</p>
+              <a href="#oficial">Obre el programa oficial a badalona.cat</a>
+            </div>
+          </div>
+          <div class="city-programme">
+            <div class="rail" data-slot="rail"></div>
+            <div data-slot="filters"></div>
+            <div data-slot="programme"></div>
+          </div>
+          <div class="end"></div>
+        </div>
+        <div class="tabbar"><span class="on"><svg><use href="#i-home"/></svg></span><span><svg><use href="#i-agenda"/></svg></span><span><svg><use href="#i-heart"/></svg></span><span><svg><use href="#i-plus"/></svg></span><span><svg><use href="#i-news"/></svg></span></div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Header (phase 2).</b> The dates come from the acts, 7 to 17 May. The council's own event is dated 1 May, so the acts win.</span></li>
+        <li><span><b>One event card (phase 2).</b> The council publishes the festa as one event. The hub says so and links to the official programme.</span></li>
+        <li><span><b>Caveat (phase 2).</b> The list comes from the council's agenda and may not be complete.</span></li>
+        <li><span><b>Membership (phase 2).</b> The council's agenda has 47 events from 1 to 17 May. By my reading 27 are festa acts, 19 are other events and 1 is the generic event. A person reviews the unclear ones before publishing. "Bon Dia, Dimoni!" is kept. "Festival de Jotes" and "Ballada de sardanes" on 17 May, and "La nit dels museus", are left out.</span></li>
+        <li><span><b>Acts that run for days (phase 1).</b> "CERCAVILA PETITA" runs from 9 to 13 May and "Catifa per a Sant Anastasi" from 10 to 17 May. Each shows once, on its first day, with its range, and every day it covers gets a "També" line. The catifa ends at midnight on the 17th, so the 17th has no line.</span></li>
+        <li><span><b>Today (phase 1).</b> At 20:30 the Correfoc at 22:00 is next. Four acts that started with no end time show "ja ha començat".</span></li>
+        <li><span><b>Today, without phase 2 (variant B).</b> One card, the date and the official link. The hub stays out of the index. The generic event page stays indexed, because it is the only page for "festes de maig badalona".</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen" id="model" hidden>
+    <div class="screen-head"><h2>Data model</h2></div>
+    <div class="stage">
+      <div class="model" lang="en">
+        <div class="boxes">
+          <div class="box"><p class="t">festa</p><p class="d">The recurring thing. One row per town and name.</p><code>id, slug, name, city_id, kind</code></div>
+          <div class="arrow">1 → many</div>
+          <div class="box"><p class="t">festa_edition</p><p class="d">One season. The dates live here, so a new season is a new row and old seasons stay as they were. A season can cross the calendar year.</p><code>id, festa_id, season, start_date, end_date, status</code></div>
+          <div class="arrow">1 → many</div>
+          <div class="box"><p class="t">event</p><p class="d">An act. The link is nullable, so nothing else changes.</p><code>…, festa_edition_id NULL</code></div>
+        </div>
+        <div>
+          <h3>Seasonal collections, a second concept</h3>
+          <div class="boxes seasonal">
+            <div class="box"><p class="t">event</p><p class="d">The same act can sit in a town's winter Festa Major and in a Catalonia-wide seasonal collection.</p><code>event_id</code></div>
+            <div class="arrow">many ↔ many</div>
+            <div class="box"><p class="t">event_festivity</p><p class="d">Seasonal collections by slug. Serves GET /api/festivities for /fires-de-nadal, /pessebres-vivents, /cavalcades-de-reis, /carnaval and a future /nadal.</p><code>event_id, festivity_slug, season_year</code></div>
+          </div>
+        </div>
+        <div>
+          <h3>Who reads what</h3>
+          <ul>
+            <li><b>Hub page.</b> <code>GET /festes/{slug}</code> returns the festa, the edition for the year and its acts ordered by start.</li>
+            <li><b>Act page.</b> The event carries <code>festaSlug</code>. The page reads the same cached festa and takes the acts of the same festa day.</li>
+            <li><b>Calendar.</b> <code>GET /festes?from=&amp;to=</code> returns the editions that overlap the range.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Who fills it</h3>
+          <ul>
+            <li><b>Importer.</b> It sends nothing new. A feed has no festa field.</li>
+            <li><b>Backend.</b> It derives membership from the town, the source and the edition's date window, seeded with canonical names, aliases and typical months for the ~50 biggest Catalan cities. In big cities the untitled candidate window is [start - 2d, end + 2d]; uncertain matches go to the review list. An LLM answers once for the acts that are unclear, and the answer is stored. It sets the edition dates from the earliest and latest act.</li>
+            <li><b>Admin.</b> A person can rename a festa, merge two, fix dates and assign acts that the importer missed.</li>
+            <li><b>Fallback.</b> A town with no festa row keeps today's rule, "title contains festa major".</li>
+          </ul>
+        </div>
+      </div>
+      <ol class="notes" lang="en">
+        <li><span><b>Why an edition.</b> The dates change every year. Keeping them per season means the page never has to guess which one it is showing.</span></li>
+        <li><span><b>Why a nullable link.</b> Most events are not part of a festa. They keep working as they do now.</span></li>
+        <li><span><b>Why a fallback.</b> The new tables start empty. The hub keeps working while they fill up.</span></li>
+        <li><span><b>Why two concepts.</b> festa_edition covers town programmes. event_festivity covers Catalonia-wide seasonal collections, so an event can belong to both without a single-FK collision.</span></li>
+        <li><span><b>Why a seed list.</b> Big cities rarely title acts "festa major". Canonical names plus month windows for the ~50 biggest cities keep them from depending on the title rule.</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<script>
+const TODAY = "2026-09-04";
+const NOW = "19:30";
+const DAYS = [
+  { date: "2026-08-28", label: "Divendres, 28 d'agost", chip: "dv. 28", acts: [
+    { t: "17:00", e: "22:00", title: "Bany de nit", pre: true },
+    { t: "17:00", e: "21:00", title: "Jornada d'inflables a l'aigua", pre: true },
+    { t: "22:00", e: "23:00", title: "Monòleg amb Miguel Ángel Marín", pre: true }
+  ]},
+  { date: "2026-08-29", label: "Dissabte, 29 d'agost", chip: "ds. 29", acts: [
+    { t: "16:00", e: "17:00", title: "3x3 popular de bàsquet", pre: true },
+    { t: "17:00", e: "18:00", title: "Memorial Xavi Alcaraz", pre: true },
+    { t: "18:00", e: "19:00", title: "Masterclass d'Aquagym", pre: true },
+    { t: "21:00", e: "23:00", title: "Ballem a la fresca amb DJ Aleix", pre: true },
+    { t: "21:00", e: "23:00", title: "Passejada familiar nocturna amb pintxo de botifarra", pre: true }
+  ]},
+  { date: "2026-08-30", label: "Diumenge, 30 d'agost", chip: "dg. 30", acts: [
+    { t: "10:00", e: "20:00", title: "Botigues al carrer", pre: true },
+    { t: "16:30", e: "18:00", title: "Gimcana infantil", pre: true },
+    { t: "17:30", e: "17:45", title: "Homenatge a la vida", pre: true },
+    { t: "17:45", e: "18:45", title: "Desfilada de vestits de paper", pre: true }
+  ]},
+  { date: "2026-09-03", label: "Dijous, 3 de setembre", chip: "dj. 3", acts: [
+    { t: "18:00", e: "20:00", title: "Obrim el rocòdrom de l'Escola Ginebró", pre: true }
+  ]},
+  { date: "2026-09-04", label: "Divendres, 4 de setembre", chip: "Avui", acts: [
+    { t: "12:00", e: "13:00", title: "Missa pels malalts i la gent gran" },
+    { t: "18:45", e: "19:00", title: "Arribada del Gegant Boig i lliurament de la clau del poble" },
+    { t: "19:00", e: "20:00", title: "Seguici de Festa Major i repic de campanes" },
+    { t: "21:00", title: "Nit africana" },
+    { t: "21:00", e: "23:00", title: "Sopar popular de Festa Major" },
+    { t: "21:00", e: "22:00", title: "Tret d'inici, focs a l'antiga i ballada d'El Borni" },
+    { t: "22:30", title: "Concert d'Arribar i ploure" },
+    { t: "22:30", title: "Gimcana nocturna" }
+  ]},
+  { date: "2026-09-05", label: "Dissabte, 5 de setembre", chip: "ds. 5", acts: [
+    { t: "01:30", e: "05:00", title: "Concert 'DJ Dolça'" },
+    { t: "08:00", e: "09:30", title: "Torneig de petanca de Festa Major" },
+    { t: "08:30", e: "10:00", title: "Masterclass de hatha ioga amb esmorzar saludable" },
+    { t: "09:00", e: "10:00", title: "La Milla de Llinars 'VII memorial Jordi Gual corre per l'ELA'" },
+    { t: "09:30", e: "11:00", title: "25è concurs d'allioli i botifarrada popular" },
+    { t: "10:00", title: "Bany i taller de so" },
+    { t: "10:00", e: "12:00", title: "Jornada lúdica de tennis i activitats en família" },
+    { t: "10:30", e: "13:30", title: "Bitlles catalanes" },
+    { t: "11:00", e: "13:00", title: "Circ en família: taller de circ" },
+    { t: "11:30", e: "13:00", title: "Bingo musical amb playback" },
+    { t: "11:30", e: "13:00", title: "Taller i experiència sonora per a infants i famílies" },
+    { t: "13:00", e: "14:00", title: "Guerra d'aigua entre blaus i vermells" },
+    { t: "16:00", e: "18:00", title: "Escacs a la fresca" },
+    { t: "17:00", e: "18:00", title: "Baixada de carretes" },
+    { t: "18:00", e: "19:00", title: "Espectacle de circ 'El somni d'un Pardal'" },
+    { t: "19:00", e: "20:00", title: "Masterclass de zumba" },
+    { t: "19:00", e: "21:00", title: "Cluedo en viu" },
+    { t: "19:30", e: "21:00", title: "Cantada d'havaneres amb 'Les anxovetes'" },
+    { t: "21:30", e: "23:00", title: "Correboig amb la xaranga 'Zebrass marching band'" },
+    { t: "23:00", title: "Orquestra de versions 'Les reines del mambo'" },
+    { t: "", title: "Concert d'Hotel Cochambre" }
+  ]},
+  { date: "2026-09-06", label: "Diumenge, 6 de setembre", chip: "dg. 6", acts: [
+    { t: "01:00", e: "05:00", title: "DJ Sendo" },
+    { t: "08:00", e: "14:00", title: "XIII trobada de motos clàssiques" },
+    { t: "09:00", e: "10:00", title: "Suau despertar" },
+    { t: "09:30", e: "10:30", title: "Bicicletada lenta" },
+    { t: "10:00", e: "12:00", title: "Ioga per a embarassades i famílies amb nens" },
+    { t: "10:00", e: "12:00", title: "Torneig de rummikub" },
+    { t: "10:00", e: "19:00", title: "Torneig social de billar a tres bandes per equips" },
+    { t: "", title: "Lli'n'dansa: la festa batega amb ritme i color!" },
+    { t: "", title: "Menjada de flams i estirada de corda" },
+    { t: "", title: "Concurs de paelles i dinar de germanor" },
+    { t: "", title: "Migdiada popular" },
+    { t: "", title: "Futbol al fang" },
+    { t: "", title: "Exhibició de balls de saló" },
+    { t: "", title: "Concert Miki Núñez" },
+    { t: "", title: "Estirada de llengua" },
+    { t: "", title: "Concert amb el grup 'Els pipes'" },
+    { t: "", title: "Concert amb el grup 'Flashy cream'" }
+  ]},
+  { date: "2026-09-07", label: "Dilluns, 7 de setembre", chip: "dl. 7", count: 16, sample: true, acts: [
+    { t: "01:30", e: "03:00", title: "DJ Ambros" }
+  ]},
+  { date: "2026-09-08", label: "Dimarts, 8 de setembre", chip: "dt. 8", count: 16, sample: true },
+  { date: "2026-09-10", label: "Dijous, 10 de setembre", chip: "dj. 10", count: 1, sample: true },
+  { date: "2026-09-11", label: "Divendres, 11 de setembre", chip: "dv. 11", count: 2, sample: true },
+  { date: "2026-09-12", label: "Dissabte, 12 de setembre", chip: "ds. 12", count: 2, sample: true },
+  { date: "2026-09-13", label: "Diumenge, 13 de setembre", chip: "dg. 13", count: 3, sample: true }
+];
+const ACT_TODAY = "Concert d'Arribar i ploure";
+const CITY_TODAY = "2026-05-16";
+const CITY_NOW = "20:30";
+const CITY_DAYS = [
+  { date: "2026-05-07", label: "Dijous, 7 de maig", chip: "dj. 7", acts: [
+    { t: "10:00", title: "Bon Dia, Dimoni!" }
+  ]},
+  { date: "2026-05-08", label: "Divendres, 8 de maig", chip: "dv. 8", acts: [
+    { t: "19:00", title: "PREGÓ" },
+    { t: "20:00", title: "CONCERT DEL PREGÓ- LA REINA DEL POP" },
+    { t: "21:15", title: "Nit del Mono" },
+    { t: "22:00", title: "CONCERT DE FESTES - ELS CATARRES" }
+  ]},
+  { date: "2026-05-09", label: "Dissabte, 9 de maig", chip: "ds. 9", acts: [
+    { t: "11:00", e: "13:30", until: "2026-05-13", title: "CERCAVILA PETITA" },
+    { t: "18:00", title: "BADAGEGANTS: Va de Reis" }
+  ]},
+  { date: "2026-05-10", label: "Diumenge, 10 de maig", chip: "dg. 10", acts: [
+    { t: "", e: "00:00", until: "2026-05-17", title: "Catifa per a Sant Anastasi" },
+    { t: "18:00", title: "Ball de Festa Major per a la Gent Gran" },
+    { t: "19:00", title: "NIT DE SANT ANASTASI" },
+    { t: "22:00", e: "23:00", title: "Nit de Sant Anastasi - CREMADA DEL DIMONI" },
+    { t: "23:30", title: "CONCERT DE FESTES - ÁLVARO DE LUNA" },
+    { t: "23:30", e: "00:30", title: "Ball del Micaco" }
+  ]},
+  { date: "2026-05-11", label: "Dilluns, 11 de maig", chip: "dl. 11", acts: [
+    { t: "08:00", title: "FESTIVITAT DE SANT ANASTASI" },
+    { t: "13:00", title: "DINAR POPULAR I LA TRESCA I LA VERDESCA" },
+    { t: "18:30", title: "Ballada de Sardanes" },
+    { t: "21:30", title: "Ball de Gralles" }
+  ]},
+  { date: "2026-05-12", label: "Dimarts, 12 de maig", chip: "dt. 12", acts: [
+    { t: "17:30", e: "19:00", title: "Contes de Maig: Els pescadors i el Dimoni" },
+    { t: "18:00", title: "RACÓ ÍNTIM" },
+    { t: "22:00", title: "Concert GUILLEM BAUTISTA" }
+  ]},
+  { date: "2026-05-16", label: "Dissabte, 16 de maig", chip: "Avui", acts: [
+    { t: "", title: "CONCERT DE CAL TXIRINGU: REMEI DE CA LA FRESCA" },
+    { t: "10:00", title: "CERCABÈSTIA" },
+    { t: "18:00", title: "CONCERT - LA DONA DEL SAC" },
+    { t: "18:00", title: "Mostra de Dansa" },
+    { t: "20:00", title: "CONCERT DE LA BANDA SIMFÒNICA DE BADALONA" },
+    { t: "22:00", title: "CORREFOC" }
+  ]},
+  { date: "2026-05-17", label: "Diumenge, 17 de maig", chip: "dg. 17", acts: [
+    { t: "08:00", title: "DIADA CASTELLERA" }
+  ]}
+];
+const SETS = {
+  llinars: { days: DAYS, today: TODAY, now: NOW },
+  badalona: { days: CITY_DAYS, today: CITY_TODAY, now: CITY_NOW }
+};
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const mins = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const shiftDay = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const afterMidnight = (a) => Boolean(a.t) && a.t.slice(0, 5) !== "00:00" && Number(a.t.slice(0, 2)) < 6;
+const festaDay = (a) => (afterMidnight(a) ? shiftDay(a.d, -1) : a.d);
+const dayDiff = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+const untimed = (a) => !a.t || a.t.slice(0, 5) === "00:00";
+const MONTHS = ["de gener", "de febrer", "de març", "d'abril", "de maig", "de juny", "de juliol", "d'agost", "de setembre", "d'octubre", "de novembre", "de desembre"];
+const dayMonth = (date) => `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
+// Minutes from 06:00 of the act's festa day to the start and end of its window.
+const startAbs = (a) => (untimed(a) ? -360 : afterMidnight(a) ? 1080 + mins(a.t) : mins(a.t) - 360);
+const endAbs = (a) => {
+  if (a.until) return dayDiff(festaDay(a), a.until) * 1440 + (a.e ? mins(a.e) : 1440) - 360;
+  if (!a.e) return startAbs(a) + 1440;
+  return startAbs(a) + ((mins(a.e) - mins(a.t) + 1440) % 1440 || 1440);
+};
+const sortKey = (a) => (untimed(a) ? 2000 : startAbs(a));
+const allOf = (set) => set.days.flatMap((d) => (d.acts || []).map((a) => ({ ...a, d: d.date })));
+const actsOn = (set, date) => allOf(set).filter((a) => festaDay(a) === date).sort((x, y) => sortKey(x) - sortKey(y));
+const coversOn = (set, date) => allOf(set).filter((a) => a.until && festaDay(a) < date && endAbs(a) > dayDiff(festaDay(a), date) * 1440);
+const dayCount = (d, set) => actsOn(set, d.date).length + (d.sample ? d.count : 0);
+const totalOf = (set) => set.days.reduce((n, d) => n + dayCount(d, set), 0);
+const heart = '<svg><use href="#i-heart"/></svg>';
+const heartSolid = '<svg><use href="#i-heart-solid"/></svg>';
+const countLabel = (n) => `${n} ${n === 1 ? "acte" : "actes"}`;
+
+function slot(a) {
+  if (untimed(a)) return "";
+  const h = Number(a.t.slice(0, 2));
+  return h < 6 ? "nit" : h < 13 ? "mati" : h < 20 ? "tarda" : "vespre";
+}
+
+function state(a, date, set) {
+  if (untimed(a)) return date > set.today || dayDiff(date, set.today) * 1440 < endAbs(a) ? "" : "past";
+  const now = (mins(set.now) - 360 + 1440) % 1440 + dayDiff(date, set.today) * 1440;
+  if (now < startAbs(a)) return "";
+  if (now >= endAbs(a)) return "past";
+  return a.e ? "live" : "started";
+}
+
+function actRow(a, date, current, set) {
+  const st = state(a, date, set);
+  const time = a.t
+    ? `${a.t}${a.e ? `<small>a ${a.e}</small>` : ""}`
+    : '<small>consultar horaris</small>';
+  const meta = [
+    a.pre ? '<span class="tag">acte previ</span>' : "",
+    afterMidnight(a) ? '<span class="tag">de matinada</span>' : "",
+    a.until ? `<span class="tag">del ${dayMonth(a.d)} al ${dayMonth(a.until)}</span>` : "",
+    st === "live" ? '<span class="live"><i></i>En curs</span>' : "",
+    st === "started" ? '<span class="tag">ja ha començat</span>' : "",
+    current ? '<span class="live">Ets aquí</span>' : ""
+  ].join("");
+  const title = current ? `<span class="title">${a.title}</span>` : `<a class="title" href="#acte">${a.title}</a>`;
+  return `<li class="act ${st === "past" ? "is-past" : ""} ${current ? "is-current" : ""}" data-slot="${slot(a)}" data-saved="0">
+    <span class="time">${time}</span>
+    <span><span class="body">${title}</span><span class="meta">${meta}</span></span>
+    <button class="heart" aria-label="Desa l'acte" aria-pressed="false">${heart}</button>
+  </li>`;
+}
+
+function daySection(d, i, set) {
+  const listed = actsOn(set, d.date);
+  const n = dayCount(d, set);
+  const rows = listed.map((a) => actRow(a, d.date, false, set)).join("");
+  const body = `${rows ? `<ul class="acts">${rows}</ul>` : ""}${d.sample ? `<p class="sample day-sample">${countLabel(d.count)} ${d.count === 1 ? "no inclòs" : "no inclosos"} en aquesta mostra</p>` : ""}<p class="sample notime" hidden></p>`;
+  const also = coversOn(set, d.date).map((a) => `<p class="also" data-slot="${slot(a)}" data-saved="0"><b>També:</b> ${a.title}, fins al ${dayMonth(a.until)}</p>`).join("");
+  const prev = set.days[i - 1];
+  const next = set.days[i + 1];
+  return `<section class="day ${d.date === set.today ? "is-today" : ""}" id="${d.date}" data-day="${d.date}" data-count="${n}">
+    <h3 class="day-h"><time datetime="${d.date}">${d.label}</time><span class="count">${countLabel(n)}</span></h3>
+    ${also}
+    ${body}
+    <div class="day-nav">
+      <button ${prev ? `data-day="${prev.date}"` : "disabled"}>${prev ? `← ${prev.chip}` : "Inici"}</button>
+      <button ${next ? `data-day="${next.date}"` : "disabled"}>${next ? `${next.chip} →` : "Fi"}</button>
+    </div>
+  </section>`;
+}
+
+function headerMarkup(set, variant = "A") {
+  if (set === SETS.badalona) {
+    const sub = variant === "B"
+      ? `<p class="sub">1 de maig de 2026</p>`
+      : `<p class="sub"><span class="n">1</span>Del 7 al 17 de maig · ${totalOf(set)} actes · ${set.days.length} dies</p>
+    <div class="single"><span class="n">2</span>
+      <p><b>L'ajuntament publica aquesta festa com un sol esdeveniment</b>, datat l'1 de maig. Aquest programa ve de la seva agenda i pot no ser complet.</p>
+      <a href="#oficial">Obre el programa oficial a badalona.cat</a>
+    </div>`;
+    return `<nav class="crumbs">Inici › Festes majors › Barcelonès</nav>
+    <h1 class="h1">Festes de Maig de Badalona 2026</h1>
+    ${sub}`;
+  }
+  return `<nav class="crumbs">Inici › Festes majors › Vallès Oriental</nav>
+    <h1 class="h1">Festa Major de Llinars del Vallès 2026</h1>
+    <p class="sub"><span class="n">1</span>Del 28 d'agost al 13 de setembre · ${totalOf(set)} actes · ${set.days.length} dies</p>
+    <div class="cover"><span class="n">2</span>Cartell de la festa o imatge del primer acte amb imatge</div>`;
+}
+
+function railMarkup(set) {
+  const fromToday = set.days.filter((d) => d.date >= set.today);
+  const list = fromToday.length ? fromToday : set.days;
+  return list.map((d) => `<a class="daychip ${d.date < set.today ? "is-past" : ""}" href="#${d.date}" data-day="${d.date}">${d.chip}<span class="nacts">${dayCount(d, set)}</span></a>`).join("");
+}
+
+function filtersMarkup() {
+  const slots = [["mati", "Matí"], ["tarda", "Tarda"], ["vespre", "Vespre"], ["nit", "Nit"]];
+  return `<div class="filters" role="group" aria-label="Filtres"><span class="n" style="align-self:center">5</span>
+    <button class="filter is-active" data-filter="all" aria-pressed="true">Tots</button>
+    ${slots.map(([key, label]) => `<button class="filter" data-filter="slot:${key}" aria-pressed="false">${label}</button>`).join("")}
+    <button class="filter" data-filter="saved" aria-pressed="false">Els meus actes</button>
+  </div>`;
+}
+
+function programmeMarkup(set) {
+  const past = set.days.filter((d) => d.date < set.today);
+  const rest = set.days.filter((d) => d.date >= set.today);
+  const pastHtml = past.map((d) => daySection(d, set.days.indexOf(d), set)).join("");
+  const restHtml = rest.map((d) => daySection(d, set.days.indexOf(d), set)).join("");
+  const toggle = past.length
+    ? `<button class="past-toggle" aria-expanded="false"><span><span class="n">7</span>${past.length} ${past.length === 1 ? "dia ja passat" : "dies ja passats"}</span><span>Mostra'ls</span></button><div class="past-days" hidden>${pastHtml}</div>`
+    : "";
+  return `${toggle}${restHtml}`;
+}
+
+function fillSlots() {
+  $$("[data-frame]").forEach((frame) => {
+    const set = SETS[frame.dataset.set || "llinars"];
+    const put = (name, html) => { const el = $(`[data-slot="${name}"]`, frame); if (el) el.innerHTML = html; };
+    put("header", headerMarkup(set));
+    put("rail", railMarkup(set));
+    put("filters", filtersMarkup());
+    put("programme", programmeMarkup(set));
+  });
+  const list = actsOn(SETS.llinars, TODAY);
+  const idx = list.findIndex((a) => a.title === ACT_TODAY);
+  const from = Math.max(0, Math.min(idx - 2, list.length - 5));
+  $$('[data-slot="sameday"]').forEach((el) => {
+    el.innerHTML = list.slice(from, from + 5).map((a) => actRow(a, TODAY, a.title === ACT_TODAY, SETS.llinars)).join("");
+  });
+  $$('[data-slot="daycount"]').forEach((el) => { el.textContent = countLabel(list.length); });
+  $$('[data-slot="moreday"]').forEach((el) => { el.textContent = `Veure els ${list.length} actes del dia`; el.hidden = list.length <= 5; });
+}
+
+function setDay(frame, date, scroll, instant) {
+  const scroller = $("[data-scroll]", frame);
+  $$(".day", frame).forEach((d) => {
+    d.classList.toggle("is-active", d.dataset.day === date);
+    if (frame.dataset.variant === "B") d.hidden = false;
+  });
+  $$(".daychip", frame).forEach((c) => c.classList.toggle("is-active", c.dataset.day === date));
+  const chip = $(`.daychip[data-day="${date}"]`, frame);
+  const rail = chip && chip.closest(".rail");
+  if (chip && rail) rail.scrollTo({ left: chip.offsetLeft - rail.clientWidth / 2 + chip.offsetWidth / 2, behavior: "auto" });
+  if (!scroll) return;
+  const target = $(`.day[data-day="${date}"]`, frame);
+  if (!target) return;
+  const past = target.closest(".past-days");
+  if (past && past.hidden) {
+    past.hidden = false;
+    $(".past-toggle", frame).setAttribute("aria-expanded", "true");
+    $(".past-toggle span:last-child", frame).textContent = "Amaga'ls";
+  }
+  const top = target.offsetTop - stickyHeight(frame) - 4;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scroller.scrollTo({ top, behavior: reduce || instant ? "auto" : "smooth" });
+}
+
+function stickyHeight(frame) {
+  const rail = $(".rail", frame);
+  return rail && getComputedStyle(rail).position === "sticky" ? rail.offsetHeight : 0;
+}
+
+function spy(frame) {
+  const scroller = $("[data-scroll]", frame);
+  let ticking = false;
+  scroller.addEventListener("scroll", () => {
+    if (ticking || frame.dataset.variant === "B") return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const line = scroller.getBoundingClientRect().top + stickyHeight(frame) + 24;
+      let current = null;
+      $$(".day", frame).forEach((d) => { if (d.hidden || d.closest("[hidden]")) return; if (d.getBoundingClientRect().top <= line) current = d.dataset.day; });
+      if (current) {
+        $$(".daychip", frame).forEach((c) => c.classList.toggle("is-active", c.dataset.day === current));
+      }
+    });
+  });
+}
+
+function applyFilters(frame) {
+  const active = $$(".filter.is-active", frame).map((b) => b.dataset.filter);
+  const slots = active.filter((f) => f.startsWith("slot:")).map((f) => f.slice(5));
+  const saved = active.includes("saved");
+  const bySlot = slots.length > 0;
+  $$(".act, .also", frame).forEach((li) => {
+    const ok = (!bySlot || (li.dataset.slot !== "" && slots.includes(li.dataset.slot))) && (!saved || li.dataset.saved === "1");
+    li.hidden = !ok;
+  });
+  const filtering = bySlot || saved;
+  $$(".day", frame).forEach((day) => {
+    const count = $(".count", day);
+    if (day.querySelector(".day-sample")) {
+      day.hidden = filtering;
+      if (count) count.textContent = countLabel(Number(day.dataset.count));
+      return;
+    }
+    const n = $$(".act:not([hidden])", day).length;
+    const timeless = $$('.act[data-slot=""]', day).length;
+    if (count) count.textContent = countLabel(n);
+    if (frame.dataset.variant === "A") day.hidden = n === 0 && !(bySlot && timeless > 0);
+    const note = $(".notime", day);
+    if (note) {
+      note.hidden = !(bySlot && timeless > 0);
+      note.textContent = `${countLabel(timeless)} sense hora`;
+    }
+  });
+  const hiddenDay = (date) => { const day = $(`.day[data-day="${date}"]`, frame); return Boolean(day && day.hidden); };
+  $$(".daychip", frame).forEach((c) => { c.hidden = hiddenDay(c.dataset.day); });
+  $$(".day-nav button[data-day]", frame).forEach((b) => { b.hidden = hiddenDay(b.dataset.day); });
+}
+
+function wireFrame(frame) {
+  const set = SETS[frame.dataset.set || "llinars"];
+  frame.dataset.variant = frame.closest(".screen").dataset.variant;
+  frame.addEventListener("click", (ev) => {
+    const chip = ev.target.closest(".daychip");
+    if (chip) { ev.preventDefault(); history.replaceState(null, "", chip.getAttribute("href")); setDay(frame, chip.dataset.day, true); return; }
+    const nav = ev.target.closest(".day-nav button[data-day]");
+    if (nav) { setDay(frame, nav.dataset.day, true); return; }
+    const heartBtn = ev.target.closest(".heart");
+    if (heartBtn) {
+      const li = heartBtn.closest(".act");
+      const on = heartBtn.getAttribute("aria-pressed") !== "true";
+      heartBtn.setAttribute("aria-pressed", on);
+      heartBtn.innerHTML = on ? heartSolid : heart;
+      li.dataset.saved = on ? "1" : "0";
+      applyFilters(frame);
+      return;
+    }
+    const filter = ev.target.closest(".filter");
+    if (filter) {
+      const all = $$(".filter", frame);
+      if (filter.dataset.filter === "all") {
+        all.forEach((b) => b.classList.toggle("is-active", b === filter));
+      } else {
+        filter.classList.toggle("is-active");
+        $(".filter[data-filter='all']", frame).classList.toggle("is-active", $$(".filter.is-active", frame).length === 0);
+      }
+      all.forEach((b) => b.setAttribute("aria-pressed", String(b.classList.contains("is-active"))));
+      applyFilters(frame);
+      return;
+    }
+    const past = ev.target.closest(".past-toggle");
+    if (past) {
+      const box = $(".past-days", frame);
+      box.hidden = !box.hidden;
+      past.setAttribute("aria-expanded", String(!box.hidden));
+      $("span:last-child", past).textContent = box.hidden ? "Mostra'ls" : "Amaga'ls";
+    }
+  });
+  spy(frame);
+  setDay(frame, set.today, false);
+}
+
+function setVariant(screen, variant) {
+  screen.dataset.variant = variant;
+  $$(".seg button[data-variant]", screen).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.variant === variant)));
+  const frame = $("[data-frame]", screen);
+  const set = SETS[frame.dataset.set || "llinars"];
+  frame.dataset.variant = variant;
+  if (frame.dataset.set === "badalona") {
+    $('[data-slot="header"]', frame).innerHTML = headerMarkup(set, variant);
+    $(".city-programme", frame).hidden = variant === "B";
+    $(".city-single", frame).hidden = variant !== "B";
+  }
+  setDay(frame, set.today, true, true);
+  applyFilters(frame);
+}
+
+function fitDesktop() {
+  $$(".desktop-wrap").forEach((wrap) => {
+    const el = $(".desktop", wrap);
+    if (!el || !wrap.clientWidth) return;
+    const s = Math.min(1, wrap.clientWidth / 1280);
+    el.style.transform = `scale(${s})`;
+    wrap.style.height = `${el.offsetHeight * s + 2}px`;
+  });
+}
+
+function setPhase(screen, phase) {
+  screen.dataset.phase = phase;
+  $$(".seg button[data-phase]", screen).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.phase === phase)));
+  const frame = $("[data-frame]", screen);
+  if (!frame) return;
+  if (phase === "1") {
+    const saved = $('.filter[data-filter="saved"]', frame);
+    if (saved && saved.classList.contains("is-active")) {
+      saved.classList.remove("is-active");
+      saved.setAttribute("aria-pressed", "false");
+      const all = $(".filter[data-filter='all']", frame);
+      if (all && $$(".filter.is-active", frame).length === 0) {
+        all.classList.add("is-active");
+        all.setAttribute("aria-pressed", "true");
+      }
+    }
+  }
+  applyFilters(frame);
+}
+
+fillSlots();
+$$("[data-frame]").forEach(wireFrame);
+fitDesktop();
+addEventListener("resize", fitDesktop);
+$$(".tab").forEach((tab) => tab.addEventListener("click", () => {
+  $$(".tab").forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
+  $$(".screen").forEach((s) => { s.hidden = s.id !== tab.dataset.screen; });
+  fitDesktop();
+}));
+$$(".seg button[data-variant]").forEach((btn) => btn.addEventListener("click", () => setVariant(btn.closest(".screen"), btn.dataset.variant)));
+$$(".seg button[data-phase]").forEach((btn) => btn.addEventListener("click", () => setPhase(btn.closest(".screen"), btn.dataset.phase)));
+</script>
+</body>
+</html>

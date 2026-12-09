@@ -299,6 +299,20 @@ const ROUTE_SCOPES: Record<
   RouteMessagesScope,
   { layouts: string[]; files: string[] }
 > = {
+  directory: {
+    layouts: [
+      "app/[locale]/fires-de-nadal/layout.tsx",
+      "app/[locale]/pessebres-vivents/layout.tsx",
+      "app/[locale]/cavalcades-de-reis/layout.tsx",
+      "app/[locale]/carnaval/layout.tsx",
+      "app/[locale]/festes-majors/layout.tsx",
+      "app/[locale]/festa-major/layout.tsx",
+    ],
+    files: [
+      "components/ui/directory/",
+      "components/ui/festaMajor/FestaMajorProgrammeControls.tsx",
+    ],
+  },
   publish: {
     layouts: ["app/[locale]/publica/layout.tsx"],
     files: [

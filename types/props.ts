@@ -24,6 +24,7 @@ export interface PublishDraftPanelProps {
 export interface PosterAutofillCardProps {
   /** Existing poster already attached to the form, if any. */
   currentImageFile: File | null;
+  getDraftId?: () => string | undefined;
   /** Preview URL of the currently attached poster, if any. */
   currentImagePreview: string | null;
   /** Whether the user is authenticated (drives copy without extra redirects). */
@@ -156,6 +157,8 @@ export interface DetailSectionTrackerProps {
   className?: string;
 }
 import {
+  BreadcrumbItem,
+  ListProps,
   Option,
   GroupedOption,
   PageData,
@@ -176,17 +179,25 @@ import { CategorySummaryResponseDTO } from "types/api/category";
 import { RegionsGroupedByCitiesResponseDTO } from "types/api/region";
 import { PriceFilterValue, RouteSegments, URLQueryParams } from "types/url-filters";
 import type { FilterKey } from "types/filters";
-import type { NewsSummaryResponseDTO } from "types/api/news";
+import type { NewsListResult, NewsSummaryResponseDTO } from "types/api/news";
 import type { AppLocale, NonDefaultLocale } from "types/i18n";
 import type { EventFormProps, EventPriceFormFields } from "types/event";
 import type {
+  FestaMajorAct,
+  FestaMajorCalendar,
+  FestaMajorDayRailOption,
   FestaMajorEdition,
   FestaMajorEditionSummary,
   FestaMajorFestaLink,
   FestaMajorPageData,
   FestaMajorTownSummary,
 } from "types/festa-major";
-import type { FestivityListItem, FestivitySlug } from "types/festivity";
+import type {
+  DirectoryMonthOption,
+  DirectoryRegionOption,
+  FestivityListItem,
+  FestivitySlug,
+} from "types/festivity";
 
 // Google Scripts and WebsiteSchema no longer require nonce props (relaxed CSP)
 
@@ -260,6 +271,8 @@ export interface EventCardListProps {
   inlineSlot?: ReactNode;
   /** 0-based index after which `inlineSlot` renders (clamped to the last item). */
   inlineSlotAfterIndex?: number;
+  /** Extra props (e.g. data-* filters, hidden) merged onto each card's `<li>`. */
+  getItemProps?: ListProps<ListEvent>["getItemProps"];
 }
 
 /** Server card options: `row` layout (news article event lists) and the home carousel. */
@@ -1079,9 +1092,7 @@ export interface NewsPaginationProps {
 }
 
 export interface NewsListProps {
-  newsPromise: Promise<
-    import("./api/event").PagedResponseDTO<NewsSummaryResponseDTO>
-  >;
+  newsPromise: Promise<NewsListResult>;
   citiesPromise: Promise<
     import("./api/event").PagedResponseDTO<
       import("./api/city").CitySummaryResponseDTO
@@ -1563,23 +1574,71 @@ export interface FestaMajorProgrammeProps {
   locale: AppLocale;
   /** Madrid YYYY-MM-DD: acts whose page is gone (actHasPage) aren't linked. */
   today: string;
+  /** Madrid calendar YYYY-MM-DD for actHasPage expiry (default: `today`, which is a festa day). */
+  calendarToday?: string;
   /** Mute the days before `today`. */
   mutePast?: boolean;
   /** Heading for a festa without its own name. */
   ownFestaLabel: string;
+  /** Deterministic "now" for tests; the page passes the request instant. */
+  now?: Date;
+  /** Day rail + time-of-day filters on the primary edition (main programme only). */
+  showControls?: boolean;
 }
 
-export interface FestaMajorTownListProps {
-  towns: FestaMajorTownSummary[];
+export interface FestaMajorProgrammeControlsProps {
+  days: FestaMajorDayRailOption[];
+  hasSlots: boolean;
+  programmeAnchorId: string;
+  children: ReactNode;
+}
+
+export interface FestaMajorActBlockProps {
+  citySlug: string;
+  festaLabel: string;
+  year: number;
+  festaDay: string;
+  acts: FestaMajorAct[];
+  currentActId: string;
   locale: AppLocale;
+  report: EventReportLinkProps;
+}
+
+export interface FestaMajorTownGridProps {
+  groups: [string, FestaMajorTownSummary[]][];
+  locale: AppLocale;
+  /** Madrid YYYY-MM-DD; detects wrapped next-year months and ended reference editions. */
+  today: string;
   /** Heading level of the month headings. */
   headingLevel: "h2" | "h3";
-  /** Lists festes already on under this YYYY-MM-DD date's month, not their start's. */
-  today?: string;
   /** Gives each month section its `#mes-MM` id (once per page). */
   monthAnchors?: boolean;
   /** Adds each town's comarca; off on a comarca's own page. Default true. */
   showRegion?: boolean;
+}
+
+export interface FestaMajorDirectoryProps {
+  calendar: FestaMajorCalendar;
+  locale: AppLocale;
+  today: string;
+  showRegion?: boolean;
+  calendarTitle?: string;
+}
+
+export interface FestaMajorSpotlightProps {
+  title: string;
+  towns: FestaMajorTownSummary[];
+  locale: AppLocale;
+  today: string;
+  showRegion?: boolean;
+  testId?: string;
+}
+
+export interface FestaMajorStatsProps {
+  townCount: number;
+  weekendCount: number;
+  upcomingCount: number;
+  locale: AppLocale;
 }
 
 export interface FestaMajorFestaListProps {
@@ -1604,6 +1663,8 @@ export interface FestaMajorPreviousYearProps {
 export interface FestaMajorPageViewProps {
   data: FestaMajorPageData;
   locale: AppLocale;
+  /** Deterministic "now" for tests; the server defaults to new Date() after connection(). */
+  now?: Date;
 }
 
 export interface FestaMajorLinkListProps {
@@ -1637,8 +1698,47 @@ export interface FestivityActListProps {
   intro?: string;
   items: FestivityListItem[];
   locale: AppLocale;
+  /** Which directory section the list feeds: "pending" renders a card grid, "past" a foldable details. */
+  section: "pending" | "past";
+  /** Opens the past `<details>` on load (no upcoming or pending items). */
+  defaultOpen?: boolean;
   /** Mutes the rows: events that are over. */
   muted?: boolean;
+}
+
+/** One compact directory row shared by the pending and past lists. */
+export interface FestivityActRowProps {
+  item: FestivityListItem;
+  locale: AppLocale;
+  section: "pending" | "past";
+  muted?: boolean;
+}
+
+/** Left-aligned hub header: breadcrumb trail minus the current page, title, lead, live stats. */
+export interface HubHeaderProps {
+  breadcrumbs: BreadcrumbItem[];
+  title: string;
+  lead?: string;
+  stats?: ReactNode;
+}
+
+export interface DirectoryFilterBarProps {
+  regions: DirectoryRegionOption[];
+  totalUpcoming: number;
+  totalPending: number;
+  totalPast: number;
+  /** Shows the "Quan" pills; off when there are no upcoming dates to filter. */
+  showWhenFilter?: boolean;
+  /** Month rail options (festes majors hubs); replaces the sticky controls row. */
+  months?: DirectoryMonthOption[];
+  children: ReactNode;
+}
+
+export interface DirectoryMonthRailProps {
+  months: DirectoryMonthOption[];
+  /** Live counts per two-digit month, updated as filters run. */
+  counts: Record<string, number>;
+  ariaLabel: string;
 }
 
 export interface FestivityPageViewProps {

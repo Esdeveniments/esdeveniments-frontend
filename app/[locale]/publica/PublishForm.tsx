@@ -40,8 +40,14 @@ import {
   ACTION_FAILURE_ANALYTICS_REASON,
   buildPublishContext,
   classifyPublishError,
+  getClientPublishAlertLevel,
+  hasServerActionDigest,
   matchCreateEventFailureReason,
 } from "@utils/publica-analytics";
+import {
+  PUBLISH_ALERT_IMMEDIATE,
+  PUBLISH_ALERT_TAG,
+} from "@utils/sentry-helpers";
 
 import Modal from "@components/ui/common/modal";
 import { useAuth } from "@components/hooks/useAuth";
@@ -552,11 +558,23 @@ const PublishForm = () => {
       return;
     }
     if (draft.status === "loading" || draft.status === "discarding") return;
+    // These exits come before publish_submit_attempt, so without their own
+    // event the GA funnel can't tell them from users who never pressed Publish.
+    const sendSubmitBlocked = (reason: string) => sendGoogleEvent("publish_submit_blocked", {
+      ...buildPublishContext({ form, imageFile }),
+      source: "publica",
+      reason,
+    });
     if (hasPublishFormEnded(form)) {
+      sendSubmitBlocked("date_ended");
       setError(t("dateEnded"));
       return;
     }
-    if (requiredAuthStage) { await beginAuthReturn("publish"); return; }
+    if (requiredAuthStage) {
+      sendSubmitBlocked("auth_required");
+      await beginAuthReturn("publish");
+      return;
+    }
     setError(null); // Clear any previous errors
 
     addBreadcrumb({
@@ -575,27 +593,20 @@ const PublishForm = () => {
     });
 
     if (imageFile && imageFile.size > MAX_TOTAL_UPLOAD_BYTES) {
-      sendGoogleEvent("publish_submit_blocked", {
-        ...buildPublishContext({ form, imageFile }),
-        source: "publica",
-        reason: "image_too_large_client",
-      });
+      sendSubmitBlocked("image_too_large_client");
       setError(
         `La imatge supera el límit permès de ${MAX_UPLOAD_LIMIT_LABEL} MB. Si us plau, tria una imatge més petita.`
       );
       return;
     }
 
+    const draftId = draft.getDraftId();
     creatingRef.current = true;
     startTransition(async () => {
       let createdSlug: string | null = null;
       try {
         if (!imageFile) {
-          sendGoogleEvent("publish_submit_blocked", {
-            ...buildPublishContext({ form, imageFile }),
-            source: "publica",
-            reason: "missing_image",
-          });
+          sendSubmitBlocked("missing_image");
           setError("La imatge és obligatòria.");
           return;
         }
@@ -616,6 +627,7 @@ const PublishForm = () => {
         const payload = new globalThis.FormData();
         payload.append("event", JSON.stringify(eventData));
         payload.append("imageFile", imageFile);
+        if (draftId) payload.append("draftId", draftId);
 
         const e2eExtras = buildE2EExtras();
         const result = await createEventAction(payload, e2eExtras);
@@ -667,7 +679,13 @@ const PublishForm = () => {
           });
           setError(t("errorCreate"));
           captureException(new Error("publica: createEventAction returned no event"), {
-            tags: { section: "publica", action: "create-event", result: "empty" },
+            tags: {
+              section: "publica",
+              action: "create-event",
+              result: "empty",
+              ...(draftId ? { draft_id: draftId } : {}),
+              [PUBLISH_ALERT_TAG]: PUBLISH_ALERT_IMMEDIATE,
+            },
             extra: {
               publish_context: buildPublishContext({ form, imageFile }),
             },
@@ -694,17 +712,18 @@ const PublishForm = () => {
           normalizedMessage.includes("unexpected end of form") ||
           normalizedMessage.includes("failed to parse body as formdata");
         const isDuplicate = matchedReason === "duplicate";
+        const category = classifyPublishError({
+          isImageUploadLimit,
+          isBodyLimit,
+          isRequestTooLarge,
+          isFormParsingError,
+          isDuplicate,
+        });
 
         sendGoogleEvent("publish_error", {
           ...buildPublishContext({ form, imageFile }),
           source: "publica",
-          reason: classifyPublishError({
-            isImageUploadLimit,
-            isBodyLimit,
-            isRequestTooLarge,
-            isFormParsingError,
-            isDuplicate,
-          }),
+          reason: category,
         });
 
         if (isImageUploadLimit) {
@@ -723,25 +742,18 @@ const PublishForm = () => {
           setError(t("errorGeneric"));
         }
 
-        if (
-          !(
-            isBodyLimit ||
-            isRequestTooLarge ||
-            isImageUploadLimit ||
-            isFormParsingError
-          )
-        ) {
+        if (category !== "image_too_large") {
+          const publishAlert = getClientPublishAlertLevel({
+            category,
+            hasServerDigest: hasServerActionDigest(error),
+          });
           captureException(error, {
             tags: {
               section: "publica",
               action: "create-event",
-              category: classifyPublishError({
-                isImageUploadLimit,
-                isBodyLimit,
-                isRequestTooLarge,
-                isFormParsingError,
-                isDuplicate,
-              }),
+              category,
+              ...(draftId ? { draft_id: draftId } : {}),
+              ...(publishAlert ? { [PUBLISH_ALERT_TAG]: publishAlert } : {}),
             },
             extra: {
               publish_context: buildPublishContext({ form, imageFile }),
@@ -923,6 +935,7 @@ const PublishForm = () => {
             <PosterAutofillCard
               key={`autofill-${editorVersion}`}
               currentImageFile={imageFile}
+              getDraftId={draft.getDraftId}
               currentImagePreview={imagePreview}
               isAuthenticated={isAuthenticated}
               isAuthLoading={isAuthLoading}

@@ -1,20 +1,35 @@
 import { getTranslations } from "next-intl/server";
-import PressableAnchor from "@components/ui/primitives/PressableAnchor";
+import { LocalizedPressableAnchor } from "@components/ui/primitives/PressableAnchor";
 import {
+  buildEventTimeLabels,
   formatEventTimeDisplay,
   formatShortDateRange,
 } from "@utils/date-helpers";
 import {
   actHasPage,
   formatDayHeading,
-  groupByDay,
+  formatShortDayChip,
+  getActDisplayState,
+  getTimeSlot,
+  groupEditionDays,
+  isAfterMidnightAct,
+  isMultiDayAct,
+  mainEdition,
 } from "@utils/festa-major";
 import { festaAnchorId } from "@utils/festa-major-paths";
+import { stripFestaTitlePrefix } from "@utils/festa-major-name";
+import type {
+  FestaMajorAct,
+  FestaMajorDayGroup,
+  FestaMajorDayRailOption,
+} from "types/festa-major";
 import type { FestaMajorProgrammeProps } from "types/props";
+import FestaMajorProgrammeControls from "./FestaMajorProgrammeControls";
 
 /**
- * A festa's acts by day: one section per festa when there are several. With an
- * `id`, each festa's first section is also an anchor (festaAnchorId).
+ * A festa's acts by festa day (nights run to 06:00): one section per festa
+ * when there are several. With `showControls`, the primary edition's days sit
+ * under a sticky day rail and a CSS-driven time-of-day filter.
  */
 export default async function FestaMajorProgramme({
   id,
@@ -22,19 +37,201 @@ export default async function FestaMajorProgramme({
   editions,
   locale,
   today,
+  calendarToday,
   mutePast = false,
   ownFestaLabel,
+  now,
+  showControls = false,
 }: FestaMajorProgrammeProps) {
-  const tTime = await getTranslations({ locale, namespace: "Utils.EventTime" });
-  const timeLabels = {
-    consult: tTime("consult"),
-    startsAt: tTime("startsAt", { time: "{time}" }),
-    range: tTime("range", { start: "{start}", end: "{end}" }),
-    simpleRange: tTime("simpleRange", { start: "{start}", end: "{end}" }),
-  };
+  const [t, tTime] = await Promise.all([
+    getTranslations({ locale, namespace: "Pages.FestaMajor" }),
+    getTranslations({ locale, namespace: "Utils.EventTime" }),
+  ]);
+  const timeLabels = buildEventTimeLabels(tTime);
+  const nowInstant = now ?? new Date();
+  // Act pages expire on calendar days, not festa days.
+  const linkToday = calendarToday ?? today;
   const showEditionHeadings = editions.length > 1;
   const DayHeading = showEditionHeadings ? "h4" : "h3";
   const anchored = new Set<string>();
+
+  const primary = showControls
+    ? (editions.find((e) => e.end >= today) ?? mainEdition(editions))
+    : null;
+
+  const actTitle = (act: FestaMajorAct, muted: boolean) => {
+    const linked = actHasPage(act, linkToday);
+    const state = getActDisplayState(act, nowInstant);
+    const isDimmed = muted && state === "past";
+    const displayTitle = stripFestaTitlePrefix(act.title);
+    const content = (
+      <>
+        <span
+          className={`body-normal font-semibold ${linked ? "group-hover:text-primary transition-colors" : ""}`}
+        >
+          {displayTitle}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 body-small text-muted-foreground">
+          <span className="tabular-nums">
+            {formatEventTimeDisplay(act.startTime, act.endTime, timeLabels)}
+          </span>
+          {act.location && <span>· {act.location}</span>}
+          {isAfterMidnightAct(act.startTime) && (
+            <span className="badge-default">{t("earlyMorning")}</span>
+          )}
+          {isMultiDayAct(act) && (
+            <span className="badge-default">
+              {formatShortDateRange(act.startDate, act.endDate, locale)}
+            </span>
+          )}
+          {state === "live" && (
+            <span className="inline-flex items-center gap-1 font-semibold text-primary-dark">
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+              {t("liveNow")}
+            </span>
+          )}
+          {state === "started" && (
+            <span className="badge-default">{t("alreadyStarted")}</span>
+          )}
+        </span>
+      </>
+    );
+    const cls = isDimmed ? "opacity-70" : "";
+    return linked ? (
+      <LocalizedPressableAnchor
+        href={`/e/${act.slug}`}
+        locale={locale}
+        className={`group block ${cls}`}
+        variant="inline"
+        prefetch={false}
+      >
+        {content}
+      </LocalizedPressableAnchor>
+    ) : (
+      <div className={cls}>{content}</div>
+    );
+  };
+
+  const dayGroup = (group: FestaMajorDayGroup, muted: boolean) => (
+    <div
+      key={group.day}
+      id={group.anchorId}
+      data-programme-day={group.day}
+      className="stack gap-2 w-full scroll-mt-16 nav:scroll-mt-sticky-offset"
+    >
+      <DayHeading className="heading-4 flex items-baseline gap-2">
+        <time dateTime={group.day}>{formatDayHeading(group.day, locale)}</time>
+        <span className="body-small text-muted-foreground font-normal tabular-nums">
+          {t("actsCount", { count: group.acts.length })}
+        </span>
+      </DayHeading>
+      {group.also.map((act) => {
+        const linked = actHasPage(act, linkToday);
+        const inner = (
+          <>
+            <span className="font-semibold text-foreground">
+              {t("alsoLabel")}
+            </span>{" "}
+            {stripFestaTitlePrefix(act.title)}
+            {act.endDate > group.day &&
+              `, ${t("untilDate", {
+                date: formatShortDateRange(act.endDate, act.endDate, locale),
+              })}`}
+          </>
+        );
+        return (
+          <p
+            key={`also-${act.id}`}
+            data-slot={getTimeSlot(act.startTime)}
+            className="body-small text-muted-foreground rounded-card bg-muted px-3 py-1.5"
+          >
+            {linked ? (
+              <LocalizedPressableAnchor
+                href={`/e/${act.slug}`}
+                locale={locale}
+                variant="inline"
+                prefetch={false}
+                className="hover:text-primary"
+              >
+                {inner}
+              </LocalizedPressableAnchor>
+            ) : (
+              inner
+            )}
+          </p>
+        );
+      })}
+      <ul className="stack gap-2 w-full">
+        {group.acts.map((act) => (
+          <li
+            key={act.id}
+            data-slot={getTimeSlot(act.startTime)}
+            className="border-b border-border/30 pb-2 w-full"
+          >
+            {actTitle(act, muted)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  const editionDays = (
+    edition: (typeof editions)[number],
+    isPrimary: boolean,
+  ) => {
+    const groups = groupEditionDays(edition);
+    const foldPast =
+      mutePast &&
+      groups.some((g) => g.day < today) &&
+      groups.some((g) => g.day >= today);
+    const pastGroups = foldPast ? groups.filter((g) => g.day < today) : [];
+    const liveGroups = foldPast ? groups.filter((g) => g.day >= today) : groups;
+    const body = (
+      <>
+        {pastGroups.length > 0 && (
+          <details
+            className="details-animated group w-full rounded-card border border-border/50 bg-background"
+            data-testid="festa-past-days"
+          >
+            <summary className="body-small text-muted-foreground cursor-pointer px-3 py-2">
+              {t("pastDaysToggle", { count: pastGroups.length })}
+            </summary>
+            <div className="stack gap-4 w-full px-3 pb-3">
+              {pastGroups.map((g) => dayGroup(g, true))}
+            </div>
+          </details>
+        )}
+        {liveGroups.map((g) => dayGroup(g, mutePast))}
+      </>
+    );
+    if (!isPrimary || !id) return body;
+    const railDays = groups.some((g) => g.day >= today)
+      ? groups.filter((g) => g.day >= today)
+      : groups;
+    const options: FestaMajorDayRailOption[] = railDays.map((g) => ({
+      day: g.day,
+      anchorId: g.anchorId,
+      label: formatShortDayChip(g.day, locale),
+      count: g.acts.length,
+      isToday: g.day === today,
+      isPast: g.day < today,
+    }));
+    const distinctSlots = new Set(
+      groups
+        .flatMap((g) => g.acts.map((act) => getTimeSlot(act.startTime)))
+        .filter(Boolean),
+    );
+    if (options.length <= 1 && distinctSlots.size < 2) return body;
+    return (
+      <FestaMajorProgrammeControls
+        days={options}
+        hasSlots={distinctSlots.size >= 2}
+        programmeAnchorId={id}
+      >
+        {body}
+      </FestaMajorProgrammeControls>
+    );
+  };
 
   return (
     <section
@@ -47,6 +244,7 @@ export default async function FestaMajorProgramme({
         const anchor =
           id && !anchored.has(edition.key) ? festaAnchorId(edition.key) : null;
         if (anchor) anchored.add(edition.key);
+        const isPrimary = primary === edition;
         return (
           <div
             key={`${edition.key}-${edition.start}`}
@@ -64,64 +262,7 @@ export default async function FestaMajorProgramme({
                 )}
               </h3>
             )}
-            {groupByDay(edition.acts).map(([day, acts]) => (
-              <div
-                key={day}
-                className={`stack gap-2 w-full ${mutePast && day < today ? "opacity-70" : ""}`}
-              >
-                <DayHeading className="heading-4">
-                  <time dateTime={day}>{formatDayHeading(day, locale)}</time>
-                </DayHeading>
-                <ul className="stack gap-2 w-full">
-                  {acts.map((act) => {
-                    const linked = actHasPage(act, today);
-                    const content = (
-                      <>
-                        <span
-                          className={`body-normal font-semibold ${linked ? "group-hover:text-primary transition-colors" : ""}`}
-                        >
-                          {act.title}
-                        </span>
-                        <span className="flex flex-col sm:flex-row sm:gap-2 body-small text-muted-foreground">
-                          <span>
-                            {formatEventTimeDisplay(
-                              act.startTime,
-                              act.endTime,
-                              timeLabels,
-                            )}
-                          </span>
-                          {act.location && (
-                            <>
-                              <span className="hidden sm:inline">•</span>
-                              <span>{act.location}</span>
-                            </>
-                          )}
-                        </span>
-                      </>
-                    );
-                    return (
-                      <li
-                        key={act.id}
-                        className="border-b border-border/30 pb-2 w-full"
-                      >
-                        {linked ? (
-                          <PressableAnchor
-                            href={`/e/${act.slug}`}
-                            className="group block"
-                            variant="inline"
-                            prefetch={false}
-                          >
-                            {content}
-                          </PressableAnchor>
-                        ) : (
-                          <div>{content}</div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+            {editionDays(edition, isPrimary)}
           </div>
         );
       })}

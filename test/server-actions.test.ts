@@ -2,9 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
+  logger: { info: vi.fn() },
 }));
 
-import { captureException } from "@sentry/nextjs";
+import { captureException, logger } from "@sentry/nextjs";
 import { createEventAction } from "../app/[locale]/publica/actions";
 import { editEvent } from "../app/[locale]/e/[eventId]/edita/actions";
 import type { EventCreateRequestDTO, EventBaseRequestDTO, EventUpdateRequestDTO } from "types/api/event";
@@ -41,8 +42,8 @@ const mockDeleteEventImage = vi.fn();
 
 vi.mock("@lib/api/events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/api/events")>()),
-  createEvent: (data: EventCreateRequestDTO, imageFile?: File) =>
-    mockCreateEvent(data, imageFile),
+  createEvent: (...args: Parameters<(typeof import("@lib/api/events"))["createEvent"]>) =>
+    mockCreateEvent(...args),
   updateEventById: (uuid: string, data: EventUpdateRequestDTO) =>
     mockUpdateEventById(uuid, data),
   fetchEventBySlug: (slug: string) => mockFetchEventBySlug(slug),
@@ -72,16 +73,8 @@ vi.mock("@lib/cdn/cloudflare-purge", () => ({
     mockPurgeEventPagesFromCdn(...args),
 }));
 
-let mockRequestHost: string | null = null;
 vi.mock("next/headers", () => ({
-  headers: async () =>
-    new Headers(mockRequestHost ? { host: mockRequestHost } : {}),
-}));
-
-const mockFireAndForgetFetch = vi.fn();
-vi.mock("@utils/safe-fetch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@utils/safe-fetch")>()),
-  fireAndForgetFetch: (...args: unknown[]) => mockFireAndForgetFetch(...args),
+  headers: async () => new Headers(),
 }));
 
 const pngFile = () =>
@@ -90,6 +83,7 @@ const fakePngFile = () => new File(["<html>"], "c.png", { type: "image/png" });
 
 const CREATOR_ID = "creator-uuid";
 const OTHER_USER_ID = "other-uuid";
+const DRAFT_ID = "bb227dda-9010-4bbb-8a8e-68ce39978c4a";
 
 const creatorUser: AuthUser = {
   id: CREATOR_ID,
@@ -161,9 +155,10 @@ function buildEvent(overrides: Partial<EventDetailResponseDTO> = {}): EventDetai
   };
 }
 
-function toFormData(event: EventCreateRequestDTO): FormData {
+function toFormData(event: EventCreateRequestDTO, draftId?: string): FormData {
   const formData = new FormData();
   formData.set("event", JSON.stringify(event));
+  if (draftId) formData.set("draftId", draftId);
   return formData;
 }
 
@@ -171,7 +166,6 @@ describe("Server Actions - Next.js 16 caching", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-    mockRequestHost = null;
     process.env = { ...originalEnv };
     process.env.NEXT_PUBLIC_API_URL = "https://api.example.com";
     // Default to a creator session and a matching event.
@@ -184,8 +178,8 @@ describe("Server Actions - Next.js 16 caching", () => {
   });
 
   describe("createEventAction", () => {
-    it("calls updateTag for events, events:categorized, and the created event slug", async () => {
-      const mockEvent = buildEvent();
+    it("logs the created event ID and invalidates the event tags", async () => {
+      const mockEvent = buildEvent({ id: "86ee142c-4c64-4adb-8921-8c76f6c0bfb4" });
 
       mockCreateEvent.mockResolvedValue(mockEvent);
 
@@ -204,15 +198,42 @@ describe("Server Actions - Next.js 16 caching", () => {
         price: null,
       };
 
-      const result = await createEventAction(toFormData(eventData));
+      const result = await createEventAction(toFormData(eventData, DRAFT_ID));
 
-      expect(mockCreateEvent).toHaveBeenCalledWith(eventData, null);
+      expect(mockCreateEvent).toHaveBeenCalledWith(eventData, null, undefined, DRAFT_ID);
       expect(mockUpdateTag).toHaveBeenCalledWith("events");
       expect(mockUpdateTag).toHaveBeenCalledWith("events:categorized");
       expect(mockUpdateTag).toHaveBeenCalledWith("event:test-event");
       expect(mockRefresh).not.toHaveBeenCalled();
       expect(mockPurgeEventPagesFromCdn).toHaveBeenCalledWith([mockEvent]);
       expect(result).toEqual({ success: true, event: mockEvent });
+      expect(logger.info).toHaveBeenNthCalledWith(
+        1,
+        "Publish draft",
+        expect.objectContaining({ draft_id: DRAFT_ID, step: "publish", result: "started" }),
+      );
+      expect(logger.info).toHaveBeenNthCalledWith(
+        2,
+        "Publish draft",
+        expect.objectContaining({ draft_id: DRAFT_ID, step: "publish", result: "created", event_id: mockEvent.id }),
+      );
+    });
+
+    it("does not claim publication when the backend returns no event", async () => {
+      mockCreateEvent.mockResolvedValue(null);
+
+      await expect(
+        createEventAction(toFormData(buildEventData("Empty response"), DRAFT_ID)),
+      ).resolves.toEqual({ success: true, event: null });
+      expect(logger.info).toHaveBeenLastCalledWith(
+        "Publish draft",
+        expect.objectContaining({
+          draft_id: DRAFT_ID,
+          step: "publish",
+          result: "unconfirmed",
+          reason: "missing-event-id",
+        }),
+      );
     });
 
     it("forwards the imageFile part to createEvent", async () => {
@@ -225,6 +246,8 @@ describe("Server Actions - Next.js 16 caching", () => {
       expect(mockCreateEvent).toHaveBeenCalledWith(
         buildEventData("With image"),
         expect.any(File),
+        undefined,
+        undefined,
       );
     });
 
@@ -297,7 +320,7 @@ describe("Server Actions - Next.js 16 caching", () => {
         "A very sensitive event title nobody should see in Sentry",
       );
 
-      const result = await createEventAction(toFormData(eventData));
+      const result = await createEventAction(toFormData(eventData, DRAFT_ID));
       expect(result).toEqual({ success: false, reason: "profile-incomplete" });
 
       expect(captureException).toHaveBeenCalledTimes(1);
@@ -309,7 +332,20 @@ describe("Server Actions - Next.js 16 caching", () => {
       expect((context as { tags?: Record<string, string> })?.tags).toMatchObject({
         authStatus: "403",
         nextAction: "complete-profile",
+        publish_alert: "immediate",
       });
+      expect(logger.info).toHaveBeenCalledWith(
+        "Publish draft",
+        expect.objectContaining({
+          draft_id: DRAFT_ID,
+          step: "publish",
+          result: "rejected",
+          status: 403,
+          reason: "profile-incomplete",
+        }),
+      );
+      expect(JSON.stringify(vi.mocked(logger.info).mock.calls)).not.toContain(eventData.title);
+      expect(JSON.stringify(vi.mocked(logger.info).mock.calls)).not.toContain(rawBody);
     });
 
     it("returns a stale-session result on 401, instead of throwing", async () => {
@@ -325,8 +361,60 @@ describe("Server Actions - Next.js 16 caching", () => {
       expect(captureException).toHaveBeenCalledTimes(1);
       const [, context] = vi.mocked(captureException).mock.calls[0];
       expect((context as { tags?: Record<string, string> })?.tags).toMatchObject({
+        section: "publica-create",
         authStatus: "401",
         nextAction: "logout-and-relogin",
+        publish_alert: "immediate",
+      });
+    });
+
+    it("downgrades local session-expiry 401 to spike and avoids publica-create section", async () => {
+      const sessionError = Object.assign(new Error("Authentication required"), {
+        status: 401,
+        authSource: "session",
+      });
+      mockCreateEvent.mockRejectedValue(sessionError);
+
+      const result = await createEventAction(toFormData(buildEventData("Test Event")));
+      expect(result).toEqual({ success: false, reason: "stale-session" });
+
+      expect(captureException).toHaveBeenCalledTimes(1);
+      const [, context] = vi.mocked(captureException).mock.calls[0];
+      expect((context as { tags?: Record<string, string> })?.tags).toMatchObject({
+        section: "publica-session",
+        authStatus: "401",
+        nextAction: "logout-and-relogin",
+        publish_alert: "spike",
+      });
+    });
+
+    it("captures immediate publish alert when event payload is missing or invalid JSON", async () => {
+      await expect(createEventAction(new FormData())).rejects.toThrow(
+        "createEventAction: missing event payload",
+      );
+      expect(vi.mocked(captureException).mock.calls[0]?.[1]).toMatchObject({
+        tags: {
+          section: "publica-create",
+          failureKind: "missing-payload",
+          publish_alert: "immediate",
+        },
+      });
+
+      vi.mocked(captureException).mockClear();
+      const badForm = new FormData();
+      badForm.set("event", '{"title":A private concert title}');
+      await expect(createEventAction(badForm)).rejects.toThrow(
+        "createEventAction: invalid payload JSON",
+      );
+      expect(vi.mocked(captureException).mock.calls[0]?.[0]).toMatchObject({
+        message: "createEventAction: invalid payload JSON",
+      });
+      expect(vi.mocked(captureException).mock.calls[0]?.[1]).toMatchObject({
+        tags: {
+          section: "publica-create",
+          failureKind: "invalid-payload-json",
+          publish_alert: "immediate",
+        },
       });
     });
 
@@ -337,10 +425,40 @@ describe("Server Actions - Next.js 16 caching", () => {
       );
       mockCreateEvent.mockRejectedValue(backendError);
 
-      await expect(createEventAction(toFormData(buildEventData("Test Event")))).rejects.toBe(
-        backendError,
-      );
+      await expect(
+        createEventAction(toFormData(buildEventData("Test Event"), DRAFT_ID)),
+      ).rejects.toBe(backendError);
       expect(captureException).not.toHaveBeenCalled();
+      expect(logger.info).toHaveBeenCalledWith(
+        "Publish draft",
+        expect.objectContaining({
+          draft_id: DRAFT_ID,
+          step: "publish",
+          result: "unconfirmed",
+          status: 500,
+        }),
+      );
+    });
+
+    it("logs a 4xx it cannot map to a reason as rejected, not unconfirmed", async () => {
+      const backendError = Object.assign(
+        new Error("HTTP error! status: 429, body: too many requests"),
+        { status: 429 },
+      );
+      mockCreateEvent.mockRejectedValue(backendError);
+
+      await expect(
+        createEventAction(toFormData(buildEventData("Test Event"), DRAFT_ID)),
+      ).rejects.toBe(backendError);
+      expect(logger.info).toHaveBeenCalledWith(
+        "Publish draft",
+        expect.objectContaining({
+          draft_id: DRAFT_ID,
+          step: "publish",
+          result: "rejected",
+          status: 429,
+        }),
+      );
     });
 
     it.each([
@@ -362,60 +480,6 @@ describe("Server Actions - Next.js 16 caching", () => {
         expect(result).toEqual({ success: false, reason: expectedReason });
       },
     );
-
-    it("sends the new-event email webhook only when both site URL and request host are production", async () => {
-      mockCreateEvent.mockResolvedValue(
-        buildEvent({ title: "Prod Event", slug: "prod-event" }),
-      );
-      process.env.NEW_EVENT_EMAIL_URL = "https://pipedream.example.com/hook";
-      process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
-      mockRequestHost = "www.esdeveniments.cat";
-
-      await createEventAction(toFormData(buildEventData("Prod Event")));
-      // Flush after() async callback
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockFireAndForgetFetch).toHaveBeenCalledTimes(1);
-      expect(mockFireAndForgetFetch).toHaveBeenCalledWith(
-        "https://pipedream.example.com/hook",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ title: "Prod Event", slug: "prod-event" }),
-        }),
-      );
-    });
-
-    it("never sends the new-event email webhook from staging even when NODE_ENV=production and NEXT_PUBLIC_VERCEL_ENV is unset", async () => {
-      mockCreateEvent.mockResolvedValue(
-        buildEvent({ title: "Staging Event", slug: "staging-event" }),
-      );
-      process.env.NEW_EVENT_EMAIL_URL = "https://pipedream.example.com/hook";
-      process.env.NEXT_PUBLIC_SITE_URL = "https://staging.esdeveniments.cat";
-      delete process.env.NEXT_PUBLIC_VERCEL_ENV;
-      mockRequestHost = "staging.esdeveniments.cat";
-
-      await createEventAction(toFormData(buildEventData("Staging Event")));
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockFireAndForgetFetch).not.toHaveBeenCalled();
-    });
-
-    it("never sends the new-event email webhook when a non-prod host falls back to the production site URL", async () => {
-      mockCreateEvent.mockResolvedValue(
-        buildEvent({ title: "Preview Event", slug: "preview-event" }),
-      );
-      process.env.NEW_EVENT_EMAIL_URL = "https://pipedream.example.com/hook";
-      process.env.NEXT_PUBLIC_SITE_URL = "https://www.esdeveniments.cat";
-      mockRequestHost = "pr-872.esdeveniments.cat";
-
-      await createEventAction(toFormData(buildEventData("Preview Event")));
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockFireAndForgetFetch).not.toHaveBeenCalled();
-    });
   });
 
   describe("editEvent", () => {

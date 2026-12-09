@@ -4,6 +4,7 @@
 
 import { init } from "@sentry/nextjs";
 import type { NodeOptions } from "@sentry/nextjs";
+import { filterPublishDraftLog } from "@lib/publish-draft-log";
 import {
   beforeSendServer,
   SENTRY_DATA_COLLECTION,
@@ -24,7 +25,6 @@ if (process.env.NODE_ENV === "production" && environment !== "preview") {
       process.env.SENTRY_RELEASE ||
       process.env.VERCEL_GIT_COMMIT_SHA ||
       undefined,
-    // Errors-only: disable performance tracing.
     tracesSampleRate: 0,
     // Skip OpenTelemetry setup: OTel's trace context propagation calls crypto.randomUUID()
     // during server render, which is incompatible with Next.js 16 cacheComponents.
@@ -37,6 +37,7 @@ if (process.env.NODE_ENV === "production" && environment !== "preview") {
     ignoreErrors: SENTRY_IGNORE_ERRORS,
     // Filter and sanitize events before sending (removes sensitive data, filters non-critical errors)
     beforeSend: beforeSendServer,
+    beforeSendLog: filterPublishDraftLog,
   };
 
   init(config);

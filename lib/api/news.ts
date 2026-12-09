@@ -5,6 +5,7 @@ import type {
   NewsSummaryResponseDTO,
   NewsDetailResponseDTO,
   FetchNewsParams,
+  NewsListResult,
 } from "types/api/news";
 import type { CitySummaryResponseDTO } from "types/api/city";
 import type { PagedResponseDTO } from "types/api/event";
@@ -17,18 +18,37 @@ import {
   fetchNewsBySlugExternal,
   fetchNewsCitiesStrictExternal,
   fetchNewsStrictExternal,
+  IncompleteNewsPageError,
 } from "./news-external";
 
 // Re-export for backward compatibility
 export type { FetchNewsParams } from "types/api/news";
 
-const NEWS_LIST_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const NEWS_LIST_TTL_MS = 10 * 60 * 1000;
+const NEWS_LIST_MAX_AGE_MS = 60 * 60 * 1000;
+const NEWS_LIST_READ_BUDGET_MS = 1500;
+const NEWS_LIST_BODY_TIMEOUT_MS = 10_000;
+const NEWS_LIST_RETRY_MS = 5000;
+const NEWS_LIST_MAX_ENTRIES = 500;
 const NEWS_CITIES_TTL_MS = 60 * 60 * 1000; // 1 hour
 const NEWS_DETAIL_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-const { cache: newsListCache } = createKeyedCache<
+const newsListCache = createKeyedCache<PagedResponseDTO<NewsSummaryResponseDTO>>(
+  NEWS_LIST_TTL_MS,
+  { maxEntries: NEWS_LIST_MAX_ENTRIES, globalKey: "news:list" },
+);
+
+const newsListFailures = createKeyedCache<true>(NEWS_LIST_RETRY_MS, {
+  maxEntries: NEWS_LIST_MAX_ENTRIES,
+  globalKey: "news:list:failures",
+});
+
+const newsListPartial = createKeyedCache<
   PagedResponseDTO<NewsSummaryResponseDTO>
->(NEWS_LIST_TTL_MS, { maxEntries: 500, globalKey: "news:list" });
+>(NEWS_LIST_RETRY_MS, {
+  maxEntries: NEWS_LIST_MAX_ENTRIES,
+  globalKey: "news:list:partial",
+});
 
 const { cache: newsCitiesCache } = createKeyedCache<
   PagedResponseDTO<CitySummaryResponseDTO>
@@ -44,28 +64,97 @@ export const { cache: newsDetailCache } =
     globalKey: "news:detail",
   });
 
-export async function fetchNews(
-  params: FetchNewsParams,
-): Promise<PagedResponseDTO<NewsSummaryResponseDTO>> {
-  // Keep the request-time signal fetchWithHmac gives on a cache miss so a warm
-  // in-memory cache cannot change what Next.js prerenders.
-  await connection();
-  const normalized: FetchNewsParams = {
+function normalizeNewsListParams(params: FetchNewsParams): FetchNewsParams {
+  return {
     page: params.page ?? 0,
     size: params.size ?? 100,
     ...(params.place ? { place: params.place } : {}),
   };
-  const cacheKey = buildNewsQuery(normalized).toString();
+}
+
+function withNewsCacheKeys(
+  data: PagedResponseDTO<NewsSummaryResponseDTO>,
+): PagedResponseDTO<NewsSummaryResponseDTO> {
+  return { ...data, content: addCacheKeyToNewsList(data.content) };
+}
+
+function loadNewsList(key: string, params: FetchNewsParams) {
+  return newsListCache.cache(key, async () => {
+    try {
+      const data = await fetchNewsStrictExternal(params, {
+        skipConnection: true,
+        // fetchWithHmac's own timeout ends at the response headers.
+        signal: AbortSignal.timeout(NEWS_LIST_BODY_TIMEOUT_MS),
+      });
+      return withNewsCacheKeys(data);
+    } catch (error) {
+      if (
+        error instanceof IncompleteNewsPageError &&
+        error.data.content.length > 0
+      ) {
+        await newsListPartial.cache(key, async () =>
+          withNewsCacheKeys(error.data),
+        );
+      }
+      throw error;
+    }
+  });
+}
+
+export async function readNewsList(
+  params: FetchNewsParams,
+  options: { skipConnection?: boolean; budgetMs?: number } = {},
+): Promise<NewsListResult> {
+  if (!options.skipConnection) await connection();
+  const normalized = normalizeNewsListParams(params);
+  const key = buildNewsQuery(normalized).toString();
+  const fresh = newsListCache.get(key);
+  if (fresh) return { kind: "fresh", data: fresh };
+
+  if (!newsListFailures.get(key)) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const data = await Promise.race([
+        loadNewsList(key, normalized),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error("News list exceeded its read budget")),
+            options.budgetMs ?? NEWS_LIST_READ_BUDGET_MS,
+          );
+        }),
+      ]);
+      return { kind: "fresh", data };
+    } catch (error) {
+      await newsListFailures.cache(key, async () => {
+        console.error("Error fetching news:", error);
+        return true;
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const recovered = newsListCache.get(key);
+  if (recovered) return { kind: "fresh", data: recovered };
+  const partial = newsListPartial.get(key);
+  if (partial) return { kind: "stale", data: partial };
+  const stale = newsListCache.get(key, NEWS_LIST_MAX_AGE_MS);
+  return stale ? { kind: "stale", data: stale } : { kind: "unavailable" };
+}
+
+export async function fetchNews(
+  params: FetchNewsParams,
+): Promise<PagedResponseDTO<NewsSummaryResponseDTO>> {
+  // A warm cache must not change what Next.js prerenders.
+  await connection();
+  const normalized = normalizeNewsListParams(params);
   try {
-    return await newsListCache(cacheKey, async () => {
-      const data = await fetchNewsStrictExternal(normalized);
-      return {
-        ...data,
-        content: addCacheKeyToNewsList(data.content),
-      };
-    });
-  } catch (e) {
-    console.error("Error fetching news:", e);
+    return await loadNewsList(buildNewsQuery(normalized).toString(), normalized);
+  } catch (error) {
+    if (error instanceof IncompleteNewsPageError) {
+      return withNewsCacheKeys(error.data);
+    }
+    console.error("Error fetching news:", error);
     return emptyPagedResponse();
   }
 }

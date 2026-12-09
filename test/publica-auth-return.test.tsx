@@ -7,6 +7,7 @@ import { PUBLISH_RESUME_STORAGE_KEY } from "@utils/constants";
 import * as publishResume from "@utils/publish-draft-resume";
 import Publica from "@app/[locale]/publica/page";
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const mocks = vi.hoisted(() => ({
   load: vi.fn(), save: vi.fn(), discard: vi.fn(), create: vi.fn(), push: vi.fn(), signIn: vi.fn(),
   user: { id: "a", profileCompleted: true as boolean | undefined }, locale: "es",
@@ -163,7 +164,7 @@ describe("publish auth handoff", () => {
     expect(JSON.parse(sessionStorage.getItem(PUBLISH_RESUME_STORAGE_KEY)!)).toMatchObject({ revision, owner: { accountId: "a" } });
     expect(mocks.create).toHaveBeenCalledTimes(1);
     expect(mocks.save).toHaveBeenCalledWith({ kind: "account", accountId: "a" },
-      { form: expect.objectContaining({ title: "Latest" }), imageFile: expect.any(File), step: 0 }, null);
+      { draftId: expect.stringMatching(UUID_RE), form: expect.objectContaining({ title: "Latest" }), imageFile: expect.any(File), step: 0 }, null);
   });
 
   it.each(["retry", "discard"])("blocks failed navigation until explicit %s", async (action) => {
@@ -205,7 +206,7 @@ describe("publish auth handoff", () => {
     mocks.load.mockResolvedValue({ ok: true, status: "found", revision, draft: saved });
     await act(async () => { finish({ ok: true, revision }); });
     expect(mocks.save).toHaveBeenCalledWith({ kind: "account", accountId: "a" },
-      { form: expect.objectContaining({ title: "Latest" }), imageFile: expect.any(File), step: 0 }, null);
+      { draftId: expect.stringMatching(UUID_RE), form: expect.objectContaining({ title: "Latest" }), imageFile: expect.any(File), step: 0 }, null);
     expect(mocks.push).toHaveBeenCalledWith("/perfil/edita?redirect=%2Fpublica%3Fresume%3D1");
     expect(mocks.signIn).not.toHaveBeenCalled();
     expect(mocks.create).toHaveBeenCalledTimes(1);
@@ -474,7 +475,7 @@ describe("one-shot publish return", () => {
       mocks.loading = false;
       render(<Publica />);
       await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ kind: "account", accountId: "a" },
-        { form: expect.objectContaining({ title: "Before resolution" }), imageFile: expect.any(File), step: 0 }, null));
+        { draftId: expect.stringMatching(UUID_RE), form: expect.objectContaining({ title: "Before resolution" }), imageFile: expect.any(File), step: 0 }, null));
       expect(screen.getByLabelText("title")).toHaveValue("Before resolution");
       expect(screen.getByTestId("image")).toHaveTextContent("poster.png");
       expect(mocks.create).not.toHaveBeenCalled();
@@ -528,7 +529,7 @@ describe("one-shot publish return", () => {
       fireEvent.change(screen.getByLabelText("title"), { target: { value: "Incomplete guest" } });
       await act(async () => { fireEvent.click(screen.getByTestId("publish-early-sign-in")); });
       expect(mocks.save).toHaveBeenCalledWith({ kind: "guest" },
-        { form: expect.objectContaining({ title: "Incomplete guest" }), imageFile: null, step: 0 }, null);
+        { draftId: expect.stringMatching(UUID_RE), form: expect.objectContaining({ title: "Incomplete guest" }), imageFile: null, step: 0 }, null);
       expect(mocks.signIn).toHaveBeenCalledWith(`${locale === "ca" ? "" : `/${locale}`}/publica?resume=1`);
       act(() => { window.dispatchEvent(new Event("beforeunload")); });
       expect(mocks.track.mock.calls.some(([name]) => name === "publish_submit_attempt" || name === "publish_success" || name === "publish_form_abandon")).toBe(false);
@@ -561,7 +562,7 @@ describe("one-shot publish return", () => {
       fireEvent.change(screen.getByLabelText("title"), { target: { value: "Guest edits" } });
       fireEvent.click(screen.getByText("valid-fields"));
       await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ kind: "guest" },
-        { form: expect.objectContaining({ title: "Guest edits" }), imageFile: expect.any(File), step: 0 }, null));
+        { draftId: expect.stringMatching(UUID_RE), form: expect.objectContaining({ title: "Guest edits" }), imageFile: expect.any(File), step: 0 }, null));
       mocks.authenticated = true;
       view.rerender(<Publica />);
       expect(screen.getByLabelText("title")).toHaveValue("Guest edits");

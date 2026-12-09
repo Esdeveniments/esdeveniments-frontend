@@ -20,6 +20,8 @@ blob-report/
 /public/static/workbox-v*/
 # self-hosted MapLibre worker (scripts/copy-maplibre-worker.mjs)
 /public/static/maplibre-v*/
+# self-hosted MCP Apps bundle (scripts/copy-ext-apps-bundle.mjs)
+/public/static/ext-apps-v*/
 
 # generated robots.txt (built from scripts/generate-robots.mjs)
 /public/robots.txt

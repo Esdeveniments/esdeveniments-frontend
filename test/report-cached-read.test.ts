@@ -5,17 +5,24 @@ const {
   captureMessage,
   cacheLife,
   fetchAllEventPagesExternal,
+  madridTodayYmd,
   summarizeTowns,
 } = vi.hoisted(() => ({
   captureException: vi.fn(),
   captureMessage: vi.fn(),
   cacheLife: vi.fn(),
   fetchAllEventPagesExternal: vi.fn(),
+  madridTodayYmd: vi.fn(),
   summarizeTowns: vi.fn(),
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException, captureMessage }));
 vi.mock("next/cache", () => ({ cacheLife, cacheTag: vi.fn() }));
 vi.mock("@lib/api/events-external", () => ({ fetchAllEventPagesExternal }));
+vi.mock("@lib/dates", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@lib/dates")>();
+  madridTodayYmd.mockImplementation(actual.madridTodayYmd);
+  return { ...actual, madridTodayYmd };
+});
 vi.mock("@utils/festa-major-calendar", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@utils/festa-major-calendar")>();
   summarizeTowns.mockImplementation(actual.summarizeTowns);
@@ -23,7 +30,7 @@ vi.mock("@utils/festa-major-calendar", async (importOriginal) => {
 });
 
 import { reportCachedReadFailure } from "@lib/api/report-cached-read";
-import { fetchFestaMajorCalendar, fetchFestaMajorPlace } from "@lib/api/festes-majors";
+import { fetchFestaMajorCalendar, fetchFestaMajorPlace, getFestaDayActs } from "@lib/api/festes-majors";
 import { fetchFestivityPage } from "@lib/api/festivities";
 
 const backendFailure = new Error("fetchAllEventPagesExternal: HTTP 503");
@@ -107,6 +114,18 @@ describe("reads inside use cache report their own failure", () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
+  it("festa major day acts: reports the failed read and rethrows", async () => {
+    await expect(getFestaDayActs("cardedeu", "2026-08-15")).rejects.toBe(
+      backendFailure,
+    );
+
+    expect(captureException).toHaveBeenCalledOnce();
+    expect(captureException).toHaveBeenCalledWith(backendFailure, {
+      tags: { section: "festes-majors" },
+      extra: { place: "cardedeu", festaDay: "2026-08-15" },
+    });
+  });
+
   it("festivity page: reports once and renders as unavailable", async () => {
     const data = await fetchFestivityPage("fires-de-nadal");
 
@@ -116,5 +135,68 @@ describe("reads inside use cache report their own failure", () => {
       tags: { section: "festivities" },
       extra: { slug: "fires-de-nadal", seasonYear: expect.any(Number) },
     });
+  });
+});
+
+describe("festa major calendar: January lookahead", () => {
+  beforeEach(() => {
+    captureException.mockReset();
+    fetchAllEventPagesExternal.mockReset();
+    fetchAllEventPagesExternal.mockResolvedValue({ events: [], complete: true });
+    summarizeTowns.mockClear();
+  });
+
+  it("fetches next January too in December", async () => {
+    madridTodayYmd.mockReturnValue("2026-12-08");
+
+    await expect(fetchFestaMajorCalendar()).resolves.toMatchObject({
+      complete: true,
+    });
+
+    expect(fetchAllEventPagesExternal).toHaveBeenCalledTimes(3);
+    expect(fetchAllEventPagesExternal).toHaveBeenLastCalledWith(
+      expect.objectContaining({ from: "2027-01-01", to: "2027-01-31" }),
+      expect.anything(),
+    );
+    expect(summarizeTowns).toHaveBeenLastCalledWith(
+      [],
+      [],
+      2026,
+      true,
+      [],
+    );
+  });
+
+  it("still resolves when only the January lookahead fails", async () => {
+    madridTodayYmd.mockReturnValue("2026-12-08");
+    fetchAllEventPagesExternal
+      .mockResolvedValueOnce({ events: [], complete: true })
+      .mockResolvedValueOnce({ events: [], complete: true })
+      .mockRejectedValueOnce(backendFailure);
+
+    await expect(fetchFestaMajorCalendar()).resolves.toMatchObject({
+      complete: true,
+    });
+
+    expect(fetchAllEventPagesExternal).toHaveBeenCalledTimes(3);
+    // The optional lookahead's failure is swallowed by design, not reported.
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("skips the January fetch the rest of the year", async () => {
+    madridTodayYmd.mockReturnValue("2026-06-15");
+
+    await expect(fetchFestaMajorCalendar()).resolves.toMatchObject({
+      complete: true,
+    });
+
+    expect(fetchAllEventPagesExternal).toHaveBeenCalledTimes(2);
+    expect(summarizeTowns).toHaveBeenLastCalledWith(
+      [],
+      [],
+      2026,
+      true,
+      [],
+    );
   });
 });

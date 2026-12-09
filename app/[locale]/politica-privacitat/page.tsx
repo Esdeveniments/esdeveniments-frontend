@@ -126,6 +126,11 @@ const PoliticaPrivacitat: NextPage = async () => {
             </section>
 
             <section className="stack gap-2">
+              <h2 className="heading-3">{t("aiTitle")}</h2>
+              <p className="body-normal text-foreground/80">{t("aiBody")}</p>
+            </section>
+
+            <section className="stack gap-2">
               <h2 className="heading-3">{t("cookiesTitle")}</h2>
               <p className="body-normal text-foreground/80">
                 {t("cookiesBody")}

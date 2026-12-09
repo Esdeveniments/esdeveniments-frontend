@@ -37,6 +37,7 @@ export const localeToHrefLang: Record<AppLocale, string> = {
 
 /** Routes whose client components need messages the root provider leaves out. */
 export type RouteMessagesScope =
+  | "directory"
   | "publish"
   | "eventEdit"
   | "eventPromote"

@@ -23,6 +23,7 @@ import {
 import {
   countIndexableTowns,
   MIN_INDEXABLE_REGION_TOWNS,
+  shouldPromoteNextYear,
   summarizeTowns,
 } from "./festa-major-calendar";
 import { festaMajorPath } from "./festa-major-paths";
@@ -52,6 +53,7 @@ const leanAct = ({
   endTime,
   location,
   imageUrl,
+  url,
 }: FestaMajorAct): FestaMajorAct => ({
   id,
   slug,
@@ -62,6 +64,7 @@ const leanAct = ({
   endTime,
   location,
   ...(imageUrl ? { imageUrl } : {}),
+  ...(url ? { url } : {}),
 });
 
 const yearEditions = (
@@ -187,6 +190,7 @@ export function buildFestaMajorPageData({
       years.previous,
       years.year,
       years.complete,
+      years.next,
     );
     return {
       ...base,
@@ -197,16 +201,43 @@ export function buildFestaMajorPageData({
     };
   }
 
-  const town = buildTownData(
-    years.current,
+  const nextActs = years.next ?? [];
+  const currentEditions = yearEditions(years.current, years.year, place.label);
+  const previousEditions = yearEditions(
     years.previous,
-    years.year,
+    years.year - 1,
     place.label,
   );
+  const nextEditions = yearEditions(nextActs, years.year + 1, place.label);
+  const countActs = (editions: FestaMajorEdition[]) =>
+    editions.reduce((sum, edition) => sum + edition.acts.length, 0);
+  const promoteNext = shouldPromoteNextYear({
+    currentYear: years.year,
+    thisYearCount: countActs(currentEditions),
+    lastYearCount: countActs(previousEditions),
+    nextYearCount: countActs(nextEditions),
+    thisYearEditions: currentEditions,
+  });
+  const town = promoteNext
+    ? buildTownData(nextActs, years.current, years.year + 1, place.label)
+    : buildTownData(
+        years.current,
+        years.previous,
+        years.year,
+        place.label,
+      );
+  const festeYears = promoteNext
+    ? {
+        ...years,
+        year: years.year + 1,
+        current: nextActs,
+        previous: years.current,
+      }
+    : years;
   return {
     ...base,
     town,
-    festes: listFestes(years, place.label, town.year, today),
+    festes: listFestes(festeYears, place.label, town.year, today),
     indexable:
       years.complete && town.acts.length >= FESTA_MAJOR_MIN_INDEXABLE_ACTS,
   };

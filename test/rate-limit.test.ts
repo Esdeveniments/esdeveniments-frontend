@@ -79,6 +79,79 @@ describe("createRateLimiter", () => {
     vi.useRealTimers();
   });
 
+  it("blocks when the total across IPs exceeds maxTotal", () => {
+    const limiter = createRateLimiter({ maxRequests: 2, maxTotal: 3, windowMs: 60_000 });
+    const reqA = makeRequest({ "x-real-ip": "1.2.3.4" });
+    const reqB = makeRequest({ "x-real-ip": "5.6.7.8" });
+
+    expect(limiter.check(reqA)).toBeNull();
+    expect(limiter.check(reqA)).toBeNull();
+    expect(limiter.check(reqB)).toBeNull();
+
+    // B is still under its own limit of 2, but the window total is full.
+    const blocked = limiter.check(reqB);
+    expect(blocked).not.toBeNull();
+    expect(blocked!.status).toBe(429);
+  });
+
+  it("resets the total after the window", () => {
+    vi.useFakeTimers();
+
+    const limiter = createRateLimiter({ maxRequests: 2, maxTotal: 3, windowMs: 60_000 });
+    const reqA = makeRequest({ "x-real-ip": "1.2.3.4" });
+    const reqB = makeRequest({ "x-real-ip": "5.6.7.8" });
+
+    limiter.check(reqA);
+    limiter.check(reqA);
+    limiter.check(reqB);
+    expect(limiter.check(reqB)).not.toBeNull();
+
+    vi.advanceTimersByTime(61_000);
+
+    expect(limiter.check(reqB)).toBeNull();
+
+    vi.useRealTimers();
+  });
+
+  it("does not count a request blocked by the total against its own key", () => {
+    vi.useFakeTimers();
+
+    const limiter = createRateLimiter({ maxRequests: 2, maxTotal: 2, windowMs: 60_000 });
+    const reqA = makeRequest({ "x-real-ip": "1.2.3.4" });
+    const reqB = makeRequest({ "x-real-ip": "5.6.7.8" });
+
+    limiter.check(reqA);
+    limiter.check(reqA);
+    vi.advanceTimersByTime(50_000);
+    expect(limiter.check(reqB)).not.toBeNull();
+    expect(limiter.check(reqB)).not.toBeNull();
+    vi.advanceTimersByTime(11_000);
+
+    // The shared window is open again and B never used its own allowance.
+    expect(limiter.check(reqB)).toBeNull();
+
+    vi.useRealTimers();
+  });
+
+  it("waits for the later window when the total and the key both block", () => {
+    vi.useFakeTimers();
+
+    const limiter = createRateLimiter({ maxRequests: 1, maxTotal: 2, windowMs: 60_000 });
+    const reqA = makeRequest({ "x-real-ip": "1.2.3.4" });
+    const reqB = makeRequest({ "x-real-ip": "5.6.7.8" });
+
+    limiter.check(reqB);
+    vi.advanceTimersByTime(30_000);
+    limiter.check(reqA);
+    vi.advanceTimersByTime(1_000);
+
+    const blocked = limiter.check(reqA);
+
+    expect(blocked!.headers.get("Retry-After")).toBe("59");
+
+    vi.useRealTimers();
+  });
+
   it("extracts IP from x-forwarded-for (last entry)", () => {
     const limiter = createRateLimiter({ maxRequests: 1, windowMs: 60_000 });
 

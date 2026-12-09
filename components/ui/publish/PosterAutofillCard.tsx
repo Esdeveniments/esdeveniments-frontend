@@ -70,6 +70,7 @@ const CORNER_BADGE_BG: Partial<
 
 export default function PosterAutofillCard({
   currentImageFile,
+  getDraftId,
   currentImagePreview,
   isAuthenticated,
   isAuthLoading,
@@ -110,6 +111,7 @@ export default function PosterAutofillCard({
     handleUndoClick,
   } = usePosterAutofill({
     currentImageFile,
+    getDraftId,
     isAuthenticated,
     isAuthLoading,
     disabled,

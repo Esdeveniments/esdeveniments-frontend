@@ -46,10 +46,13 @@ function getClientIp(request: Request): string {
 
 export function createRateLimiter({
   maxRequests,
+  maxTotal,
   windowMs,
 }: RateLimiterOptions): RateLimiter {
   const map = new Map<string, RateLimitEntry>();
   let lastPrune = Date.now();
+  let windowTotal = 0;
+  let totalResetAt = Date.now() + windowMs;
 
   function prune(now: number) {
     if (now - lastPrune < PRUNE_INTERVAL_MS) return;
@@ -59,33 +62,59 @@ export function createRateLimiter({
     }
   }
 
-  function check(request: Request): NextResponse | null {
+  function tooMany(resetAt: number, now: number): NextResponse {
+    const retryAfterSec = Math.ceil((resetAt - now) / 1000);
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(retryAfterSec) },
+      },
+    );
+  }
+
+  function checkWithKey(request: Request): { blocked: NextResponse | null; key: string } {
     const now = Date.now();
     prune(now);
 
-    const ip = getClientIp(request);
-    const entry = map.get(ip);
+    const key = getClientIp(request);
 
-    if (!entry || now >= entry.resetAt) {
-      map.set(ip, { count: 1, resetAt: now + windowMs });
-      return null;
+    // The total cap comes first: while it is full no key is created or counted,
+    // so a client retrying during a shared block keeps its own allowance.
+    if (maxTotal !== undefined) {
+      if (now >= totalResetAt) {
+        windowTotal = 0;
+        totalResetAt = now + windowMs;
+      }
+      if (windowTotal >= maxTotal) {
+        const own = map.get(key);
+        const ownResetAt =
+          own && now < own.resetAt && own.count >= maxRequests ? own.resetAt : 0;
+        return { blocked: tooMany(Math.max(totalResetAt, ownResetAt), now), key };
+      }
     }
 
-    entry.count += 1;
-
-    if (entry.count > maxRequests) {
-      const retryAfterSec = Math.ceil((entry.resetAt - now) / 1000);
-      return NextResponse.json(
-        { error: "Too many requests. Please try again later." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(retryAfterSec) },
-        },
-      );
+    const entry = map.get(key);
+    if (entry && now < entry.resetAt) {
+      entry.count += 1;
+      if (entry.count > maxRequests) {
+        return { blocked: tooMany(entry.resetAt, now), key };
+      }
+    } else {
+      map.set(key, { count: 1, resetAt: now + windowMs });
     }
 
-    return null;
+    // Only requests that passed their own key's limit count, so one abusive
+    // IP cannot fill the shared window and lock everyone else out.
+    if (maxTotal !== undefined) {
+      windowTotal += 1;
+    }
+
+    return { blocked: null, key };
   }
 
-  return { check };
+  return {
+    check: (request) => checkWithKey(request).blocked,
+    checkWithKey,
+  };
 }

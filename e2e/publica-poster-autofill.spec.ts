@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockAuthenticatedUser } from "./helpers/auth";
-import { DEFAULT_IMAGE } from "./helpers/publish";
+import { clickArmedPublish, DEFAULT_IMAGE, pickFutureStartDate } from "./helpers/publish";
 
 async function mockPublishCatalogs(page: Page) {
   await page.route("**/api/regions/options", (route) =>
@@ -166,6 +166,58 @@ test.describe("Publica AI poster autofill", () => {
     // Manual edit survives Undo; untouched AI description reverts
     await expect(page.locator("#title")).toHaveValue("Títol personalitzat");
     await expect(page.locator("#description")).toHaveValue("");
+  });
+
+  test("uses the same draft ID for a failed poster scan and manual publish", async ({ page }) => {
+    await mockAuthenticatedUser(page);
+    await mockPublishCatalogs(page);
+    await page.route("**/api/events/extract-poster", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { state: "available", signedIn: true } })
+        : route.fulfill({ status: 502, json: { code: "upstream_error" } }),
+    );
+
+    const publishPath = /\/publica\/?$/;
+    await page.route((url) => publishPath.test(url.pathname), (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({
+            contentType: "text/x-component",
+            body: '0:{"a":{"success":false,"reason":"duplicate"},"f":[]}\n',
+          })
+        : route.continue(),
+    );
+
+    await page.goto("/en/publica", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("event-form")).toHaveAttribute("data-hydrated", "true");
+    const scanRequest = page.waitForRequest((request) =>
+      request.method() === "POST" && new URL(request.url()).pathname === "/api/events/extract-poster",
+    );
+    await page.getByTestId("poster-autofill-input").setInputFiles(DEFAULT_IMAGE);
+    const draftId = (await scanRequest).headers()["x-publish-draft-id"];
+    expect(draftId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    await expect(page.getByTestId("poster-autofill-error")).toBeVisible();
+
+    await page.locator("#title").fill("Concert after a failed poster scan");
+    await page.locator("#description").fill("The organizer entered the event details manually.");
+    await page.getByTestId("next-button").click();
+    await page.locator("#town-input").fill("Mataró");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("town-select")).toContainText("Mataró");
+    await page.locator("#location").fill("Teatre Monumental");
+    await page.getByTestId("next-button").click();
+    await pickFutureStartDate(page);
+
+    const publishRequest = page.waitForRequest((request) =>
+      request.method() === "POST" && publishPath.test(new URL(request.url()).pathname),
+    );
+    await clickArmedPublish(page);
+    const request = await publishRequest;
+    const body = request.postDataBuffer();
+    if (!body) throw new Error("Publish request has no multipart body");
+    const fields = await new Response(new Uint8Array(body), {
+      headers: { "content-type": request.headers()["content-type"] },
+    }).formData();
+    expect([...fields.entries()].find(([key]) => key.endsWith("draftId"))?.[1]).toBe(draftId);
   });
 
   test("re-uploading a second poster overwrites modified fields and stays 1-click reversible", async ({

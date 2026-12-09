@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { buildOpenAiChallengeResponse } from "@lib/mcp/openai-challenge";
 import { GET } from "../app/.well-known/[...slug]/route";
+
+vi.mock("@utils/constants", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@utils/constants")>()),
+  OPENAI_APPS_CHALLENGE_TOKEN: "abc123",
+}));
 
 const get = (path: string) =>
   GET(new Request(`https://www.esdeveniments.cat/.well-known/${path}`), {
@@ -8,6 +14,17 @@ const get = (path: string) =>
   });
 
 describe(".well-known agent discovery", () => {
+  it("keeps the per-parameter required flag in the MCP discovery documents", async () => {
+    for (const path of ["mcp.json", "mcp/server-card.json"]) {
+      const document = await (await get(path)).json();
+      const getEvent = document.tools.find((tool: { name: string }) => tool.name === "getEvent");
+
+      expect(getEvent.required, path).toEqual(["slug"]);
+      expect(getEvent.parameters.slug.required, path).toBe(true);
+      expect(getEvent.parameters.place, path).toBeUndefined();
+    }
+  });
+
   it("lists a skill whose digest matches the served SKILL.md", async () => {
     const index = await (await get("agent-skills/index.json")).json();
     const [skill] = index.skills;
@@ -34,5 +51,25 @@ describe(".well-known agent discovery", () => {
       );
       expect(() => new URL(entry.url)).not.toThrow();
     }
+  });
+
+  it("serves the OpenAI challenge token from the route", async () => {
+    const response = await get("openai-apps-challenge");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/plain");
+    expect(await response.text()).toBe("abc123");
+  });
+
+  it("returns the token as plain text and nothing else", async () => {
+    const response = buildOpenAiChallengeResponse("abc123");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/plain");
+    expect(await response.text()).toBe("abc123");
+  });
+
+  it("answers 404 for an empty token", () => {
+    expect(buildOpenAiChallengeResponse("").status).toBe(404);
   });
 });

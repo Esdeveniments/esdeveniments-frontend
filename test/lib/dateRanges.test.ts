@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getDateRangeFromByDate, twoWeeksDefault } from "lib/dates";
+import { getDateRangeFromByDate, twoWeeksDefault, weekendFor } from "lib/dates";
 import { toLocalDateString } from "@utils/helpers";
 import type { DateRange } from "types/common";
 
@@ -84,6 +84,36 @@ describe.each(["UTC", "Europe/Madrid", "Pacific/Kiritimati", "Pacific/Honolulu"]
         from: "2026-11-01",
         to: "2026-11-15",
       });
+    });
+  },
+);
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+describe.each(["UTC", "Europe/Madrid", "Pacific/Kiritimati", "Pacific/Honolulu"])(
+  "weekendFor(today) (process TZ %s)",
+  (tz) => {
+    const originalTz = process.env.TZ;
+
+    beforeEach(() => {
+      process.env.TZ = tz;
+    });
+
+    afterEach(() => {
+      process.env.TZ = originalTz;
+    });
+
+    // 2026-12-07 is a Monday; that week's weekend is Friday 11 to Sunday 13.
+    it.each([
+      ["2026-12-07", "2026-12-11", "2026-12-13"], // Monday
+      ["2026-12-10", "2026-12-11", "2026-12-13"], // Thursday
+      ["2026-12-11", "2026-12-11", "2026-12-13"], // Friday
+      ["2026-12-12", "2026-12-12", "2026-12-13"], // Saturday
+      ["2026-12-13", "2026-12-13", "2026-12-13"], // Sunday
+    ])("%s gives %s to %s", (today, from, until) => {
+      const range = weekendFor(today);
+      expect(ymd(range.from)).toBe(from);
+      expect(ymd(range.until)).toBe(until);
     });
   },
 );

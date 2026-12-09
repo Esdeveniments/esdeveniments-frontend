@@ -178,11 +178,12 @@ export interface NextEditionQuery {
   citySlug: string;
 }
 
-/** fetchAllEventPagesExternal: page size, request cap and per-request timeout. */
+/** fetchAllEventPagesExternal: page size, request cap, per-request timeout and an optional overall abort signal. */
 export interface AllEventPagesOptions {
   maxRequests: number;
   pageSize?: number;
   timeout?: number;
+  signal?: AbortSignal;
 }
 
 /** Every event of a query; `complete` is false when events may be missing. */
@@ -337,6 +338,8 @@ export interface EventWeatherProps {
 export interface EventImageProps {
   image: string | undefined;
   title: string;
+  eventId: string;
+  eventSlug: string;
 }
 
 export interface EventLocationProps {
@@ -417,6 +420,15 @@ export type CreateEventFailureReason =
   | "invalid-image"
   | "body-limit"
   | "validation";
+
+export type PublishAlertLevel = "immediate" | "spike";
+
+export type PublishErrorCategory =
+  | "image_too_large"
+  | "body_limit"
+  | "form_parsing"
+  | "duplicate"
+  | "generic";
 
 export type CreateEventActionResult =
   | { success: true; event: EventDetailResponseDTO }
