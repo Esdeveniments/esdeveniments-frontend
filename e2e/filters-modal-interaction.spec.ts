@@ -70,7 +70,7 @@ test.describe("Filters Modal Interaction", () => {
 
     // 7. Verify URL updates
     // Should contain distance=30 and lat/lon from our mock
-    await page.waitForURL((url) => url.searchParams.has("distance"), { timeout: 10000 });
+    await page.waitForURL((url) => url.searchParams.has("distance"), { waitUntil: "domcontentloaded", timeout: 10000 });
     
     const url = new URL(page.url());
     expect(url.searchParams.get("distance")).toBe("30");

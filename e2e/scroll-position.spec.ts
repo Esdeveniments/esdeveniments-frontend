@@ -41,7 +41,7 @@ test.describe("Scroll position on navigation", () => {
     const box = await homeLink.boundingBox();
     if (!box) throw new Error("Home link has no box");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForURL((url) => url.pathname === "/");
+    await page.waitForURL((url) => url.pathname === "/", { waitUntil: "domcontentloaded" });
 
     await expect.poll(() => scrollTop(page), { timeout: 10000 }).toBe(0);
     await page.waitForTimeout(1500);
