@@ -1,8 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { siteUrl } from "@config/index";
 import { fetchWithHmac } from "@lib/api/fetch-wrapper";
-import { clearMcpEventsCache, getEventForMcp, searchEvents } from "@lib/mcp/events";
+import {
+  clearMcpEventsCache,
+  getEventForMcp,
+  searchEvents,
+  toMcpEventDetail,
+  toMcpEventSummary,
+} from "@lib/mcp/events";
 import { McpToolError } from "@lib/mcp/tool-result";
+import type {
+  EventDetailResponseDTO,
+  EventSummaryResponseDTO,
+} from "types/api/event";
 import type { McpSearchArgs } from "types/mcp";
 
 vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
@@ -459,5 +469,19 @@ describe("locale", () => {
     expect(ca?.locale).toBeNull();
     expect(es?.url).toBe(`${siteUrl}/es/e/gota`);
     expect(es?.locale).toBe("es");
+  });
+});
+
+describe("promoted flag", () => {
+  it("drops isPromoted from summaries and details", () => {
+    const dto = summary({ isPromoted: true, city, region, province });
+
+    const summaryResult = toMcpEventSummary(dto as unknown as EventSummaryResponseDTO);
+    const detailResult = toMcpEventDetail(dto as unknown as EventDetailResponseDTO);
+
+    expect("promoted" in summaryResult).toBe(false);
+    expect("promoted" in detailResult).toBe(false);
+    expect(JSON.stringify(summaryResult)).not.toContain("promoted");
+    expect(JSON.stringify(detailResult)).not.toContain("promoted");
   });
 });

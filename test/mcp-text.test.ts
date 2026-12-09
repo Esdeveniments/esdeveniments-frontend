@@ -19,7 +19,6 @@ function summary(overrides: Partial<McpEventSummary> = {}): McpEventSummary {
     categories: ["Teatre"],
     excerpt: "Una obra",
     image: null,
-    promoted: false,
     ...overrides,
   };
 }
@@ -55,7 +54,7 @@ describe("formatSearchText", () => {
     const text = formatSearchText(
       searchResult({
         events: [
-          summary({ promoted: true }),
+          summary(),
           summary({
             slug: "cinema",
             title: "Cinema adaptat",
@@ -71,7 +70,7 @@ describe("formatSearchText", () => {
     expect(text).toBe(
       [
         "2 events from 2026-12-12 to 2026-12-13. Today is 2026-12-07.",
-        `2026-12-12 17:30 · Gota · Teatre Auditori Cardedeu, Cardedeu · ${siteUrl}/e/gota · promoted`,
+        `2026-12-12 17:30 · Gota · Teatre Auditori Cardedeu, Cardedeu · ${siteUrl}/e/gota`,
         `2026-12-13 · Cinema adaptat · Cinema Esbarjo, Cardedeu · ${siteUrl}/e/cinema`,
       ].join("\n"),
     );
