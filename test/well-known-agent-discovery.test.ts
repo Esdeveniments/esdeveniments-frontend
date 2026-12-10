@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { siteUrl } from "@config/index";
 import { buildOpenAiChallengeResponse } from "@lib/mcp/openai-challenge";
 import { GET } from "../app/.well-known/[...slug]/route";
 
@@ -71,5 +74,24 @@ describe(".well-known agent discovery", () => {
 
   it("answers 404 for an empty token", () => {
     expect(buildOpenAiChallengeResponse("").status).toBe(404);
+  });
+
+  it("points all icon fields at the shipped 512px icon", async () => {
+    const iconUrl = `${siteUrl}/static/icons/icon-512x512.png`;
+
+    const mcpJson = await (await get("mcp.json")).json();
+    expect(mcpJson.icon).toBe(iconUrl);
+
+    const serverCard = await (await get("mcp/server-card.json")).json();
+    expect(serverCard.icon).toBe(iconUrl);
+
+    const aiPlugin = await (await get("ai-plugin.json")).json();
+    expect(aiPlugin.logo_url).toBe(iconUrl);
+
+    expect(
+      existsSync(
+        join(process.cwd(), "public/static/icons/icon-512x512.png"),
+      ),
+    ).toBe(true);
   });
 });

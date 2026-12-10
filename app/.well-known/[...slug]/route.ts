@@ -15,6 +15,8 @@ const PUBLIC_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=86400, stale-while-revalidate=86400",
 };
 
+const ICON_PATH = "/static/icons/icon-512x512.png";
+
 /**
  * .well-known catch-all route handler
  * Serves agent discovery endpoints and returns 404 for unknown paths.
@@ -59,7 +61,7 @@ export async function GET(
       version: "1.0.0",
       url: `${url}/mcp`,
       transport: "streamable-http",
-      icon: `${url}/icons/icon-512x512.png`,
+      icon: `${url}${ICON_PATH}`,
       capabilities: {
         tools: true,
         resources: true,
@@ -140,7 +142,7 @@ export async function GET(
         type: "openapi",
         url: `${url}/openapi.json`,
       },
-      logo_url: `${url}/icons/icon-512x512.png`,
+      logo_url: `${url}${ICON_PATH}`,
       contact_email: "info@esdeveniments.cat",
       legal_info_url: `${url}/termes-servei`,
     };
