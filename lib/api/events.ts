@@ -159,6 +159,16 @@ export async function fetchEventsCached(
   }
 }
 
+/**
+ * Strict cached page for the Per a tu candidate route: no fallback, so an
+ * upstream error reaches the route instead of an empty list.
+ */
+export async function fetchForYouEventsPage(
+  query: string,
+): Promise<PagedResponseDTO<EventSummaryResponseDTO>> {
+  return getCachedEventsPage(query);
+}
+
 export async function fetchEventBySlug(
   fullSlug: string,
   options: ServerReaderOptions = {},

@@ -131,6 +131,9 @@ export const PUBLIC_API_GET_EXACT_PATHS = [
   "/api/auth/callback",
   "/api/auth/sign-out",
   "/api/auth/me",
+  // Per a tu candidates (local preview, flag-gated in the route). Public event
+  // data only: the request carries a town and a scope, never visitor data.
+  "/api/events/for-you/candidates",
 ];
 
 // Event routes pattern (GET only): base, [slug], or /categorized
