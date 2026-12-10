@@ -1395,3 +1395,36 @@ The MCP dated-search cache used the serialized query as its key, so the search t
 ## `buildOptimizedImageUrl`'s second argument is a cache-busting key
 
 `lib/mcp/events.ts` passed `event.id`, so a replaced poster kept its old URL and the image proxy kept serving the old image from its cache. Pass `event.hash || event.updatedAt`, as `enhanceEventImage` does.
+
+## A default-off client feature needs its flag inlined at build time
+
+`ForYouRow`, the Per a tu preview row, loads with `await import()` from a
+server component behind `process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW === "1"`.
+That alone still sent the row's 27 KB chunk on every event page of a flag-off
+build: Next lists every client module of a route in the page's scripts,
+rendered or not. Reading the flag through a helper, or leaving the variable
+unset, kept the branch alive. `next.config.js` inlines it (`env: {
+NEXT_PUBLIC_FOR_YOU_PREVIEW: process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW ?? "" }`)
+and the import site compares the variable literally, so the compiler drops the
+import and the row with it. Check a flag-off build: the candidate route answers
+404, the row's `data-testid` is absent and no chunk carries its code.
+
+## Next keeps a visited page mounted and hidden, so browser tests must scope to what is on screen
+
+After a client navigation the previous page stays in the DOM, hidden, for the
+router cache's 5 minutes. `[data-testid="for-you-row"]` then matches the
+hidden row and the visible one, and Playwright strict mode fails. The Per a tu
+spec scopes every locator with `:visible`. The hidden page is also why a
+component cannot rely on a mount-time read. The Per a tu row reads its
+history through a cache that refreshes on this tab's writes and whenever
+the row subscribes again, so it has caught up by the time Back shows it.
+
+## The service worker answers `/api/*` from its cache, so `page.route` stubs never fire
+
+`public/sw-template.js` serves every `/api/*` route except the image proxy
+StaleWhileRevalidate, in `esdeveniments-local-api-cache` for 24 hours. After
+one real response the browser answers from that cache, and a Playwright
+`page.route` delay, 500 or pinned body never fires. The Per a tu slow and
+failed request checks showed a personalized row while the stub was in place.
+Those tests run with `test.use({ serviceWorkers: "block" })`. For the same
+reason a real visitor can get a candidate pool up to a day old.

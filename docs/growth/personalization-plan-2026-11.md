@@ -440,3 +440,13 @@ FROM (
 );
 ```
 
+## 8. Per a tu local preview (2026-12-10)
+
+Built on `feat/per-a-tu` behind `NEXT_PUBLIC_FOR_YOU_PREVIEW=1`. Deploys never set it. It reorders the event page's related row from a history that stays in the browser.
+
+- **Choice and storage.** **Activa Per a tu** sits beside the row heading. **Desactiva i esborra** turns it off and erases the history, in the row and on `/politica-privacitat`. The history is 30 events for 30 days in `localStorage`, under a key tied to the opt-in. Nothing is recorded before the opt-in, and no visitor data goes to the server.
+- **Pool.** `GET /api/events/for-you/candidates?place=<town>[&scope=nearby]` returns the same public events to everyone: the town's first page of 24 over 20 days, plus up to 12 per category (music, family, markets) when that page is truncated. The nearby list is 15 km from the town centre, read only when the town has fewer than four matches.
+- **Ranking.** A primary tag is worth 4 points for a save and 2 for a view, a secondary tag 2 and 1. Ties go to the current town, then the nearer town, then the sooner date. Left out: the event on screen, anything the visitor already viewed or saved, promoted events, ended events, and a second listing with the same title, day and town. The row changes only when the pool has settled, at least two of the first four match, and they outscore the current first four by position (4, 3, 2, 1).
+- **Evidence.** A replay on production data in 34 towns (the four provinces, Terres de l'Ebre included) replaced the standard row in 45 of 102 saved-history cases, in 21 towns, with 138 new cards: 80 nearby, 39 from the town page, 19 from a category sample. Every title that matched a tested tag was read. Of 129 new cards, 97 fit the tag by title, 30 could not be judged from the title, and 2 contradicted it.
+- **Left to the data.** 23 events in the pool carry a tag their title contradicts, and 17 groups are one event listed under two ids on the same day. A rule that hides a candidate with the same title as a seen event would also hide other dates of recurring events (22 groups in the pool), so the row does not have one.
+
