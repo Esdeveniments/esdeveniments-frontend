@@ -1406,8 +1406,11 @@ rendered or not. Reading the flag through a helper, or leaving the variable
 unset, kept the branch alive. `next.config.js` inlines it (`env: {
 NEXT_PUBLIC_FOR_YOU_PREVIEW: process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW ?? "" }`)
 and the import site compares the variable literally, so the compiler drops the
-import and the row with it. Check a flag-off build: the candidate route answers
-404, the row's `data-testid` is absent and no chunk carries its code.
+import and the row with it. Every other site that would load the feature
+compares the same literal (the favorite button, the view hook, the row's
+message namespace), so the flag-off build carries none of it. Check a flag-off
+build: the candidate route answers 404, and no chunk or page carries a
+`for-you` string.
 
 ## Next keeps a visited page mounted and hidden, so browser tests must scope to what is on screen
 

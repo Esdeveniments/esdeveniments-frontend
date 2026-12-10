@@ -32,10 +32,9 @@ import DetailSectionTracker from "./DetailSectionTracker";
 import type {
   ForYouCandidateDTO,
   ForYouCandidatesResponseDTO,
-  ForYouRowEvent,
 } from "types/api/for-you";
 import type { ForYouHistoryEntry, ForYouProposal } from "types/for-you";
-import type { ForYouRowProps } from "types/props";
+import type { CardEvent, ForYouRowProps } from "types/props";
 
 const NO_HISTORY: ForYouHistoryEntry[] = [];
 const noopSubscribe = () => () => {};
@@ -79,12 +78,14 @@ export default function ForYouRow({
   );
   const [near, setNear] = useState(false);
   const [rowFocused, setRowFocused] = useState(false);
-  // The proposal on screen when focus entered the row, with the views it was
-  // made from. It holds while those views are the same, so links under a
-  // keyboard or a click don't move. A view recorded on another page releases it.
+  // The proposal on screen when focus entered the row, with the opt-in and the
+  // views it was made from. It holds while those are the same, so links under
+  // a keyboard or a click don't move. A view recorded on another page, or the
+  // feature turned off, releases it.
   const [held, setHeld] = useState<{
-    proposal: ForYouProposal<ForYouRowEvent> | null;
+    proposal: ForYouProposal<CardEvent> | null;
     viewed: string;
+    token: string | null;
   } | null>(null);
 
   const history = token ? visible : NO_HISTORY;
@@ -103,7 +104,7 @@ export default function ForYouRow({
       town: ForYouCandidatesResponseDTO,
       nearbyCandidates: ForYouCandidateDTO[],
     ) =>
-      rankForYou<ForYouRowEvent>({
+      rankForYou<CardEvent>({
         sourceEventId,
         town: { slug: citySlug, ...town.origin },
         history: earlier,
@@ -122,14 +123,17 @@ export default function ForYouRow({
   );
   const needsNearby = townRank !== null && townRank.localMatches < FOR_YOU_PICKS;
   const nearby = useForYouCandidates(citySlug, needsNearby ? "nearby" : null);
-  const proposal = useMemo<ForYouProposal<ForYouRowEvent> | null>(() => {
+  const proposal = useMemo<ForYouProposal<CardEvent> | null>(() => {
     if (!townRank || !town.data) return null;
     if (!needsNearby) return townRank;
     if (nearby.data) return rank(town.data, nearby.data.events);
     // Nearby failed: the town picks still stand when they pass the gate.
     return nearby.error ? townRank : null;
   }, [townRank, town.data, needsNearby, nearby.data, nearby.error, rank]);
-  const active = rowFocused && held?.viewed === viewed ? held.proposal : proposal;
+  const active =
+    token && rowFocused && held?.token === token && held.viewed === viewed
+      ? held.proposal
+      : proposal;
   const swapped = active?.replace === true;
 
   useEffect(() => {
@@ -150,8 +154,12 @@ export default function ForYouRow({
   const title = swapped ? t("title") : labels.related;
   let line = t("explanation");
   if (swapped && active) {
+    // A category the config doesn't know yet is named from the card itself.
+    const cardName = active.cards
+      .flatMap((card) => card.event.categories)
+      .find((category) => category.slug === active.reasonCategory)?.name;
     line = t(active.reasonSignal === "save" ? "reasonSaved" : "reasonViewed", {
-      category: getCategoryLabel(active.reasonCategory, undefined, tCategories),
+      category: getCategoryLabel(active.reasonCategory, cardName, tCategories),
     });
   } else if (token) {
     line = t("active");
@@ -169,7 +177,10 @@ export default function ForYouRow({
         data-analytics-place-slug={sourceSlugs?.placeSlug}
       >
         <div className="w-full mb-element-gap">
-          <div className="flex-start gap-element-gap flex-wrap">
+          {/* The action keeps its own line on small screens, so the shorter
+              swapped heading doesn't pull the row up. The line under it holds
+              two rows of text for the same reason. */}
+          <div className="flex-start gap-element-gap flex-col sm:flex-row">
             <h2 className="heading-2">{title}</h2>
             <Button
               type="button"
@@ -191,12 +202,14 @@ export default function ForYouRow({
               {token ? t("disable") : t("activate")}
             </Button>
           </div>
-          <p className="body-small text-muted-foreground mt-1">{line}</p>
+          <p className="body-small text-muted-foreground mt-1 min-h-[2lh] sm:min-h-0">
+            {line}
+          </p>
         </div>
         <div
           ref={rowRef}
           onFocusCapture={() => {
-            if (!rowFocused) setHeld({ proposal, viewed });
+            if (!rowFocused) setHeld({ proposal, viewed, token });
             setRowFocused(true);
           }}
           onBlurCapture={(event) => {

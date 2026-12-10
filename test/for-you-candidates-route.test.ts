@@ -15,6 +15,7 @@ import { addDaysYmd } from "@utils/date-helpers";
 
 const today = madridTodayYmd();
 const to = addDaysYmd(today, 20);
+const startDate = addDaysYmd(today, 5);
 const city = {
   id: 1,
   name: "Vic",
@@ -33,7 +34,7 @@ const ev = (id: string, overrides: Record<string, unknown> = {}) => ({
   url: null,
   description: "long text the card never reads",
   imageUrl: null,
-  startDate: "2026-12-15",
+  startDate,
   startTime: null,
   endDate: null,
   endTime: null,
@@ -126,7 +127,7 @@ describe("GET /api/events/for-you/candidates", () => {
         slug: "s-a",
         title: "T a",
         imageUrl: null,
-        startDate: "2026-12-15",
+        startDate,
         startTime: null,
         endDate: null,
         endTime: null,

@@ -1,6 +1,7 @@
 import EventsAroundSection from "@components/ui/eventsAround/EventsAroundSection";
 import EventPagePromotedEvents from "@components/ui/promotedEvents/EventPagePromotedEvents";
 import { fetchPromotedEvents } from "@lib/api/promotions";
+import { toCardEvent } from "@utils/event-helpers";
 import { mergePromotedEvents } from "@utils/promoted-events";
 import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
@@ -69,7 +70,7 @@ export default async function EventMoreEvents({
           sourceEventSlug={sourceEventSlug}
           citySlug={citySlug}
           categorySlug={sourceSlugs?.categorySlug ?? ""}
-          relatedEvents={unpromoted}
+          relatedEvents={unpromoted.map(toCardEvent)}
           promotedIds={[...promotedIds]}
           sourceSlugs={sourceSlugs}
           labels={{

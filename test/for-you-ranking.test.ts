@@ -143,6 +143,16 @@ describe("rankForYou", () => {
     expect(ids(three)).toEqual(["a", "b", "c", "near"]);
   });
 
+  it("counts distinct town events before it asks for nearby candidates", () => {
+    const duplicate = (id: string) => event(id, ["musica"], { title: "Cor Jove" });
+    const result = rank({
+      townCandidates: ["a", "b", "c", "d"].map(duplicate),
+      nearbyCandidates: [event("near", ["musica"], { city: { ...NEAR } })],
+    });
+    expect(result).toMatchObject({ localMatches: 1 });
+    expect(ids(result)).toEqual(["a", "near"]);
+  });
+
   it("drops candidates beyond 15 km and candidates without coordinates", () => {
     const result = rank({
       townCandidates: [event("a", ["musica"]), event("b", ["musica"])],
@@ -195,6 +205,18 @@ describe("rankForYou", () => {
       ],
     });
     expect(ids(result)).toEqual(["accented", "first", "other-day"]);
+  });
+
+  it("drops a second fill card with the same title, start day and town", () => {
+    const result = rank({
+      townCandidates: [event("a", ["musica"]), event("b", ["musica"])],
+      relatedEvents: [
+        event("r1", ["teatre"], { title: "Mercat de Nadal" }),
+        event("r2", ["teatre"], { title: "mercat de nadal" }),
+        event("r3", ["teatre"]),
+      ],
+    });
+    expect(ids(result)).toEqual(["a", "b", "r1", "r3"]);
   });
 
   it("keeps the current row with fewer than two matches", () => {
@@ -250,5 +272,21 @@ describe("rankForYou", () => {
     });
     expect(result).toMatchObject({ reasonCategory: "familia-i-infants", reasonSignal: "view" });
     expect(result.cards.map((card) => card.event.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("names a category of the cards on screen when no candidate qualifies", () => {
+    const result = rank({
+      history: [saved("seen", "musica")],
+      relatedEvents: [
+        event("seen", ["musica"]),
+        ...["r1", "r2", "r3", "r4"].map((id) => event(id, ["musica"])),
+      ],
+    });
+    expect(result).toMatchObject({
+      replace: true,
+      reasonCategory: "musica",
+      reasonSignal: "save",
+    });
+    expect(ids(result)).toEqual(["r1", "r2", "r3", "r4"]);
   });
 });

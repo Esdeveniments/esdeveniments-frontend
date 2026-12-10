@@ -139,6 +139,37 @@ export const buildCalendarEventData = (
   },
 });
 
+/** An event summary trimmed to the fields a card reads, for a client component's props. */
+export const toCardEvent = (event: EventSummaryResponseDTO): CardEvent => ({
+  id: event.id,
+  slug: event.slug,
+  title: event.title,
+  imageUrl: event.imageUrl,
+  startDate: event.startDate,
+  startTime: event.startTime,
+  endDate: event.endDate,
+  endTime: event.endTime,
+  location: event.location,
+  isPromoted: event.isPromoted,
+  hash: event.hash,
+  updatedAt: event.updatedAt,
+  city: event.city
+    ? {
+        slug: event.city.slug,
+        name: event.city.name,
+        latitude: event.city.latitude ?? null,
+        longitude: event.city.longitude ?? null,
+      }
+    : null,
+  region: event.region
+    ? { slug: event.region.slug, name: event.region.name }
+    : null,
+  categories: event.categories.map((category) => ({
+    slug: category.slug,
+    name: category.name,
+  })),
+});
+
 /**
  * The event's interest keys for GA: its first category and its town (or its
  * region when it has no town), the same pair `view_event_page` sends, so

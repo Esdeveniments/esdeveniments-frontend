@@ -106,8 +106,13 @@ export default function FavoriteButton({
           trackClick();
           setLimitMessage(null);
           // Per a tu: the opt-in this tap starts under. A save that lands
-          // after the visitor turned the feature off is dropped.
-          const forYouToken = readOptInToken();
+          // after the visitor turned the feature off is dropped. The flag is
+          // compared here without the helper, so a build without it drops the
+          // reader.
+          const forYouToken =
+            process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW === "1"
+              ? readOptInToken()
+              : null;
           const nextIsFavorite = !isFavorite;
           setIsFavorite(nextIsFavorite);
           setIsBeating(nextIsFavorite);
@@ -194,7 +199,8 @@ export default function FavoriteButton({
                 );
               }
 
-              if (forYouToken && eventId && categorySlug) {
+              // An unsave needs no category: the card's may be gone.
+              if (forYouToken && eventId && (!nextIsFavorite || categorySlug)) {
                 void import("@lib/for-you/history").then(
                   ({ recordForYouSave, recordForYouUnsave }) => {
                     if (nextIsFavorite) {

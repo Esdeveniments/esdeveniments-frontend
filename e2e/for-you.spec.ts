@@ -329,7 +329,28 @@ test.describe("Per a tu", () => {
     await expect.poll(() => firstTitles(page, 4)).not.toContain(titles[0]);
   });
 
-  test("a slow or failed request leaves the standard row in place", async ({ page }) => {
+  test("a row in focus clears when another tab turns the feature off", async ({ context, page }) => {
+    const source = await findSourcePage(page);
+    if (!source) test.skip(true, "no source page with a clean related row");
+    await pinCandidates(page, source!.town, source!.pool);
+    const slug = source!.slug;
+    // A saved-only history: no view to tell the held proposal that the
+    // opt-in is gone.
+    await seedHistory(page, [{ id: "saved-music", category: "musica" }]);
+    await openRow(page, slug);
+    await expect(onScreen(page, ROW)).toBeVisible();
+    await onScreen(page, ROW).locator("h3 a").first().focus();
+
+    const other = await context.newPage();
+    await openRow(other, slug!);
+    await onScreen(other, ACTION).click();
+
+    await expect(onScreen(page, ACTION)).toHaveText(/Activa Per a tu/);
+    await expect(onScreen(page, ROW)).toHaveCount(0);
+    expect(await forYouKeys(page)).toEqual([]);
+  });
+
+  test("a slow, failed or invalid request leaves the standard row in place", async ({ page }) => {
     const source = await findSourcePage(page);
     if (!source) test.skip(true, "no source page with a clean related row");
     const slug = source!.slug;
@@ -354,5 +375,16 @@ test.describe("Per a tu", () => {
     await openRow(page, slug!);
     await page.waitForTimeout(1000);
     await expect(onScreen(page, ROW)).toHaveCount(0);
+
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.route("**/api/events/for-you/candidates*", (route) =>
+      route.fulfill({ json: {} }),
+    );
+    await openRow(page, slug!);
+    await page.waitForTimeout(1000);
+    await expect(onScreen(page, ROW)).toHaveCount(0);
+    await expect(
+      page.locator('[data-analytics-context="related_events"] a[data-analytics-event-name="related_event_click"]').first(),
+    ).toBeVisible();
   });
 });

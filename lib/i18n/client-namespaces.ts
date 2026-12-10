@@ -13,6 +13,10 @@
 
 import type { RouteMessagesScope } from "types/i18n";
 
+// The Per a tu row exists only in a build with the preview flag, so its
+// strings stay out of every other build's event page payload.
+const FOR_YOU_PREVIEW = process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW === "1";
+
 export const CLIENT_APP_KEYS = ["Error", "NotFound"] as const;
 
 export const CLIENT_COMPONENT_KEYS = [
@@ -85,7 +89,7 @@ export const ROUTE_CLIENT_PATHS: Record<RouteMessagesScope, readonly string[]> =
   editProfile: ["App.EditProfile", "Components.ImageUploader"],
   event: [
     "Components.Description",
-    "Components.ForYou",
+    ...(FOR_YOU_PREVIEW ? ["Components.ForYou"] : []),
     "Components.EditModal",
     "Components.EventLocation",
     "Components.EventPage",

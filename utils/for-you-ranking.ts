@@ -154,12 +154,14 @@ export function rankForYou<T extends ForYouEvent>({
   const local = townCandidates.filter(
     (event) => inTown(event) && eligible(event) && points(event) > 0,
   );
+  // Several listings of one event are one match for the visitor.
+  const localMatches = new Set(local.map(titleKey)).size;
   const nearby = nearbyCandidates.filter((event) => {
     if (inTown(event) || !eligible(event) || points(event) === 0) return false;
     const distance = km(event);
     return distance !== null && distance <= FOR_YOU_RADIUS_KM;
   });
-  const pool = local.length >= FOR_YOU_PICKS ? local : [...local, ...nearby];
+  const pool = localMatches >= FOR_YOU_PICKS ? local : [...local, ...nearby];
   const ranked = [...pool].sort(
     (a, b) =>
       points(b) - points(a) ||
@@ -178,10 +180,14 @@ export function rankForYou<T extends ForYouEvent>({
     if (picks.length === FOR_YOU_PICKS) break;
   }
   const pickedIds = new Set(picks.map((event) => event.id));
-  const fill = relatedEvents.filter(
-    (event) =>
-      eligible(event) && !pickedIds.has(event.id) && !shown.has(titleKey(event)),
-  );
+  const fill: T[] = [];
+  for (const event of relatedEvents) {
+    if (!eligible(event) || pickedIds.has(event.id) || shown.has(titleKey(event))) {
+      continue;
+    }
+    shown.add(titleKey(event));
+    fill.push(event);
+  }
   const proposed = [...picks, ...fill].slice(0, FOR_YOU_PICKS);
   const weighted = (events: T[]) =>
     events
@@ -210,8 +216,10 @@ export function rankForYou<T extends ForYouEvent>({
       }))
     : [];
 
+  // The gate reads the proposed first four, so the reason names the strongest
+  // category among them: a row with no qualifying pick still has one.
   const totals = new Map<string, { points: number; saved: boolean }>();
-  for (const pick of picks) {
+  for (const pick of proposed) {
     for (const driver of drivers(pick)) {
       const total = totals.get(driver.category) ?? { points: 0, saved: false };
       totals.set(driver.category, {
@@ -233,7 +241,7 @@ export function rankForYou<T extends ForYouEvent>({
     replace,
     reason,
     cards,
-    localMatches: local.length,
+    localMatches,
     reasonCategory: strongest?.[0] ?? "",
     reasonSignal: strongest?.[1].saved ? "save" : "view",
   };

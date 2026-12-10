@@ -19,6 +19,8 @@ const historyKey = (token: string) => `for-you:history:v1:${token}`;
 beforeEach(() => {
   localStorage.clear();
   vi.stubEnv("NEXT_PUBLIC_FOR_YOU_PREVIEW", "1");
+  // A mounted row reads the clock, so the suite runs at its own fixed time.
+  vi.spyOn(Date, "now").mockReturnValue(NOW);
 });
 
 afterEach(() => {
@@ -133,6 +135,16 @@ describe("Per a tu history", () => {
     expect(() => recordForYouView({ id: "a" }, NOW)).not.toThrow();
   });
 
+  it("leaves no opt-in when the history cannot be written", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation((key) => {
+      if (key.startsWith("for-you:history:")) throw new Error("quota");
+    });
+
+    expect(enableForYou({ id: "a", category: "musica" }, NOW)).toBeNull();
+    expect(readOptInToken()).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
+
   it("notifies this tab and the other tabs", () => {
     const onChange = vi.fn();
     const unsubscribe = subscribeForYou(onChange);
@@ -171,6 +183,28 @@ describe("Per a tu history", () => {
     unsubscribe();
     const next = subscribeForYouInTab(onChange);
     expect(readVisibleForYouHistory().map((entry) => entry.id)).toEqual(["c"]);
+    next();
+  });
+
+  it("shows no history after another tab turns the feature off and on again", () => {
+    const token = enableForYou({ id: "a", category: "musica" }, NOW)!;
+    const unsubscribe = subscribeForYouInTab(() => {});
+    expect(readVisibleForYouHistory().map((entry) => entry.id)).toEqual(["a"]);
+
+    localStorage.removeItem("for-you:opt-in");
+    localStorage.removeItem(historyKey(token));
+    localStorage.setItem("for-you:opt-in", "other-tab-token");
+    localStorage.setItem(
+      historyKey("other-tab-token"),
+      JSON.stringify([{ id: "z", category: "teatre", town: "vic", viewedAt: NOW }]),
+    );
+
+    expect(readOptInToken()).toBe("other-tab-token");
+    expect(readVisibleForYouHistory()).toEqual([]);
+
+    unsubscribe();
+    const next = subscribeForYouInTab(() => {});
+    expect(readVisibleForYouHistory().map((entry) => entry.id)).toEqual(["z"]);
     next();
   });
 

@@ -22,11 +22,11 @@ function removeKey(store: Storage, key: string): void {
   }
 }
 
-function removeHistoryKeys(store: Storage): void {
+function removeHistoryKeys(store: Storage, keep?: string): void {
   const keys: string[] = [];
   for (let i = 0; i < store.length; i++) {
     const key = store.key(i);
-    if (key?.startsWith(HISTORY_PREFIX)) keys.push(key);
+    if (key?.startsWith(HISTORY_PREFIX) && key !== keep) keys.push(key);
   }
   keys.forEach((key) => removeKey(store, key));
 }
@@ -96,21 +96,26 @@ export function readForYouHistory(now = Date.now()): ForYouHistoryEntry[] {
 
 // A mounted row reads the history through this cache. It is refreshed when
 // this tab writes the history and when a row subscribes, so a write in
-// another tab never reorders a row the visitor is looking at.
+// another tab never reorders a row the visitor is looking at. An opt-in made
+// in another tab leaves it empty until then, so a history the visitor erased
+// is never read under the new token.
 let visible: ForYouHistoryEntry[] = [];
+let visibleToken: string | null = null;
 let visibleRaw: string | null = null;
+const NO_VISIBLE: ForYouHistoryEntry[] = [];
 
 function refreshVisible(): void {
   const token = readOptInToken();
   const raw = token ? (storage()?.getItem(historyKey(token)) ?? null) : null;
-  if (raw === visibleRaw) return;
+  if (raw === visibleRaw && token === visibleToken) return;
   visibleRaw = raw;
+  visibleToken = token;
   visible = token ? readEntries(token, Date.now()) : [];
 }
 
 /** The history as of the last refresh. The array stays the same until then. */
 export function readVisibleForYouHistory(): ForYouHistoryEntry[] {
-  return visible;
+  return readOptInToken() === visibleToken ? visible : NO_VISIBLE;
 }
 
 /** Runs on this tab's writes, and refreshes the cache for each new subscriber. */
@@ -141,19 +146,25 @@ export function enableForYou(
     globalThis.crypto?.randomUUID?.() ??
     `${now.toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
   try {
-    removeHistoryKeys(store);
+    // The history goes first, so an opt-in never exists without one. Older
+    // histories are cleared only once the new pair is stored.
+    store.setItem(
+      historyKey(token),
+      JSON.stringify([
+        {
+          id: first.id,
+          category: first.category ?? "",
+          town: first.town ?? "",
+          viewedAt: now,
+        },
+      ]),
+    );
     store.setItem(FOR_YOU_OPT_IN_KEY, token);
   } catch {
+    removeKey(store, historyKey(token));
     return null;
   }
-  writeEntries(token, [
-    {
-      id: first.id,
-      category: first.category ?? "",
-      town: first.town ?? "",
-      viewedAt: now,
-    },
-  ]);
+  removeHistoryKeys(store, historyKey(token));
   notify();
   return token;
 }

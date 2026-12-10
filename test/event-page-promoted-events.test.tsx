@@ -35,7 +35,11 @@ import EventPagePromotedEvents from "@components/ui/promotedEvents/EventPageProm
 import EventMoreEvents from "app/[locale]/e/[eventId]/components/EventMoreEvents";
 import EventRelatedEvents from "app/[locale]/e/[eventId]/components/EventRelatedEvents";
 
-const ev = (id: string) => ({ id }) as EventSummaryResponseDTO;
+const ev = (id: string) =>
+  ({
+    id,
+    categories: [] as EventSummaryResponseDTO["categories"],
+  }) as EventSummaryResponseDTO;
 const ids = (row: ReactElement) =>
   (row.props as { events: EventSummaryResponseDTO[] }).events.map((e) => e.id);
 

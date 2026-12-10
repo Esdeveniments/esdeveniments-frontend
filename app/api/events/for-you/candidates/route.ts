@@ -6,6 +6,7 @@ import { fetchPlaces } from "@lib/api/places";
 import { madridTodayYmd } from "@lib/dates";
 import { buildEventsQuery } from "@utils/api-helpers";
 import { addDaysYmd } from "@utils/date-helpers";
+import { toCardEvent } from "@utils/event-helpers";
 import { FOR_YOU_RADIUS_KM } from "@utils/for-you-ranking";
 import type { CitySummaryResponseDTO } from "types/api/city";
 import type { EventSummaryResponseDTO } from "types/api/event";
@@ -24,41 +25,9 @@ function json(body: unknown, status: number, cacheControl: string) {
   });
 }
 
-function toCandidate(event: EventSummaryResponseDTO): ForYouCandidateDTO {
-  return {
-    id: event.id,
-    slug: event.slug,
-    title: event.title,
-    imageUrl: event.imageUrl,
-    startDate: event.startDate,
-    startTime: event.startTime,
-    endDate: event.endDate,
-    endTime: event.endTime,
-    location: event.location,
-    isPromoted: event.isPromoted,
-    hash: event.hash,
-    updatedAt: event.updatedAt,
-    city: event.city
-      ? {
-          slug: event.city.slug,
-          name: event.city.name,
-          latitude: event.city.latitude ?? null,
-          longitude: event.city.longitude ?? null,
-        }
-      : null,
-    region: event.region
-      ? { slug: event.region.slug, name: event.region.name }
-      : null,
-    categories: event.categories.map((category) => ({
-      slug: category.slug,
-      name: category.name,
-    })),
-  };
-}
-
 function toCandidates(events: EventSummaryResponseDTO[]): ForYouCandidateDTO[] {
   const byId = new Map(events.map((event) => [event.id, event]));
-  return [...byId.values()].map(toCandidate);
+  return [...byId.values()].map(toCardEvent);
 }
 
 async function readPage(params: Parameters<typeof buildEventsQuery>[0]) {

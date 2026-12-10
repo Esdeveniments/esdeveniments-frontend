@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
@@ -10,6 +10,12 @@ import {
   ROUTE_CLIENT_PATHS,
 } from "../lib/i18n/client-namespaces";
 import type { RouteMessagesScope } from "../types/i18n";
+
+// The Per a tu namespace is listed only with the preview flag: audit the
+// build that has it, so its client components find their strings.
+vi.hoisted(() => {
+  vi.stubEnv("NEXT_PUBLIC_FOR_YOU_PREVIEW", "1");
+});
 
 // Directories that can contain client-rendered code. The Provider `messages`
 // prop only needs entries for namespaces consumed by these files.

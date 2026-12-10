@@ -19,7 +19,13 @@ async function fetchCandidates([url]: [string, string]): Promise<ForYouCandidate
   if (!response.ok) {
     throw new Error(`for-you candidates: HTTP ${response.status}`);
   }
-  return response.json() as Promise<ForYouCandidatesResponseDTO>;
+  // A cached answer of another shape must read as a failed request, not crash
+  // the row while it ranks.
+  const body = (await response.json()) as ForYouCandidatesResponseDTO | null;
+  if (!body || !Array.isArray(body.events)) {
+    throw new Error("for-you candidates: invalid payload");
+  }
+  return body;
 }
 
 /** The shared candidate pool of a town. `scope: null` waits for the caller. */

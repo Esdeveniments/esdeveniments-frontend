@@ -1542,7 +1542,8 @@ export interface ForYouRowProps {
   citySlug: string;
   /** First category of the event on screen, recorded as the first view on opt-in. */
   categorySlug: string;
-  relatedEvents: EventSummaryResponseDTO[];
+  /** The related row as cards: the client row ranks them, and the payload skips the rest of each event. */
+  relatedEvents: CardEvent[];
   /** Every promoted event on the page, so a candidate never repeats one. */
   promotedIds: string[];
   sourceSlugs?: EventAnalyticsSlugs;

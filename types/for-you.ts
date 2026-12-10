@@ -67,7 +67,7 @@ export interface ForYouProposal<T extends ForYouEvent> {
   cards: ForYouCard<T>[];
   /** Matching picks in the town pool; fewer than four asks for the nearby list. */
   localMatches: number;
-  /** The category and signal behind the most points across the picks. */
+  /** The category and signal behind the most points across the first four cards. */
   reasonCategory: string;
   reasonSignal: ForYouSignal;
 }
