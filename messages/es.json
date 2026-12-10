@@ -769,6 +769,16 @@
     "HomePageSkeleton": {
       "seeAlso": "Ver también"
     },
+    "ForYou": {
+      "title": "Para ti",
+      "activate": "Activa Para ti",
+      "explanation": "Tus visitas y tus favoritos ayudan a elegir eventos. El historial se queda en este navegador y puedes desactivarlo y borrarlo cuando quieras.",
+      "disable": "Desactiva y borra",
+      "active": "Para ti está activado.",
+      "reasonSaved": "Basado en eventos que has guardado: {category}",
+      "reasonViewed": "Basado en eventos que has visto: {category}",
+      "privacyBody": "Cuando activas Para ti, se guardan en este navegador los eventos que visitas y los que guardas como favoritos. Puedes desactivarlo y borrarlo aquí."
+    },
     "EventsAround": {
       "carouselSuffix": "carrusel de eventos",
       "relatedEvents": "Eventos relacionados"

@@ -1,6 +1,6 @@
 "use client";
 import CardLinkClient from "./CardLinkClient";
-import { CardContentProps } from "types/props";
+import { CardContentClientProps } from "types/props";
 import { useTranslations, useLocale } from "next-intl";
 import { DEFAULT_LOCALE, type AppLocale } from "types/i18n";
 import CardLayout from "./CardLayout";
@@ -13,7 +13,8 @@ export default function CardContentClient({
   headingLevel,
   analyticsEventName,
   analyticsPosition,
-}: CardContentProps) {
+  compact = false,
+}: CardContentClientProps) {
   const tCard = useTranslations("Components.CardContent");
   const tCategories = useTranslations("Config.Categories");
   const locale = (useLocale() || DEFAULT_LOCALE) as AppLocale;
@@ -29,6 +30,7 @@ export default function CardContentClient({
   return (
     <CardLayout
       card={analyticsPosition !== undefined ? { ...card, analyticsPosition } : card}
+      compact={compact}
       analyticsEventName={analyticsEventName}
       isPriority={isPriority}
       headingLevel={headingLevel}

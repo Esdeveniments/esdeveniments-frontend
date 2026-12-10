@@ -787,6 +787,16 @@
     "HomePageSkeleton": {
       "seeAlso": "Vegeu també"
     },
+    "ForYou": {
+      "title": "Per a tu",
+      "activate": "Activa Per a tu",
+      "explanation": "Les teves visites i els teus preferits ajuden a triar esdeveniments. L'historial es queda en aquest navegador i el pots desactivar i esborrar quan vulguis.",
+      "disable": "Desactiva i esborra",
+      "active": "Per a tu està activat.",
+      "reasonSaved": "Basat en esdeveniments que has desat: {category}",
+      "reasonViewed": "Basat en esdeveniments que has vist: {category}",
+      "privacyBody": "Quan actives Per a tu, es desen en aquest navegador els esdeveniments que visites i els que deses com a preferits. Pots desactivar-ho i esborrar-ho aquí."
+    },
     "EventsAround": {
       "carouselSuffix": "carrusel d'esdeveniments",
       "relatedEvents": "Esdeveniments relacionats"

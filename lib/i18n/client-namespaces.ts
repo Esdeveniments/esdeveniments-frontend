@@ -85,6 +85,7 @@ export const ROUTE_CLIENT_PATHS: Record<RouteMessagesScope, readonly string[]> =
   editProfile: ["App.EditProfile", "Components.ImageUploader"],
   event: [
     "Components.Description",
+    "Components.ForYou",
     "Components.EditModal",
     "Components.EventLocation",
     "Components.EventPage",

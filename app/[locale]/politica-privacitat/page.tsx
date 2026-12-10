@@ -28,6 +28,15 @@ const PoliticaPrivacitat: NextPage = async () => {
     locale,
     namespace: "App.PrivacyPolicy",
   });
+  // Per a tu's off switch. The flag is read without the helper so a build
+  // without it drops the import and ships no control.
+  const ForYouPrivacyControl =
+    process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW === "1"
+      ? (await import("@components/ui/forYou/ForYouPrivacyControl")).default
+      : null;
+  const tForYou = ForYouPrivacyControl
+    ? await getTranslations({ locale, namespace: "Components.ForYou" })
+    : null;
 
   const webPageSchema = {
     "@context": "https://schema.org",
@@ -135,6 +144,12 @@ const PoliticaPrivacitat: NextPage = async () => {
               <p className="body-normal text-foreground/80">
                 {t("cookiesBody")}
               </p>
+              {ForYouPrivacyControl && tForYou && (
+                <ForYouPrivacyControl
+                  body={tForYou("privacyBody")}
+                  disable={tForYou("disable")}
+                />
+              )}
             </section>
 
             <section className="stack gap-2">

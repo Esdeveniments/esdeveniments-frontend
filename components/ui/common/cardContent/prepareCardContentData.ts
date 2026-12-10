@@ -9,8 +9,8 @@ import {
 import { getCategoryLabel } from "@utils/category-helpers";
 import { getEventAnalyticsSlugs } from "@utils/event-helpers";
 import type {
-  CardContentProps,
   CardData,
+  CardEvent,
   FavoriteButtonLabels,
 } from "types/props";
 import type { AppLocale } from "types/i18n";
@@ -25,7 +25,7 @@ export function prepareCardContentData({
   tCategories,
   isFavorite = false,
 }: {
-  event: CardContentProps["event"];
+  event: CardEvent;
   variant?: CardVariant;
   locale: AppLocale;
   tCard: (key: string, values?: Record<string, string | number>) => string;

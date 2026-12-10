@@ -1,6 +1,10 @@
+import EventsAroundSection from "@components/ui/eventsAround/EventsAroundSection";
 import EventPagePromotedEvents from "@components/ui/promotedEvents/EventPagePromotedEvents";
 import { fetchPromotedEvents } from "@lib/api/promotions";
 import { mergePromotedEvents } from "@utils/promoted-events";
+import { getTranslations } from "next-intl/server";
+import { locale as rootLocale } from "next/root-params";
+import type { AppLocale } from "types/i18n";
 import type { EventMoreEventsProps } from "types/props";
 import EventRelatedEvents from "./EventRelatedEvents";
 
@@ -33,14 +37,64 @@ export default async function EventMoreEvents({
   );
   const promotedIds = new Set(promoted.map((event) => event.id));
   const unpromoted = relatedEvents.filter((event) => !promotedIds.has(event.id));
+  const promotedRow = (
+    <EventPagePromotedEvents
+      events={promoted}
+      citySlug={citySlug}
+      fallbackPlaceSlug={sourceSlugs?.placeSlug}
+    />
+  );
+
+  // Per a tu (local preview). The flag is read here without the helper, so a
+  // build without it drops the import below and never lists the row's client
+  // code in the event page's scripts.
+  if (
+    process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW === "1" &&
+    eventId &&
+    citySlug &&
+    unpromoted.length > 0
+  ) {
+    const { default: ForYouRow } = await import("./ForYouRow");
+    const locale = (await rootLocale()) as AppLocale;
+    const [tAround, tScroll] = await Promise.all([
+      getTranslations({ locale, namespace: "Components.EventsAround" }),
+      getTranslations({ locale, namespace: "Components.HorizontalScroll" }),
+    ]);
+    return (
+      <>
+        {promotedRow}
+        <ForYouRow
+          key={eventId}
+          sourceEventId={eventId}
+          sourceEventSlug={sourceEventSlug}
+          citySlug={citySlug}
+          categorySlug={sourceSlugs?.categorySlug ?? ""}
+          relatedEvents={unpromoted}
+          promotedIds={[...promotedIds]}
+          sourceSlugs={sourceSlugs}
+          labels={{
+            related: tAround("relatedEvents"),
+            carouselSuffix: tAround("carouselSuffix"),
+            previous: tScroll("previous"),
+            next: tScroll("next"),
+          }}
+        >
+          <EventsAroundSection
+            events={unpromoted}
+            bleed
+            hideHeading
+            analyticsEventName="related_event_click"
+            analyticsListName="related_events"
+            analyticsContext={sourceSlugs}
+          />
+        </ForYouRow>
+      </>
+    );
+  }
 
   return (
     <>
-      <EventPagePromotedEvents
-        events={promoted}
-        citySlug={citySlug}
-        fallbackPlaceSlug={sourceSlugs?.placeSlug}
-      />
+      {promotedRow}
       {relatedRow && unpromoted.length === relatedEvents.length ? (
         relatedRow
       ) : (

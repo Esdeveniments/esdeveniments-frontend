@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { EventSummaryResponseDTO } from "types/api/event";
@@ -100,6 +100,66 @@ describe("EventMoreEvents", () => {
     await rows({ regionId: 2 });
     expect(fetchPromotedEvents).toHaveBeenCalledTimes(1);
     expect(fetchPromotedEvents).toHaveBeenCalledWith({ placement: "REGION", regionId: 2 });
+  });
+});
+
+describe("EventMoreEvents with the Per a tu preview", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_FOR_YOU_PREVIEW", "1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("hands the row every promoted id, also when the related row shares none", async () => {
+    fetchPromotedEvents.mockImplementation(async (query) =>
+      query.placement === "CITY" ? [ev("town")] : [ev("comarca")],
+    );
+
+    const tree = await EventMoreEvents({
+      eventId: "self",
+      cityId: 1,
+      citySlug: "vic",
+      regionId: 2,
+      relatedEvents: [ev("other")],
+      sourceEventSlug: "self",
+      sourceSlugs: { categorySlug: "musica", placeSlug: "vic" },
+    });
+    const [promoted, row] = (tree.props as { children: ReactElement[] }).children;
+
+    const rowProps = row.props as {
+      promotedIds: string[];
+      relatedEvents: EventSummaryResponseDTO[];
+      citySlug: string;
+      categorySlug: string;
+    };
+    expect(ids(promoted)).toEqual(["town", "comarca"]);
+    expect(rowProps.promotedIds).toEqual(["town", "comarca"]);
+    expect(rowProps.relatedEvents.map((e) => e.id)).toEqual(["other"]);
+    expect(rowProps.citySlug).toBe("vic");
+    expect(rowProps.categorySlug).toBe("musica");
+  });
+
+  it("keeps the standard row without a town or without related events", async () => {
+    fetchPromotedEvents.mockResolvedValue([]);
+
+    const noTown = await EventMoreEvents({
+      eventId: "self",
+      relatedEvents: [ev("other")],
+      sourceEventSlug: "self",
+    });
+    expect((noTown.props as { children: ReactElement[] }).children[1].type).toBe(EventRelatedEvents);
+
+    const noRow = await EventMoreEvents({
+      eventId: "self",
+      citySlug: "vic",
+      relatedEvents: [],
+      sourceEventSlug: "self",
+    });
+    const emptyRow = (noRow.props as { children: ReactElement[] }).children[1];
+    expect(emptyRow.type).toBe(EventRelatedEvents);
+    expect((emptyRow.props as { events: EventSummaryResponseDTO[] }).events).toEqual([]);
   });
 });
 

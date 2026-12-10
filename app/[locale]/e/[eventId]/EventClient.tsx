@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "@i18n/routing";
 import { useAuth } from "@components/hooks/useAuth";
 // import useOnScreen from "components/hooks/useOnScreen";
 import { useEventAnalytics } from "./hooks/useEventAnalytics";
+import { useForYouView } from "./hooks/useForYouView";
 
 import type { EventClientProps } from "types/props";
 import EventNotifications from "./components/EventNotifications";
@@ -107,6 +108,7 @@ export default function EventClient({
   // } = useEventModals();
 
   useEventAnalytics(event);
+  useForYouView(event);
 
   return (
     <>

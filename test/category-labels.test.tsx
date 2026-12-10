@@ -157,10 +157,17 @@ describe("category labels", () => {
         cleanup();
 
         const event = {
+          id: "event-id",
           slug: "event",
           title: "Event",
           startDate: "2026-11-04",
           endDate: "2026-11-04",
+          startTime: null,
+          endTime: null,
+          imageUrl: null,
+          location: "",
+          isPromoted: false,
+          hash: "",
           categories: [category],
         } as CardContentProps["event"];
 

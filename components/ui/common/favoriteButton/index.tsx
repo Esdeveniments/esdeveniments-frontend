@@ -11,6 +11,7 @@ import { sendGoogleEvent } from "@utils/analytics";
 import useTrackedCta from "@components/hooks/useTrackedCta";
 import { queueFavoriteRequest } from "@utils/favorites-queue";
 import { useAuth } from "@components/hooks/useAuth";
+import { readOptInToken } from "@lib/for-you/opt-in";
 import {
   GUEST_FAVORITE_SAVED_EVENT,
   markFavoritesChanged,
@@ -104,6 +105,9 @@ export default function FavoriteButton({
 
           trackClick();
           setLimitMessage(null);
+          // Per a tu: the opt-in this tap starts under. A save that lands
+          // after the visitor turned the feature off is dropped.
+          const forYouToken = readOptInToken();
           const nextIsFavorite = !isFavorite;
           setIsFavorite(nextIsFavorite);
           setIsBeating(nextIsFavorite);
@@ -187,6 +191,22 @@ export default function FavoriteButton({
                     return { ok: true, favorites: Array.from(set) };
                   },
                   { revalidate: false }
+                );
+              }
+
+              if (forYouToken && eventId && categorySlug) {
+                void import("@lib/for-you/history").then(
+                  ({ recordForYouSave, recordForYouUnsave }) => {
+                    if (nextIsFavorite) {
+                      recordForYouSave(forYouToken, {
+                        id: eventId,
+                        category: categorySlug,
+                        town: placeSlug,
+                      });
+                    } else {
+                      recordForYouUnsave(forYouToken, eventId);
+                    }
+                  },
                 );
               }
 

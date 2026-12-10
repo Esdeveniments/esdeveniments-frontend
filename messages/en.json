@@ -769,6 +769,16 @@
     "HomePageSkeleton": {
       "seeAlso": "See also"
     },
+    "ForYou": {
+      "title": "For you",
+      "activate": "Turn on For you",
+      "explanation": "The events you view and save help pick events for you. The history stays in this browser, and you can turn it off and erase it whenever you want.",
+      "disable": "Turn off and erase",
+      "active": "For you is on.",
+      "reasonSaved": "Based on events you saved: {category}",
+      "reasonViewed": "Based on events you viewed: {category}",
+      "privacyBody": "When you turn on For you, this browser keeps the events you view and the ones you save as favorites. You can turn it off and erase it here."
+    },
     "EventsAround": {
       "carouselSuffix": "events carousel",
       "relatedEvents": "Related events"

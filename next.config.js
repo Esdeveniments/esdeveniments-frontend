@@ -53,6 +53,11 @@ const nextConfig = {
   poweredByHeader: false,
   compress: true,
   productionBrowserSourceMaps: false,
+  // Inlined in every bundle, so a build without the Per a tu preview flag
+  // compiles its row and off switch out instead of shipping them dormant.
+  env: {
+    NEXT_PUBLIC_FOR_YOU_PREVIEW: process.env.NEXT_PUBLIC_FOR_YOU_PREVIEW ?? "",
+  },
 
   // --- Deployment Configuration ---
   // Required for Docker/Coolify deployment (standalone server.js output)

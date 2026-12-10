@@ -9,6 +9,7 @@ export default async function EventsAroundSection({
   events,
   title,
   bleed = false,
+  hideHeading = false,
   analyticsEventName,
   analyticsListName,
   analyticsContext,
@@ -21,9 +22,11 @@ export default async function EventsAroundSection({
 
   return (
     <div className="w-full min-w-0">
-      <div className="w-full mb-element-gap">
-        <SectionHeading title={displayTitle} titleClassName="heading-2" />
-      </div>
+      {!hideHeading && (
+        <div className="w-full mb-element-gap">
+          <SectionHeading title={displayTitle} titleClassName="heading-2" />
+        </div>
+      )}
       <div className={`overflow-hidden min-w-0 ${bleed ? "-mx-section-x" : "w-full"}`}>
         <EventsAroundServer
           events={events}
