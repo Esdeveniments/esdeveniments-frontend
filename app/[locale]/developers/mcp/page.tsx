@@ -11,6 +11,8 @@ import {
   DocsLink,
 } from "@components/ui/developers/DocsPrimitives";
 import {
+  CHATGPT_PLUGIN_DIRECTORY_URL,
+  CLAUDE_CONNECTOR_DIRECTORY_URL,
   MCP_PROTOCOL_VERSION,
   MCP_RATE_LIMIT_PER_MINUTE,
   MCP_RATE_LIMIT_TOTAL_PER_MINUTE,
@@ -25,6 +27,17 @@ const CLIENT_CONFIG = JSON.stringify(
   null,
   2,
 );
+
+const DIRECTORY_LINKS = [
+  {
+    href: CLAUDE_CONNECTOR_DIRECTORY_URL,
+    labelKey: "claudeDirectoryCta",
+  },
+  {
+    href: CHATGPT_PLUGIN_DIRECTORY_URL,
+    labelKey: "chatgptDirectoryCta",
+  },
+] as const;
 
 const DISCOVERY_LINKS = [
   "/.well-known/mcp/server-card.json",
@@ -78,6 +91,22 @@ const DevelopersMcpPage: NextPage = async () => {
 
           <section className="stack gap-3">
             <h2 className="heading-3">{t("endpointTitle")}</h2>
+            <p className="body-normal text-foreground/80">
+              {t("directoriesBody")}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {DIRECTORY_LINKS.map(({ href, labelKey }) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary w-fit transition-interactive"
+                >
+                  {t(labelKey)}
+                </a>
+              ))}
+            </div>
             <p className="body-normal text-foreground/80">
               {t("endpointBody")}
             </p>

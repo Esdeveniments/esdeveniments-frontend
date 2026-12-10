@@ -90,7 +90,8 @@
               "expected_behavior": "Says that coverage is Catalonia and does not replace the answer with unrelated Catalan listings."
             }
           ]
-        }
+        },
+        "demo_recording_url": "https://drive.google.com/file/d/1n49DKTZJye9Db9X2zLXEfqFmBtoZTRrV/view?usp=sharing"
       },
       "publication": {
         "release_notes": "Initial release for read-only cultural event discovery and event details in Catalonia."

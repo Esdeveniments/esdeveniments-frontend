@@ -97,4 +97,25 @@ describe("OpenAI plugin package", () => {
       /clientSecret|test_credentials|reviewer_instructions/,
     );
   });
+
+  it("links the demo recording over https", () => {
+    expect(plugin.extensions["com.openai"].review.demo_recording_url).toMatch(
+      /^https:\/\//,
+    );
+  });
+});
+
+describe("server.json", () => {
+  const server = JSON.parse(
+    readFileSync(join(process.cwd(), "server.json"), "utf8"),
+  );
+
+  it("describes the registry entry", () => {
+    expect(server.name).toBe("io.github.Esdeveniments/esdeveniments-cat");
+    expect(server.description.length).toBeLessThanOrEqual(100);
+    expect(server.remotes[0]).toEqual({
+      type: "streamable-http",
+      url: "https://www.esdeveniments.cat/mcp",
+    });
+  });
 });

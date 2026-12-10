@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Esdeveniments/esdeveniments-cat",
+  "title": "Esdeveniments.cat",
+  "description": "Read-only cultural events agenda for 900+ towns in Catalonia with interactive event cards.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.esdeveniments.cat/developers/mcp",
+  "repository": {
+    "url": "https://github.com/Esdeveniments/esdeveniments-frontend",
+    "source": "github",
+    "id": "625564200"
+  },
+  "icons": [
+    {
+      "src": "https://www.esdeveniments.cat/static/icons/icon-512x512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    },
+    {
+      "src": "https://www.esdeveniments.cat/static/icons/icon-192x192.png",
+      "mimeType": "image/png",
+      "sizes": ["192x192"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.esdeveniments.cat/mcp"
+    }
+  ]
+}
