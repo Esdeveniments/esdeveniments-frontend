@@ -506,6 +506,8 @@ export const MCP_CARD_MIME_TYPE = "text/html;profile=mcp-app";
 
 export const CLAUDE_CONNECTOR_DIRECTORY_URL =
   "https://claude.ai/directory/esdeveniments-cat";
+export const CHATGPT_PLUGIN_DIRECTORY_URL =
+  "https://chatgpt.com/plugins/plugin_asdk_app_6b1854b13f6881918fceca008f883f2b";
 
 // OpenAI domain-verification token served at /.well-known/openai-apps-challenge.
 export const OPENAI_APPS_CHALLENGE_TOKEN =
