@@ -15,6 +15,7 @@ import type {
   ListEvent,
 } from "types/api/event";
 import type { CalendarEventData, EventAnalyticsSlugs } from "types/common";
+import type { CardEvent } from "types/props";
 import type { EventWindowInput } from "types/event-status";
 import { DEFAULT_LOCALE, type AppLocale } from "types/i18n";
 
@@ -144,7 +145,7 @@ export const buildCalendarEventData = (
  * views, clicks and saves can be grouped the same way. "" when missing.
  */
 export const getEventAnalyticsSlugs = (
-  event: Pick<EventSummaryResponseDTO, "categories" | "city" | "region">,
+  event: Pick<CardEvent, "categories" | "city" | "region">,
 ): EventAnalyticsSlugs => ({
   categorySlug: event.categories?.[0]?.slug ?? "",
   placeSlug: event.city?.slug ?? event.region?.slug ?? "",

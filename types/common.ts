@@ -465,6 +465,8 @@ export interface EventsAroundProps {
 export interface EventsAroundSectionProps extends EventsAroundProps {
   /** The parent is padded with `px-section-x`: let the row scroll through that padding so the first card lines up with the heading. */
   bleed?: boolean;
+  /** The caller renders the heading (Per a tu row). */
+  hideHeading?: boolean;
 }
 
 export interface EventsAroundServerProps extends EventsAroundProps {

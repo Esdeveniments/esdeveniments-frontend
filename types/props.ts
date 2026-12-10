@@ -238,8 +238,34 @@ export interface ReportViewProps {
   slug: string;
 }
 
+/** The event fields a card reads. Trimmed API responses (the Per a tu candidates) satisfy it. */
+export interface CardEvent extends Pick<
+  EventSummaryResponseDTO,
+  | "id"
+  | "slug"
+  | "title"
+  | "imageUrl"
+  | "startDate"
+  | "startTime"
+  | "endDate"
+  | "endTime"
+  | "location"
+  | "isPromoted"
+  | "hash"
+  | "updatedAt"
+> {
+  city?: {
+    name: string;
+    slug: string;
+    latitude?: number | null;
+    longitude?: number | null;
+  } | null;
+  region?: { name: string; slug: string } | null;
+  categories: { slug: string; name: string }[];
+}
+
 export interface CardContentProps {
-  event: EventSummaryResponseDTO; // CardContent should only receive real events, not ads
+  event: CardEvent; // CardContent should only receive real events, not ads
   isPriority?: boolean;
   initialIsFavorite?: boolean;
   headingLevel?: CardLayoutProps["headingLevel"];
@@ -273,6 +299,11 @@ export interface EventCardListProps {
   inlineSlotAfterIndex?: number;
   /** Extra props (e.g. data-* filters, hidden) merged onto each card's `<li>`. */
   getItemProps?: ListProps<ListEvent>["getItemProps"];
+}
+
+export interface CardContentClientProps extends CardContentProps {
+  /** Smaller carousel card (`CardLayoutProps["compact"]`), as the related row uses. */
+  compact?: boolean;
 }
 
 /** Server card options: `row` layout (news article event lists) and the home carousel. */
@@ -1502,6 +1533,33 @@ export interface EventMoreEventsProps {
    * no related event is promoted, so the RSC payload sends that row once.
    */
   relatedRow?: ReactNode;
+}
+
+export interface ForYouRowProps {
+  sourceEventId: string;
+  sourceEventSlug: string;
+  /** The event's town: the candidate query's place and the proximity origin. */
+  citySlug: string;
+  /** First category of the event on screen, recorded as the first view on opt-in. */
+  categorySlug: string;
+  relatedEvents: EventSummaryResponseDTO[];
+  /** Every promoted event on the page, so a candidate never repeats one. */
+  promotedIds: string[];
+  sourceSlugs?: EventAnalyticsSlugs;
+  /** Row text read on the server, so the row ships no extra namespace. */
+  labels: {
+    related: string;
+    carouselSuffix: string;
+    previous: string;
+    next: string;
+  };
+  /** The server-rendered related row without its heading. */
+  children: ReactNode;
+}
+
+export interface ForYouPrivacyControlProps {
+  body: string;
+  disable: string;
 }
 
 export interface PromotedEventsTrackerProps {
