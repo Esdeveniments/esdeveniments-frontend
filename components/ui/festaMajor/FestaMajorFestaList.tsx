@@ -12,8 +12,9 @@ export default async function FestaMajorFestaList({
   locale,
   title,
   ownFestaLabel,
+  minCount = 2,
 }: FestaMajorFestaListProps) {
-  if (festes.length < 2) return null;
+  if (festes.length < minCount) return null;
   const t = await getTranslations({ locale, namespace: "Pages.FestaMajor" });
 
   return (

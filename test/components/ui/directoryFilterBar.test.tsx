@@ -519,3 +519,45 @@ describe("FestivityActList", () => {
     expect(past.querySelector("summary h2")).toBeNull();
   });
 });
+
+function noRailMonthsBarJsx() {
+  return (
+    <DirectoryFilterBar
+      regions={MONTH_REGIONS}
+      totalUpcoming={3}
+      totalPending={0}
+      totalPast={0}
+      showWhenFilter={false}
+    >
+      <section data-directory-section="upcoming">
+        <section data-directory-month="07">
+          <ul>
+            {upcomingItem(buildDirectorySearchText("Mataró", "Festa Major"), "maresme")}
+            {upcomingItem(buildDirectorySearchText("Blanes", "Festa Major"), "selva")}
+          </ul>
+        </section>
+        <section data-directory-month="08">
+          <ul>
+            {upcomingItem(buildDirectorySearchText("Calella", "Festa Major"), "maresme")}
+          </ul>
+        </section>
+      </section>
+    </DirectoryFilterBar>
+  );
+}
+
+describe("DirectoryFilterBar month groups without a rail", () => {
+  it("hides empty month headings under comarca filters even with no months prop", () => {
+    render(noRailMonthsBarJsx());
+    expect(screen.queryByTestId("directory-month-rail")).toBeNull();
+    fireEvent.change(screen.getByTestId("directory-region-select"), {
+      target: { value: "selva" },
+    });
+    expect(monthSection("08").hidden).toBe(true);
+    expect(monthSection("07").hidden).toBe(false);
+    fireEvent.change(screen.getByTestId("directory-region-select"), {
+      target: { value: "" },
+    });
+    expect(monthSection("08").hidden).toBe(false);
+  });
+});

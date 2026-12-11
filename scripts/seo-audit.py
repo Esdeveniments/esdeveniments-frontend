@@ -114,7 +114,8 @@ NON_PLACE_SEGMENTS = {
     "iniciar-sessio", "registre", "preferits", "qui-som", "politica-privacitat",
     "termes-servei", "sitemap", "offline", "developers", "festa-major",
     "festes-majors", "cavalcades-de-reis", "fires-de-nadal", "pessebres-vivents",
-    "nadal", "carnaval",
+    "nadal", "carnaval", "setmana-santa", "sant-jordi", "sant-joan",
+    "castanyada", "fires-medievals",
     "api", "agent-view", "ask", "docs", "mcp", "openapi", "sitemap-events",
     "sitemap-places",
 }

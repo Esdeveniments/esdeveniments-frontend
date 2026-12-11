@@ -27,14 +27,31 @@ const carnavalWindow = (seasonYear: number): FestivityWindow => {
   };
 };
 
-/** A title prefix that is about taking part, not the event itself. */
-const NOT_THE_EVENT = /^(inscripci|recollida|lliurament|entrega|recull|taller)/;
+/** Setmana Santa rides with Easter: two weeks before it to the day after. */
+const setmanaSantaWindow = (seasonYear: number): FestivityWindow => {
+  const easter = easterSundayYmd(seasonYear);
+  return {
+    from: addDaysYmd(easter, -14),
+    to: addDaysYmd(easter, 2),
+  };
+};
 
-/** Sitemap and link order. Patterns run on normalizeForSearch(title). */
+const fixedWindow = (
+  start: string,
+  end: string,
+): ((seasonYear: number) => FestivityWindow) => {
+  return (seasonYear) => ({
+    from: `${seasonYear}-${start}`,
+    to: `${seasonYear}-${end}`,
+  });
+};
+
+/**
+ * Sitemap and link order. Membership lives in the backend's event_festivity
+ * table (FestivityTaggingService); the frontend only knows each type's window.
+ */
 export const FESTIVITY_TYPES: readonly FestivityType[] = [
   {
-    // The whole Nadal season hub: membership comes from the backend's
-    // event_festivity table, so it carries no title pattern.
     slug: "nadal",
     messageKey: "nadal",
     yearOffset: 0,
@@ -44,13 +61,6 @@ export const FESTIVITY_TYPES: readonly FestivityType[] = [
   {
     slug: "fires-de-nadal",
     messageKey: "firesDeNadal",
-    terms: ["fira", "mercat", "mercadet"],
-    // "Fira de Nadal", "Mercat artesà de Nadal", "Fira de Santa Llúcia",
-    // "Fira de pessebres", "Mercat nadalenc", "Fira de l'Avet", "Fira d'Avets",
-    // "Fira del Tió". Not "Nadal al mercat setmanal".
-    include:
-      /\b(fira|fires|mercat|mercats|mercadet|mercadets)\b(?:\s+[\w'’]+){0,3}?\s+(nadal|nadalenc\w*|santa llucia|pessebres?|(?:[dl]['’])?avets?|tio|tions)\b/,
-    exclude: NOT_THE_EVENT,
     yearOffset: 0,
     window: nadalWindow,
     leadDays: 0,
@@ -58,9 +68,6 @@ export const FESTIVITY_TYPES: readonly FestivityType[] = [
   {
     slug: "pessebres-vivents",
     messageKey: "pessebresVivents",
-    terms: ["pessebre"],
-    include: /\bpessebres? vivents?\b/,
-    exclude: NOT_THE_EVENT,
     yearOffset: 0,
     window: nadalWindow,
     leadDays: 0,
@@ -68,12 +75,6 @@ export const FESTIVITY_TYPES: readonly FestivityType[] = [
   {
     slug: "cavalcades-de-reis",
     messageKey: "cavalcadesDeReis",
-    terms: ["cavalcada", "reis", "majestats"],
-    // "Cavalcada de Reis", "Arribada de SS.MM. els Reis d'Orient". Not
-    // "Carta als Reis", the Patge Reial or a carnival cavalcada.
-    include:
-      /\b(cavalcada|cavalcades|arribada|rebuda|desfilada)\b.{0,40}\b(reis|ss\.?\s?mm|majestats)\b/,
-    exclude: NOT_THE_EVENT,
     yearOffset: 1,
     window: nadalWindow,
     leadDays: 0,
@@ -81,17 +82,49 @@ export const FESTIVITY_TYPES: readonly FestivityType[] = [
   {
     slug: "carnaval",
     messageKey: "carnaval",
-    terms: ["carnaval", "carnestoltes", "rua"],
-    // "Rua de Carnaval", "Gran Rua de lluïment", "Arribada del Rei
-    // Carnestoltes", "Vermut Carnavaler". Not "escriptura" or "menstruació"
-    // (the backend matches substrings), sign-ups anywhere in the title, or
-    // Saint-Saëns' "El carnaval dels animals", played all year.
-    include: /\b(carnaval\w*|carnestoltes|rua|rues)\b/,
-    exclude: /^(recollida|lliurament|entrega|recull|taller)|\binscripci|\bcarnaval dels animals\b/,
     yearOffset: 0,
     window: carnavalWindow,
     // Links show from about mid-January, as towns announce their rues.
     leadDays: 21,
+  },
+  {
+    slug: "setmana-santa",
+    messageKey: "setmanaSanta",
+    yearOffset: 0,
+    window: setmanaSantaWindow,
+    leadDays: 21,
+  },
+  {
+    slug: "sant-jordi",
+    messageKey: "santJordi",
+    yearOffset: 0,
+    window: fixedWindow("04-15", "04-28"),
+    leadDays: 14,
+  },
+  {
+    slug: "sant-joan",
+    messageKey: "santJoan",
+    yearOffset: 0,
+    window: fixedWindow("06-18", "06-26"),
+    leadDays: 21,
+  },
+  {
+    slug: "castanyada",
+    messageKey: "castanyada",
+    yearOffset: 0,
+    window: fixedWindow("10-18", "11-04"),
+    leadDays: 21,
+  },
+  {
+    slug: "fires-medievals",
+    messageKey: "firesMedievals",
+    yearOffset: 0,
+    window: fixedWindow("01-01", "12-31"),
+    leadDays: 0,
+    rollingYear: true,
+    // Always in season, so it stays out of the nav bar during peak Christmas
+    // (15 Nov – 10 Jan) while remaining linked from /festes-majors.
+    showInNavBar: (date) => date.slice(5) > "01-10" && date.slice(5) < "11-15",
   },
 ];
 

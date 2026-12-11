@@ -17,6 +17,11 @@ const slugStartDate = (slug: string): Date | undefined => {
   return new Date(Date.UTC(Number(match[3]), month, Number(match[1])));
 };
 
+// Hyphen word-boundary names of Catalonia's biggest festes majors, so
+// "exposicio-merce-rodoreda" or "sant-pere-de-ribes" never hit the backend.
+export const FESTA_ACT_SLUG_RE =
+  /(?:^|-)(?:festa-major|festes-de-la-merce|les-santes|santa-tecla|festes-de-sant-narcis|festes-del-tura|la-patum|blancs-i-blaus|festes-de-maig)(?:-|$)/;
+
 // The slug of /e/<slug>, not of the pages below it (edita, promote).
 const eventPageSlug = (pathnameWithoutLocale: string): string | null => {
   const [segment, slug, ...rest] = pathnameWithoutLocale
@@ -60,7 +65,7 @@ export async function checkExpiredFestaAct(
   const slug = eventPageSlug(pathnameWithoutLocale);
   if (
     !slug ||
-    !slug.includes("festa-major") ||
+    !FESTA_ACT_SLUG_RE.test(slug) ||
     !isExpiredEvent(slugStartDate(slug))
   )
     return null;

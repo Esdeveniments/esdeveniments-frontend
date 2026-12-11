@@ -3,13 +3,19 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NON_PLACE_FIRST_SEGMENTS } from "@utils/middleware-redirects";
 
+// Route folders, unwrapping Next.js route groups (`(name)` adds no segment).
+const staticRouteDirs = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isDirectory() || entry.name.startsWith("[")) return [];
+    if (entry.name.startsWith("(")) {
+      return staticRouteDirs(join(dir, entry.name));
+    }
+    return [entry.name];
+  });
+
 describe("NON_PLACE_FIRST_SEGMENTS", () => {
   it("lists every static route folder in app/[locale]", () => {
-    const routeDirs = readdirSync(join(process.cwd(), "app", "[locale]"), {
-      withFileTypes: true,
-    })
-      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("["))
-      .map((entry) => entry.name);
+    const routeDirs = staticRouteDirs(join(process.cwd(), "app", "[locale]"));
 
     // A missing folder would be treated as a place and 404'd by proxy.ts.
     expect(routeDirs.filter((dir) => !NON_PLACE_FIRST_SEGMENTS.has(dir))).toEqual([]);

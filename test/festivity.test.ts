@@ -4,104 +4,44 @@ import type { FestivityListItem } from "types/festivity";
 import { fetchWithHmac } from "@lib/api/fetch-wrapper";
 import { fetchAllEventPagesExternal } from "@lib/api/events-external";
 import { easterSundayYmd } from "@utils/date-helpers";
+import { FESTIVITY_SLUGS } from "@config/festivities";
 import {
   buildDirectoryRegionOptions,
   buildDirectorySearchText,
   buildFestivityPageData,
   collectFestivityRegions,
   isThisWeekend,
-  festivitiesForTitle,
   festivityPathsFor,
   getFestivityType,
   indexableFestivityPaths,
+  inSeasonFestivities,
   isInFestivitySeason,
   normalizeRegionSlug,
   seasonYearOf,
-  selectSeasonEvents,
+  showWeekendPill,
 } from "@utils/festivity";
 
 vi.mock("@lib/api/fetch-wrapper", () => ({ fetchWithHmac: vi.fn() }));
 
-const slugsFor = (title: string) =>
-  festivitiesForTitle(title).map((type) => type.slug);
-
-describe("festivity matching (real titles)", () => {
-  it.each([
-    "Fira de Nadal 2025",
-    "Nadal Alella -Fira de Nadal i activitats nadalenques",
-    "3r Mercat artesà de Nadal del Club Esportiu Can Rafel",
-    "Festes nadalenques 2025 - Mercat de Santa Llúcia per la Marató de TV3",
-    "Fira de pessebres i ornaments",
-    "FIRA DE SANTA LLUCIA",
-    "Mercat nadalenc",
-    "Fira de l’Avet d’Espinelves",
-    "Fira de l'Avet",
-    "Fira d'Avets",
-    "Fira d’Avets",
-    "Fira Tió",
-    "Fira del Tió",
-  ])("%s is a fira de Nadal", (title) => {
-    expect(slugsFor(title)).toEqual(["fires-de-nadal"]);
-  });
-
-  it.each([
-    "54è Pessebre Vivent d’Osona",
-    "PESSEBRE VIVENT Sant Pere",
-    "Festes nadalenques 2025 - Pessebre vivent a Rocafort",
-    "Pessebres vivents de Catalunya",
-  ])("%s is a pessebre vivent", (title) => {
-    expect(slugsFor(title)).toEqual(["pessebres-vivents"]);
-  });
-
-  it.each([
-    "Cavalcada de Reis",
-    "Cavalcada de SS.MM. els Reis Mags",
-    "Arribada dels Reis d'Orient i cavalcada",
-    "Cavalcada de Ses Majestats els Reis d'Orient acompanyats pels emissaris i els patges",
-  ])("%s is a cavalcada de Reis", (title) => {
-    expect(slugsFor(title)).toEqual(["cavalcades-de-reis"]);
-  });
-
-  it.each([
-    "Rua de Carnaval conjunta de Vilassar de Mar i Cabrera de Mar",
-    "Entrada de la Reina Carnestoltes XLIII, el seu Concubí XXX i els Sèquits",
-    "RUA DE CARNESTOLTES  2026",
-    "Rua Mortuòria",
-    "Vermut Carnavaler 2026",
-    "Cavalcada de Carnaval",
-  ])("%s is carnaval", (title) => {
-    expect(slugsFor(title)).toEqual(["carnaval"]);
-  });
-
-  it.each([
-    "Nadal al mercat setmanal",
-    "Concert de Nadal",
-    "Rafa Nadal, l'exposició",
-    "Inscripcions Fira Santa Llúcia 2025",
-    "RECOLLIDA DELS REGALS QUE SERAN LLIURATS EL DIA DE LA CAVALCADA DE REIS",
-    "Carta als Reis",
-    "Arribada del Patge Reial",
-    "Concurs de pessebres",
-    "Fira de Sant Ponç",
-    "Hora del conte: 'No riguis del meu avet'",
-    "Anem a buscar el Tió",
-    "Taller de Carnaval",
-    "Inscripcions a la rua de Carnaval",
-    '"El Carnaval dels animals", contacontes',
-    "Presoners de l'amor, Basel Abbas i Ruanne Abou-Rahme",
-  ])("%s is none", (title) => {
-    expect(slugsFor(title)).toEqual([]);
-  });
-
-  it("gives every matching page for IndexNow, once", () => {
+describe("festivityPathsFor", () => {
+  it("maps backend festivitySlugs to collection paths, once each", () => {
     expect(
       festivityPathsFor([
-        { title: "Fira de Nadal i pessebre vivent" },
-        { title: "Fira de Nadal" },
-        { title: "Concert" },
+        { festivitySlugs: ["fires-de-nadal", "pessebres-vivents"] },
+        { festivitySlugs: ["fires-de-nadal"] },
+        { festivitySlugs: [] },
         null,
       ]),
     ).toEqual(["/fires-de-nadal", "/pessebres-vivents"]);
+  });
+
+  it("ignores unknown slugs and missing fields", () => {
+    expect(
+      festivityPathsFor([
+        { festivitySlugs: ["not-a-festivity", "carnaval"] },
+        {},
+      ]),
+    ).toEqual(["/carnaval"]);
   });
 });
 
@@ -183,51 +123,6 @@ const event = (
     city: { slug: town, name: town },
     region: { slug: "valles-oriental", name: "Vallès Oriental" },
   }) as unknown as EventSummaryResponseDTO;
-
-const fires = getFestivityType("fires-de-nadal");
-
-describe("selectSeasonEvents", () => {
-  it("keeps this type's events that start in the window, by start", () => {
-    const selected = selectSeasonEvents(
-      fires,
-      [
-        event("Fira de Nadal", "2026-12-13"),
-        event("Mercat de Nadal", "2026-11-28", "vic"),
-        // Starts before the window, though it runs into it.
-        event("Fira de Nadal", "2026-10-30", "olot", "2026-12-24"),
-        event("Fira de Nadal", "2027-01-11", "reus"),
-        event("Concert de Nadal", "2026-12-20"),
-      ],
-      2026,
-    );
-    expect(selected.map(({ act }) => act.citySlug)).toEqual([
-      "vic",
-      "cardedeu",
-    ]);
-  });
-
-  it("drops repeats in one town but keeps the same title in two towns", () => {
-    const a = event("Fira de Nadal", "2026-12-13", "altafulla");
-    const selected = selectSeasonEvents(
-      fires,
-      [
-        a,
-        a,
-        event("Fira de Nadal", "2026-12-13", "altafulla", "2026-12-14"),
-        event("Fira de Nadal", "2026-12-13", "cervello"),
-        event("Fira de Nadal", "2026-12-14", "altafulla"),
-      ],
-      2026,
-    );
-    expect(
-      selected.map(({ act }) => `${act.citySlug} ${act.startDate}`),
-    ).toEqual([
-      "altafulla 2026-12-13",
-      "cervello 2026-12-13",
-      "altafulla 2026-12-14",
-    ]);
-  });
-});
 
 const item = (town: string, startDate: string): FestivityListItem => ({
   id: `${town}-${startDate}`,
@@ -550,5 +445,72 @@ describe("normalizeRegionSlug", () => {
     expect(normalizeRegionSlug(null)).toBe("");
     expect(normalizeRegionSlug(undefined)).toBe("");
     expect(normalizeRegionSlug("")).toBe("");
+  });
+});
+
+const setmanaSanta = getFestivityType("setmana-santa");
+const firesMedievals = getFestivityType("fires-medievals");
+
+describe("FESTIVITY_TYPES", () => {
+  it("configures all ten festivity hubs", () => {
+    expect(FESTIVITY_SLUGS).toEqual([
+      "nadal",
+      "fires-de-nadal",
+      "pessebres-vivents",
+      "cavalcades-de-reis",
+      "carnaval",
+      "setmana-santa",
+      "sant-jordi",
+      "sant-joan",
+      "castanyada",
+      "fires-medievals",
+    ]);
+  });
+});
+
+describe("seasonYearOf (setmana-santa)", () => {
+  // Easter 2026 is 5 April: the season runs 22 Mar to 7 Apr.
+  it.each([
+    ["2026-03-21", 2026],
+    ["2026-03-22", 2026],
+    ["2026-04-05", 2026],
+    ["2026-04-07", 2026],
+    ["2026-04-08", 2027],
+  ])("%s belongs to %i", (date, year) => {
+    expect(seasonYearOf(setmanaSanta, date)).toBe(year);
+  });
+});
+
+describe("fires-medievals nav bar", () => {
+  it("is in season all year", () => {
+    expect(isInFestivitySeason(firesMedievals, "2026-07-04")).toBe(true);
+    expect(isInFestivitySeason(firesMedievals, "2026-12-20")).toBe(true);
+  });
+
+  it("hides from the nav bar during peak Christmas (15 Nov - 10 Jan)", () => {
+    expect(firesMedievals.showInNavBar?.("2026-11-14")).toBe(true);
+    expect(firesMedievals.showInNavBar?.("2026-11-15")).toBe(false);
+    expect(firesMedievals.showInNavBar?.("2026-12-20")).toBe(false);
+    expect(firesMedievals.showInNavBar?.("2027-01-10")).toBe(false);
+    expect(firesMedievals.showInNavBar?.("2027-01-11")).toBe(true);
+    expect(firesMedievals.showInNavBar?.("2026-07-04")).toBe(true);
+  });
+
+  it("leaves inSeasonFestivities out in December", () => {
+    expect(
+      inSeasonFestivities("2026-12-20").map((t) => t.slug),
+    ).not.toContain("fires-medievals");
+    expect(
+      inSeasonFestivities("2026-07-04").map((t) => t.slug),
+    ).toContain("fires-medievals");
+  });
+});
+
+describe("showWeekendPill", () => {
+  it("hides when nothing or everything is this weekend", () => {
+    expect(showWeekendPill(0, 5)).toBe(false);
+    expect(showWeekendPill(5, 5)).toBe(false);
+    expect(showWeekendPill(2, 5)).toBe(true);
+    expect(showWeekendPill(0, 0)).toBe(false);
   });
 });

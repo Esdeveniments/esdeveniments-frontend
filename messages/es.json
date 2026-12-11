@@ -482,8 +482,8 @@
         "none": "Ninguna fiesta",
         "other": "Otra fiesta mayor",
         "customPlaceholder": "Nombre de la fiesta",
-        "verifyNotice": "Si eres organizador verificado, la fiesta se crea directamente; si no, la revisamos manualmente.",
-        "reviewNotice": "La fiesta nueva se revisa manualmente antes de aparecer en el calendario.",
+        "verifyNotice": "El acto se publica enseguida en la agenda del pueblo. Si eres organizador verificado, entra directamente en la fiesta mayor; si no, lo revisamos antes.",
+        "reviewNotice": "El acto se publica enseguida en la agenda del pueblo y entra en la fiesta mayor una vez revisado.",
         "townLabel": "Pueblo",
         "townPlaceholder": "Elige el pueblo",
         "townRequired": "Hay que elegir el pueblo de la fiesta.",
@@ -1692,6 +1692,7 @@
       "empty": "Aún no tenemos actos de la fiesta mayor {placeOf}. Cuando se publique el programa, lo encontrarás aquí.",
       "unavailable": "Ahora mismo no podemos cargar el programa. Vuelve a probarlo dentro de un rato.",
       "festesTitle": "Fiestas mayores {placeOf}",
+      "barriFestesTitle": "Fiestas de barrio {placeOf}",
       "ownFesta": "Fiesta mayor {placeOf}",
       "programmeTitle": "Programa",
       "previousTitle": "Fiesta mayor de {year}",
@@ -1747,11 +1748,11 @@
       "townsStat": "{count, plural, one {# pueblo anunciado} other {# pueblos anunciados}}",
       "weekendStat": "{count, plural, one {# actividad este fin de semana} other {# actividades este fin de semana}}",
       "upcomingTitle": "Próximas fechas",
-      "noUpcoming": "Todavía no se ha anunciado ninguna fecha. Los pueblos suelen publicarlas a partir de {type, select, carnaval {enero} other {noviembre}}.",
+      "noUpcoming": "Todavía no se ha anunciado ninguna fecha. Los pueblos suelen publicarlas {type, select, carnaval {a partir de enero} setmanaSanta {a partir de febrero} santJordi {a partir de abril} santJoan {a partir de mayo} castanyada {a partir de octubre} firesMedievals {todo el año} other {a partir de noviembre}}.",
       "pendingTitle": "Pendientes de confirmar",
-      "pendingIntro": "Estos pueblos lo celebraron {type, select, carnaval {el Carnaval pasado} other {la Navidad pasada}}, pero aún no han anunciado la fecha. Para que te hagas una idea, aquí tienes la {type, select, carnaval {del Carnaval pasado} other {de la Navidad pasada}}.",
+      "pendingIntro": "Estos pueblos lo celebraron {type, select, carnaval {el Carnaval pasado} setmanaSanta {la Semana Santa pasada} santJordi {el Sant Jordi pasado} santJoan {la verbena de Sant Joan pasada} castanyada {la Castañada pasada} firesMedievals {una feria medieval} other {la Navidad pasada}}, pero aún no han anunciado la fecha. Para que te hagas una idea, aquí tienes la {type, select, carnaval {del Carnaval pasado} setmanaSanta {de la Semana Santa pasada} santJordi {del Sant Jordi pasado} santJoan {de la verbena de Sant Joan pasada} castanyada {de la Castañada pasada} firesMedievals {de la feria medieval anterior} other {de la Navidad pasada}}.",
       "pastTitle": "Ya han pasado",
-      "empty": "De momento no tenemos ninguna fecha. Vuelve a finales de {type, select, carnaval {enero} other {noviembre}}.",
+      "empty": "De momento no tenemos ninguna fecha. Vuelve {type, select, carnaval {a finales de enero} setmanaSanta {a finales de invierno} santJordi {a mediados de abril} santJoan {a finales de mayo} castanyada {a mediados de octubre} firesMedievals {cuando se acerque una feria} other {a finales de noviembre}}.",
       "unavailable": "Ahora mismo no podemos cargar el calendario. Vuelve a intentarlo dentro de un rato.",
       "moreTitle": "También te puede interesar",
       "catalunyaAgenda": "Agenda de Cataluña",
@@ -1795,6 +1796,46 @@
           "metaDescription": "¿Cuándo es la rúa de Carnaval de tu pueblo? Calendario del Carnaval {year} en Cataluña: rúas, llegada del Rey Carnestoltes y entierro de la sardina, pueblo a pueblo.",
           "eventLink": "Todos los carnavales de Cataluña",
           "lead": "Disfraces, comparsas y carrozas: por Carnaval, el Rey Carnestoltes llega a los pueblos y las rúas llenan las calles hasta el entierro de la sardina. Mira cuándo es la del tuyo."
+        },
+        "setmanaSanta": {
+          "name": "Semana Santa",
+          "title": "Semana Santa en Cataluña {year}",
+          "metaTitle": "Semana Santa {year} en Cataluña: procesiones por pueblos",
+          "metaDescription": "¿Cuándo y dónde son las procesiones de Semana Santa en Cataluña {year}? Calendario pueblo a pueblo, con fechas y horarios.",
+          "eventLink": "Toda la Semana Santa de Cataluña",
+          "lead": "Procesiones, pasiones y caramelles: del Domingo de Ramos al Lunes de Pascua, aquí tienes la Semana Santa de cada pueblo, con fechas y horarios."
+        },
+        "santJordi": {
+          "name": "Sant Jordi",
+          "title": "Sant Jordi en Cataluña {year}",
+          "metaTitle": "Sant Jordi {year} en Cataluña: rosas, libros y actos",
+          "metaDescription": "¿Qué hacer en Sant Jordi {year}? Paradas de rosas y libros, escritores y actos en cada pueblo de Cataluña, con fechas y horarios.",
+          "eventLink": "Todo el Sant Jordi de Cataluña",
+          "lead": "Rosas, libros y firmas: el 23 de abril las calles se llenan. Aquí tienes los actos de Sant Jordi de cada pueblo, con fechas y horarios."
+        },
+        "santJoan": {
+          "name": "Sant Joan",
+          "title": "Verbena de Sant Joan en Cataluña {year}",
+          "metaTitle": "Sant Joan {year} en Cataluña: hogueras y verbenas",
+          "metaDescription": "¿Dónde se enciende la Flama del Canigó y qué verbenas hay? Calendario de Sant Joan {year} en Cataluña, pueblo a pueblo, con fechas y horarios.",
+          "eventLink": "Todas las verbenas de Sant Joan de Cataluña",
+          "lead": "Hogueras, Flama del Canigó, coca y cava: la noche más corta del año se vive en cada pueblo. Aquí tienes las verbenas de Sant Joan, con fechas y horarios."
+        },
+        "castanyada": {
+          "name": "Castañada",
+          "title": "Castañada en Cataluña {year}",
+          "metaTitle": "Castañada {year} en Cataluña: castañas, panellets y Todos los Santos",
+          "metaDescription": "¿Dónde comer castañas y panellets por Todos los Santos? Calendario de la Castañada {year} en Cataluña, pueblo a pueblo, con fechas y horarios.",
+          "eventLink": "Todas las castañadas de Cataluña",
+          "lead": "Castañas asadas, panellets y boniatos: por Todos los Santos los pueblos huelen a fuego. Aquí tienes la Castañada de cada pueblo, con fechas y horarios."
+        },
+        "firesMedievals": {
+          "name": "Ferias medievales",
+          "title": "Ferias medievales de Cataluña {year}",
+          "metaTitle": "Ferias medievales {year} en Cataluña: calendario por pueblos",
+          "metaDescription": "¿Qué ferias medievales hay en Cataluña {year}? Calendario de ferias y mercados medievales pueblo a pueblo, con fechas y horarios.",
+          "eventLink": "Todas las ferias medievales de Cataluña",
+          "lead": "Juglares, artesanos y caballeros: durante todo el año, pueblos y ciudades viajan a la Edad Media. Aquí tienes cada feria medieval, con fechas y horarios."
         }
       }
     }

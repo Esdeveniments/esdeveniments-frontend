@@ -1,8 +1,8 @@
 import RouteClientMessages from "@components/partials/RouteClientMessages";
 
-export default function FestivityLayout({
+export default function FestivitiesLayout({
   children,
-}: LayoutProps<"/[locale]/cavalcades-de-reis">) {
+}: LayoutProps<"/[locale]">) {
   return (
     <RouteClientMessages scope="directory">{children}</RouteClientMessages>
   );

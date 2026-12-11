@@ -261,6 +261,12 @@ The Nadal pages followed this plan with less machinery: one shared season and ty
 - **Links:** from `leadDays` before its season (21 for Carnaval, so from early January), every listing and the home "Festes i tradicions" row (#735) link the festivity pages in season, by date only (`inSeasonFestivities`), so these often-rendered pages never wait on a festivity read.
 - **Copy:** the shared lines that name the season ("el Nadal passat", "a partir de novembre") pick Carnaval's wording with ICU `select`.
 
+### What shipped (Phase 2, 2026-12)
+
+- **Membership moved to the backend.** The `event_festivity` table owns it for all 10 festivity pages, so a type in `config/festivities.ts` has no `terms`, `include` or `exclude`, and `lib/api/festivities.ts` reads one backend collection per page (`getFestivityCollectionCached`) instead of fanning out per term. The "Config", "Data" and "Matching" notes above describe the 2026-11 engine.
+- **Five new pages:** `/setmana-santa`, `/sant-jordi`, `/sant-joan`, `/castanyada`, `/fires-medievals`. All ten routes live under `app/[locale]/(festivities)/` with one shared `layout.tsx` and `loading.tsx`.
+- **Plan and data:** `plans/2026-12-10-festa-phase-2-architecture-and-backfill.md`.
+
 ### Backend problems found
 
 - **esdeveniments-backend#63:** `GET /events` with `from`/`to` and no `place` has no `ORDER BY`, so each page comes back in a new order. Paging "festa major 2026" (1,275 events) got only 655–843 of them. It also affects `/catalunya/avui|dema|setmana|cap-de-setmana` "load more". Until it's fixed, `fetchAllEventPagesExternal` splits a range into day windows that each fit one 50-event page (about 95 requests for the whole year, 1,275 of 1,275 found). Related: `size` is capped at 50, and `sort` and `byDate` are ignored.

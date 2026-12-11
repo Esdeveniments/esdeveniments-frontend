@@ -103,7 +103,7 @@ describe("reads inside use cache report their own failure", () => {
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(captureException).toHaveBeenCalledWith(backendFailure, {
       tags: { section: "festes" },
-      extra: { from: "2024-01-01", to: "2027-12-31" },
+      extra: { from: "2024-01-01", to: "2027-12-31", kind: "FESTA_MAJOR" },
     });
   });
 

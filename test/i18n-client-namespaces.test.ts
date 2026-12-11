@@ -301,11 +301,7 @@ const ROUTE_SCOPES: Record<
 > = {
   directory: {
     layouts: [
-      "app/[locale]/nadal/layout.tsx",
-      "app/[locale]/fires-de-nadal/layout.tsx",
-      "app/[locale]/pessebres-vivents/layout.tsx",
-      "app/[locale]/cavalcades-de-reis/layout.tsx",
-      "app/[locale]/carnaval/layout.tsx",
+      "app/[locale]/(festivities)/layout.tsx",
       "app/[locale]/festes-majors/layout.tsx",
       "app/[locale]/festa-major/layout.tsx",
     ],

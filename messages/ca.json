@@ -482,8 +482,8 @@
         "none": "Cap festa",
         "other": "Una altra festa major",
         "customPlaceholder": "Nom de la festa",
-        "verifyNotice": "Si ets organitzador verificat, la festa es crea directament; si no, la revisem manualment.",
-        "reviewNotice": "La festa nova es revisa manualment abans d'aparèixer al calendari.",
+        "verifyNotice": "L'acte es publica de seguida a l'agenda del poble. Si ets organitzador verificat, entra directament a la festa major; si no, el revisem abans.",
+        "reviewNotice": "L'acte es publica de seguida a l'agenda del poble i entra a la festa major un cop revisat.",
         "townLabel": "Poble",
         "townPlaceholder": "Tria el poble",
         "townRequired": "Cal triar el poble de la festa.",
@@ -1692,6 +1692,7 @@
       "empty": "Encara no tenim actes de la festa major {placeOf}. Quan es publiqui el programa, el trobaràs aquí.",
       "unavailable": "Ara mateix no podem carregar el programa. Torna-ho a provar d'aquí a una estona.",
       "festesTitle": "Festes majors {placeOf}",
+      "barriFestesTitle": "Festes de barri {placeOf}",
       "ownFesta": "Festa Major {placeOf}",
       "programmeTitle": "Programa",
       "previousTitle": "Festa major del {year}",
@@ -1747,11 +1748,11 @@
       "townsStat": "{count, plural, one {# poble anunciat} other {# pobles anunciats}}",
       "weekendStat": "{count, plural, one {# activitat aquest cap de setmana} other {# activitats aquest cap de setmana}}",
       "upcomingTitle": "Properes dates",
-      "noUpcoming": "Encara no s'ha anunciat cap data. Els pobles les solen publicar a partir de {type, select, carnaval {gener} other {novembre}}.",
+      "noUpcoming": "Encara no s'ha anunciat cap data. Els pobles les solen publicar {type, select, carnaval {a partir de gener} setmanaSanta {a partir de febrer} santJordi {a partir d'abril} santJoan {a partir de maig} castanyada {a partir d'octubre} firesMedievals {tot l'any} other {a partir de novembre}}.",
       "pendingTitle": "Pendents de confirmar",
-      "pendingIntro": "Aquests pobles en van fer {type, select, carnaval {el Carnaval passat} other {el Nadal passat}}, però encara no n'han anunciat la data. Perquè et facis una idea, aquí tens la {type, select, carnaval {del Carnaval passat} other {del Nadal passat}}.",
+      "pendingIntro": "Aquests pobles en van fer {type, select, carnaval {el Carnaval passat} setmanaSanta {la Setmana Santa passada} santJordi {el Sant Jordi passat} santJoan {la revetlla de Sant Joan passada} castanyada {la Castanyada passada} firesMedievals {una fira medieval} other {el Nadal passat}}, però encara no n'han anunciat la data. Perquè et facis una idea, aquí tens la {type, select, carnaval {del Carnaval passat} setmanaSanta {de la Setmana Santa passada} santJordi {del Sant Jordi passat} santJoan {de la revetlla de Sant Joan passada} castanyada {de la Castanyada passada} firesMedievals {de la fira medieval anterior} other {del Nadal passat}}.",
       "pastTitle": "Ja han passat",
-      "empty": "De moment no tenim cap data. Torna-hi cap a finals de {type, select, carnaval {gener} other {novembre}}.",
+      "empty": "De moment no tenim cap data. Torna-hi {type, select, carnaval {cap a finals de gener} setmanaSanta {cap a finals d'hivern} santJordi {cap a mitjan abril} santJoan {cap a finals de maig} castanyada {cap a mitjan octubre} firesMedievals {quan s'acosti una fira} other {cap a finals de novembre}}.",
       "unavailable": "Ara mateix no podem carregar el calendari. Torna-ho a provar d'aquí a una estona.",
       "moreTitle": "També et pot interessar",
       "catalunyaAgenda": "Agenda de Catalunya",
@@ -1795,6 +1796,46 @@
           "metaDescription": "Quan és la rua de Carnaval del teu poble? Calendari del Carnaval {year} a Catalunya: rues, arribada del Rei Carnestoltes i enterrament de la sardina, poble a poble.",
           "eventLink": "Tots els carnavals de Catalunya",
           "lead": "Disfresses, comparses i carrosses: per Carnaval, el Rei Carnestoltes arriba als pobles i les rues omplen els carrers fins a l'enterrament de la sardina. Mira quan es fa la del teu."
+        },
+        "setmanaSanta": {
+          "name": "Setmana Santa",
+          "title": "Setmana Santa a Catalunya {year}",
+          "metaTitle": "Setmana Santa {year} a Catalunya: processons per pobles",
+          "metaDescription": "Quan i on són les processons de Setmana Santa a Catalunya {year}? Calendari poble a poble, amb dates i horaris.",
+          "eventLink": "Tota la Setmana Santa de Catalunya",
+          "lead": "Processons, passions i caramelles: del Diumenge de Rams al Dilluns de Pasqua, aquí tens la Setmana Santa de cada poble, amb dates i horaris."
+        },
+        "santJordi": {
+          "name": "Sant Jordi",
+          "title": "Sant Jordi a Catalunya {year}",
+          "metaTitle": "Sant Jordi {year} a Catalunya: roses, llibres i actes",
+          "metaDescription": "Què fer per Sant Jordi {year}? Parades de roses i llibres, escriptors i actes a cada poble de Catalunya, amb dates i horaris.",
+          "eventLink": "Tot el Sant Jordi de Catalunya",
+          "lead": "Roses, llibres i signatures: el 23 d'abril els carrers s'omplen. Aquí tens els actes de Sant Jordi de cada poble, amb dates i horaris."
+        },
+        "santJoan": {
+          "name": "Sant Joan",
+          "title": "Revetlla de Sant Joan a Catalunya {year}",
+          "metaTitle": "Sant Joan {year} a Catalunya: fogueres i revetlles",
+          "metaDescription": "On s'encén la Flama del Canigó i quines revetlles hi ha? Calendari de Sant Joan {year} a Catalunya, poble a poble, amb dates i horaris.",
+          "eventLink": "Totes les revetlles de Sant Joan de Catalunya",
+          "lead": "Fogueres, Flama del Canigó, coca i cava: la nit més curta de l'any es viu a cada poble. Aquí tens les revetlles de Sant Joan, amb dates i horaris."
+        },
+        "castanyada": {
+          "name": "Castanyada",
+          "title": "Castanyada a Catalunya {year}",
+          "metaTitle": "Castanyada {year} a Catalunya: castanyes, panellets i Tots Sants",
+          "metaDescription": "On menjar castanyes i panellets per Tots Sants? Calendari de la Castanyada {year} a Catalunya, poble a poble, amb dates i horaris.",
+          "eventLink": "Totes les castanyades de Catalunya",
+          "lead": "Castanyes torrades, panellets i moniatos: per Tots Sants els pobles s'omplen d'olor de foc. Aquí tens la Castanyada de cada poble, amb dates i horaris."
+        },
+        "firesMedievals": {
+          "name": "Fires medievals",
+          "title": "Fires medievals de Catalunya {year}",
+          "metaTitle": "Fires medievals {year} a Catalunya: calendari per pobles",
+          "metaDescription": "Quines fires medievals hi ha a Catalunya {year}? Calendari de fires i mercats medievals poble a poble, amb dates i horaris.",
+          "eventLink": "Totes les fires medievals de Catalunya",
+          "lead": "Juglars, artesans i cavallers: durant tot l'any, pobles i ciutats viatgen a l'edat mitjana. Aquí tens cada fira medieval, amb dates i horaris."
         }
       }
     }

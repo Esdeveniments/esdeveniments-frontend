@@ -8,6 +8,7 @@ import { getExpiredFestaActTown } from "../lib/api/events-proxy";
 import { isEventReadFailing } from "../lib/api/event-outage";
 import { readNewsList } from "../lib/api/news";
 import { NEWS_PAGE_SNAPSHOT_HEADER } from "../lib/api/news-page";
+import { FESTA_ACT_SLUG_RE } from "../utils/proxy-event";
 import { generateHmac } from "../utils/hmac";
 
 const originalEnv = { ...process.env };
@@ -1749,5 +1750,26 @@ describe("proxy", () => {
       // No nonce header with relaxed CSP
       expect(rewriteOptions.request.headers.get("x-nonce")).toBeNull();
     });
+  });
+});
+
+describe("FESTA_ACT_SLUG_RE", () => {
+  it.each([
+    "festa-major-cardedeu-2025-13-de-agost-del-2025-92d1olka3cpd3n80jabfkku9s0",
+    "concert-festes-de-la-merce-1-de-juliol-del-2025-92d1olka3cpd3n80jabfkku9s0",
+    "castells-les-santes-27-de-juliol-del-2025-92d1olka3cpd3n80jabfkku9s0",
+    "gegants-santa-tecla-22-de-setembre-del-2025-92d1olka3cpd3n80jabfkku9s0",
+    "la-patum-30-de-maig-del-2025-92d1olka3cpd3n80jabfkku9s0",
+    "concurs-blancs-i-blaus-4-de-agost-del-2025-92d1olka3cpd3n80jabfkku9s0",
+  ])("matches %s", (slug) => {
+    expect(FESTA_ACT_SLUG_RE.test(slug)).toBe(true);
+  });
+
+  it.each([
+    "exposicio-merce-rodoreda-5-de-juny-del-2025-92d1olka3cpd3n80jabfkku9s0",
+    "concert-sant-pere-de-ribes-7-de-juny-del-2025-92d1olka3cpd3n80jabfkku9s0",
+    "concert-13-de-agost-del-2025-92d1olka3cpd3n80jabfkku9s0",
+  ])("rejects %s", (slug) => {
+    expect(FESTA_ACT_SLUG_RE.test(slug)).toBe(false);
   });
 });

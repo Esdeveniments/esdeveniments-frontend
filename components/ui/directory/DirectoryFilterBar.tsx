@@ -80,11 +80,15 @@ export default function DirectoryFilterBar({
         : { upcoming: upcomingShown, pending: pendingShown, past: pastShown },
     );
 
+    // Month groups exist even without a rail (fires-medievals): their empty
+    // headings hide under any filter, while counts only feed a mounted rail.
     if (hasMonths) {
       const nextMonthCounts = syncMonthSections(scope);
       setMonthCounts((prev) =>
         sameMonthCounts(prev, nextMonthCounts) ? prev : nextMonthCounts,
       );
+    } else if (scope.querySelector("[data-directory-month]")) {
+      syncMonthSections(scope);
     }
 
     const pastSection = scope.querySelector<HTMLElement>('[data-directory-section="past"]');

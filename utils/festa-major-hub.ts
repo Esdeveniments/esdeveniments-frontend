@@ -44,6 +44,19 @@ const monthDay = (date: string): string => date.slice(5);
 
 // ---------- Phase 2: backend festa + festa_edition model ----------
 
+/** Backend `festa.kind` values a town hub cares about. */
+export const FESTA_MAJOR_KIND = "FESTA_MAJOR";
+export const BARRI_FESTA_KIND = "BARRI_FESTA";
+/** Town hubs fetch municipal and neighbourhood festes together, then split. */
+export const TOWN_FESTA_KINDS = `${FESTA_MAJOR_KIND},${BARRI_FESTA_KIND}`;
+
+// Editions in [year - 2, year + 1]: the 2-year indexing hysteresis needs the
+// back years and the year switch needs the announced one, in ONE request.
+export const festaEditionRange = (year: number): { from: string; to: string } => ({
+  from: `${year - 2}-01-01`,
+  to: `${year + 1}-12-31`,
+});
+
 /** Editions of one festa hub grouped by their season year. */
 export function editionsBySeason(
   editions: readonly FestaEditionSummaryDTO[],
@@ -333,4 +346,50 @@ export function buildFestaMajorTownFromFestes({
     },
     festes,
   };
+}
+
+/**
+ * Neighbourhood festes (BARRI_FESTA) of a town as hub links: one per unique
+ * festa, pointing to its newest season. They never join the municipal
+ * programme, so `inProgramme` is always false.
+ */
+export function barriFestaLinks(
+  editions: readonly FestaEditionSummaryDTO[],
+  today: string,
+): FestaMajorFestaLink[] {
+  const byFesta = new Map<string, FestaEditionSummaryDTO>();
+  for (const edition of editions) {
+    if (edition.kind !== BARRI_FESTA_KIND) continue;
+    const current = byFesta.get(edition.festaSlug);
+    if (!current || edition.season > current.season) {
+      byFesta.set(edition.festaSlug, edition);
+    }
+  }
+  return [...byFesta.values()]
+    .map((edition) => {
+      const actEnd = edition.firstActEndDate ?? edition.endDate;
+      return {
+        key: edition.festaSlug,
+        label: edition.festaName,
+        start: edition.startDate,
+        end: edition.endDate,
+        year: edition.season,
+        inProgramme: false,
+        firstActSlug:
+          edition.firstActSlug && actHasPage({ endDate: actEnd }, today)
+            ? edition.firstActSlug
+            : null,
+        count: edition.actCount,
+        editionId: edition.editionId,
+        festaSlug: edition.festaSlug,
+        legacyKey: edition.legacyKey,
+        coverageMode: edition.coverageMode,
+        officialUrl: edition.officialUrl,
+      };
+    })
+    .sort(
+      (a, b) =>
+        monthDay(a.start).localeCompare(monthDay(b.start)) ||
+        a.key.localeCompare(b.key),
+    );
 }

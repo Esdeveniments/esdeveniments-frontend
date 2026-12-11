@@ -24,9 +24,11 @@ import {
   getFestivityType,
   isThisWeekend,
   normalizeRegionSlug,
+  showWeekendPill,
 } from "@utils/festivity";
 import { toLocalizedUrl } from "@utils/i18n-seo";
 import { isEventSummaryResponseDTO } from "types/api/isEventSummaryResponseDTO";
+import type { ListEvent } from "types/api/event";
 import type { AppLocale } from "types/i18n";
 import type { FestivityPageViewProps } from "types/props";
 
@@ -39,8 +41,9 @@ export default async function FestivityPageView({
   const { t, tHub, path, title, lead, metaDescription, breadcrumbs } =
     await getFestivityCopy(data, locale);
   const { upcoming, past, pending, towns } = data;
+  const festivityType = getFestivityType(slug);
   // Selects the season's wording ("el Nadal passat", "el Carnaval passat").
-  const season = { type: getFestivityType(slug).messageKey };
+  const season = { type: festivityType.messageKey };
   const pageUrl = toLocalizedUrl(path, locale);
   const itemList = generateItemListStructuredData(
     upcoming,
@@ -62,6 +65,33 @@ export default async function FestivityPageView({
   const weekendCount = upcoming.filter((event) =>
     isThisWeekend(event, data.today),
   ).length;
+  // Multi-month hubs (fires-medievals) group cards under month headings the
+  // filter bar can hide when a filter empties them.
+  const upcomingMonths = [
+    ...new Set(
+      upcoming
+        .map((event) => event.startDate?.slice(0, 7))
+        .filter((ym): ym is string => Boolean(ym)),
+    ),
+  ].sort();
+  const groupByMonth =
+    upcomingMonths.length > 2 ||
+    (Boolean(festivityType.rollingYear) && upcomingMonths.length >= 2);
+  const monthHeading = (ym: string) =>
+    new Intl.DateTimeFormat(locale, {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${ym}-15T12:00:00Z`));
+  const getUpcomingItemProps = (event: ListEvent) => {
+    if (!isEventSummaryResponseDTO(event)) return undefined;
+    return {
+      "data-directory-item": "upcoming",
+      "data-region": normalizeRegionSlug(event.region?.slug),
+      "data-weekend": isThisWeekend(event, data.today) ? "1" : "0",
+      "data-search": buildDirectorySearchText(event.city?.name, event.title),
+    };
+  };
   const regions = collectFestivityRegions(data, locale);
   const stats =
     towns > 0 ? (
@@ -114,7 +144,7 @@ export default async function FestivityPageView({
             totalUpcoming={upcoming.length}
             totalPending={pending.length}
             totalPast={past.length}
-            showWhenFilter={upcoming.length > 0}
+            showWhenFilter={showWeekendPill(weekendCount, upcoming.length)}
           >
             <section
               data-directory-section="upcoming"
@@ -124,25 +154,43 @@ export default async function FestivityPageView({
                 {t("upcomingTitle")}
               </h2>
               {upcoming.length > 0 ? (
-                <EventCardList
-                  events={upcoming}
-                  priorityIndex={priorityIndex}
-                  headingLevel="h3"
-                  getItemProps={(event) => {
-                    if (!isEventSummaryResponseDTO(event)) return undefined;
-                    return {
-                      "data-directory-item": "upcoming",
-                      "data-region": normalizeRegionSlug(event.region?.slug),
-                      "data-weekend": isThisWeekend(event, data.today)
-                        ? "1"
-                        : "0",
-                      "data-search": buildDirectorySearchText(
-                        event.city?.name,
-                        event.title,
-                      ),
-                    };
-                  }}
-                />
+                groupByMonth ? (
+                  upcomingMonths.map((ym) => {
+                    const monthEvents = upcoming.filter(
+                      (event) => event.startDate?.slice(0, 7) === ym,
+                    );
+                    // Exactly one LCP image across all groups.
+                    const groupPriority = monthEvents.indexOf(
+                      upcoming[priorityIndex],
+                    );
+                    return (
+                      <div
+                        key={ym}
+                        data-directory-month={ym}
+                        className="stack gap-3 w-full"
+                      >
+                        <h3 className="heading-3 text-foreground-strong capitalize">
+                          {monthHeading(ym)}
+                        </h3>
+                        <EventCardList
+                          events={monthEvents}
+                          priorityIndex={
+                            groupPriority >= 0 ? groupPriority : undefined
+                          }
+                          headingLevel="h4"
+                          getItemProps={getUpcomingItemProps}
+                        />
+                      </div>
+                    );
+                  })
+                ) : (
+                  <EventCardList
+                    events={upcoming}
+                    priorityIndex={priorityIndex}
+                    headingLevel="h3"
+                    getItemProps={getUpcomingItemProps}
+                  />
+                )
               ) : (
                 <p className="body-normal text-muted-foreground">
                   {t("noUpcoming", season)}

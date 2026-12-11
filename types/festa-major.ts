@@ -165,6 +165,8 @@ export interface FestaMajorPageData {
   town: FestaMajorTownData | null;
   /** The town's festes; listed only when there are two or more. */
   festes: FestaMajorFestaLink[];
+  /** The town's neighbourhood festes (BARRI_FESTA), separate from the programme. */
+  barriFestes?: FestaMajorFestaLink[];
   /** A region's towns. null for a town, or when the backend failed. */
   region: FestaMajorCalendar | null;
   /** false when the backend failed: render a notice, keep default robots. */

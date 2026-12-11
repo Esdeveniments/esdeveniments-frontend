@@ -1,8 +1,6 @@
-import type { EventSummaryResponseDTO } from "types/api/event";
 import type { FestaMajorHubEvent } from "types/festa-major";
 import type {
   DirectoryRegionOption,
-  FestivityListItem,
   FestivityPageData,
   FestivitySeasons,
   FestivitySlug,
@@ -18,9 +16,7 @@ import { compareActs } from "./festa-major";
 import { toPlacedAct } from "./festa-major-hub";
 import { festaMajorHubPathsFor } from "./festa-major-paths";
 import { buildDirectoryRegionOptions } from "./directory-helpers";
-import { normalizeForSearch } from "./string-helpers";
 import { resolveEventWindow } from "./event-window";
-import { stripHtmlTags } from "./sanitize";
 import type { EventWindowInput } from "types/event-status";
 
 export const festivityPath = (slug: FestivitySlug): `/${FestivitySlug}` =>
@@ -50,7 +46,11 @@ export function isInFestivitySeason(type: FestivityType, date: string): boolean 
 
 /** The festivity types whose site links show on a Madrid YYYY-MM-DD date. */
 export const inSeasonFestivities = (date: string): FestivityType[] =>
-  FESTIVITY_TYPES.filter((type) => isInFestivitySeason(type, date));
+  FESTIVITY_TYPES.filter(
+    (type) =>
+      isInFestivitySeason(type, date) &&
+      (type.showInNavBar ? type.showInNavBar(date) : true),
+  );
 
 /** Links to festivity pages, e.g. the in-season ones. */
 export const seasonalFestivityLinks = (
@@ -59,76 +59,33 @@ export const seasonalFestivityLinks = (
 ): SeoLinkItem[] =>
   types.map((type) => ({ href: festivityPath(type.slug), label: name(type) }));
 
-export function matchesFestivity(type: FestivityType, title: string): boolean {
-  // A type without a title pattern gets its membership from event_festivity.
-  if (!type.include) return false;
-  const normalized = normalizeForSearch(stripHtmlTags(title));
-  return type.include.test(normalized) && !type.exclude?.test(normalized);
-}
-
-/** Every collection an event's title belongs to (a title can match two). */
-export const festivitiesForTitle = (title: string): FestivityType[] =>
-  FESTIVITY_TYPES.filter((type) => matchesFestivity(type, title));
-
 /** Collection pages a changed event appears on (for IndexNow). Backend
- * `festivitySlugs` own membership; titles only guess when they're absent. */
+ * `festivitySlugs` own membership; nothing is guessed from titles. */
 export function festivityPathsFor(
   events: readonly (
-    | { title?: string | null; festivitySlugs?: readonly string[] }
+    | { festivitySlugs?: readonly string[] }
     | null
     | undefined
   )[],
 ): string[] {
-  const paths = events.flatMap((event) => {
-    if (!event) return [];
-    if (event.festivitySlugs && event.festivitySlugs.length > 0) {
-      return event.festivitySlugs
-        .filter((slug): slug is FestivitySlug =>
-          (FESTIVITY_SLUGS as readonly string[]).includes(slug),
-        )
-        .map((slug) => festivityPath(slug));
-    }
-    return event.title
-      ? festivitiesForTitle(event.title).map((type) => festivityPath(type.slug))
-      : [];
-  });
+  const paths = events.flatMap((event) =>
+    (event?.festivitySlugs ?? [])
+      .filter((slug): slug is FestivitySlug =>
+        (FESTIVITY_SLUGS as readonly string[]).includes(slug),
+      )
+      .map((slug) => festivityPath(slug)),
+  );
   return [...new Set(paths)];
 }
 
 /** Every hub a changed event is on (its festa major, the Nadal pages), for IndexNow. */
 export const hubPathsFor = (
-  events: readonly (FestaMajorHubEvent | null | undefined)[],
+  events: readonly (
+    | (FestaMajorHubEvent & { festivitySlugs?: readonly string[] })
+    | null
+    | undefined
+  )[],
 ): string[] => [...festaMajorHubPathsFor(events), ...festivityPathsFor(events)];
-
-/**
- * A season's events of one type, by start. The backend matches any event that
- * overlaps the window and any title with a term; keep those that start in it
- * and really are this type. Repeats go: same id, or the same title on the same
- * day in the same town (scraped twice). Two towns can share a title and day.
- */
-export function selectSeasonEvents(
-  type: FestivityType,
-  events: readonly EventSummaryResponseDTO[],
-  seasonYear: number,
-): { event: EventSummaryResponseDTO; act: FestivityListItem }[] {
-  const { from, to } = type.window(seasonYear);
-  const seen = new Set<string>();
-  const selected: { event: EventSummaryResponseDTO; act: FestivityListItem }[] =
-    [];
-  for (const event of events) {
-    const act = toPlacedAct(event);
-    if (!act || act.startDate < from || act.startDate > to) continue;
-    if (!matchesFestivity(type, act.title)) continue;
-    const keys = [
-      `id:${act.id}`,
-      `${act.citySlug}|${normalizeForSearch(act.title)}|${act.startDate}`,
-    ];
-    if (keys.some((key) => seen.has(key))) continue;
-    keys.forEach((key) => seen.add(key));
-    selected.push({ event, act });
-  }
-  return selected.sort((a, b) => compareActs(a.act, b.act));
-}
 
 /**
  * What /<festivity> shows: this season's events still to come (as cards),
@@ -209,6 +166,15 @@ export {
   buildDirectoryRegionOptions,
   buildDirectorySearchText,
 } from "./directory-helpers";
+
+/**
+ * Whether the "Quan" weekend pill is worth showing: pointless when nothing is
+ * this weekend or when everything is.
+ */
+export const showWeekendPill = (
+  weekendCount: number,
+  upcomingCount: number,
+): boolean => weekendCount > 0 && weekendCount < upcomingCount;
 
 /** Regions across all three directory sections, so pending/past towns are reachable. */
 export const collectFestivityRegions = (

@@ -482,8 +482,8 @@
         "none": "No festa",
         "other": "Another festa major",
         "customPlaceholder": "Festa name",
-        "verifyNotice": "Verified organisers create the festa directly; otherwise we review it manually.",
-        "reviewNotice": "A new festa is reviewed manually before it appears on the calendar.",
+        "verifyNotice": "The event goes live on the town agenda right away. Verified organisers join the festa major directly; otherwise we review it first.",
+        "reviewNotice": "The event goes live on the town agenda right away and joins the festa major once reviewed.",
         "townLabel": "Town",
         "townPlaceholder": "Choose the town",
         "townRequired": "The festa town is required.",
@@ -1692,6 +1692,7 @@
       "empty": "We don't have any Festa Major {placeOf} events yet. Once the programme is out, you'll find it here.",
       "unavailable": "We can't load the programme right now. Please try again in a while.",
       "festesTitle": "Festes majors {placeOf}",
+      "barriFestesTitle": "Neighbourhood festivals {placeOf}",
       "ownFesta": "Festa Major {placeOf}",
       "programmeTitle": "Programme",
       "previousTitle": "{year} festa major",
@@ -1747,11 +1748,11 @@
       "townsStat": "{count, plural, one {# town announced} other {# towns announced}}",
       "weekendStat": "{count, plural, one {# event this weekend} other {# events this weekend}}",
       "upcomingTitle": "Coming up",
-      "noUpcoming": "No dates announced yet. Towns usually publish them from {type, select, carnaval {January} other {November}}.",
+      "noUpcoming": "No dates announced yet. Towns usually publish them {type, select, carnaval {from January} setmanaSanta {from February} santJordi {from April} santJoan {from May} castanyada {from October} firesMedievals {all year round} other {from November}}.",
       "pendingTitle": "Not confirmed yet",
-      "pendingIntro": "These towns held one last {type, select, carnaval {Carnival} other {Christmas}} but haven't announced a date yet. Here's last {type, select, carnaval {Carnival's} other {Christmas's}} date to give you an idea.",
+      "pendingIntro": "These towns celebrated {type, select, carnaval {last year's Carnival} setmanaSanta {last year's Holy Week} santJordi {last year's Sant Jordi} santJoan {last year's Sant Joan} castanyada {last year's Castanyada} firesMedievals {a medieval fair} other {last year's Christmas}} but haven't announced a date yet. To give you an idea, here is when {type, select, carnaval {Carnival} setmanaSanta {Holy Week} santJordi {Sant Jordi} santJoan {Sant Joan} castanyada {Castanyada} firesMedievals {the last medieval fair} other {Christmas}} took place.",
       "pastTitle": "Already happened",
-      "empty": "No dates yet. Check back in late {type, select, carnaval {January} other {November}}.",
+      "empty": "No dates yet. Check back {type, select, carnaval {in late January} setmanaSanta {in late winter} santJordi {in mid-April} santJoan {in late May} castanyada {in mid-October} firesMedievals {when a fair gets closer} other {in late November}}.",
       "unavailable": "We can't load the calendar right now. Please try again in a while.",
       "moreTitle": "You might also like",
       "catalunyaAgenda": "Events in Catalonia",
@@ -1795,6 +1796,46 @@
           "metaDescription": "When is the Carnival parade in your town? Catalonia's {year} Carnival calendar: parades, the arrival of King Carnestoltes and the burial of the sardine, town by town.",
           "eventLink": "All Carnival celebrations in Catalonia",
           "lead": "Costumes, troupes and floats: at Carnival, King Carnestoltes arrives in each town and parades fill the streets until the burial of the sardine. See when yours is."
+        },
+        "setmanaSanta": {
+          "name": "Holy Week",
+          "title": "Holy Week in Catalonia {year}",
+          "metaTitle": "Holy Week {year} in Catalonia: processions by town",
+          "metaDescription": "When and where are the Holy Week processions in Catalonia {year}? A town-by-town calendar with dates and times.",
+          "eventLink": "All of Holy Week in Catalonia",
+          "lead": "Processions, Passion plays and Caramelles choirs: from Palm Sunday to Easter Monday, here is each town's Holy Week, with dates and times."
+        },
+        "santJordi": {
+          "name": "Sant Jordi",
+          "title": "Sant Jordi in Catalonia {year}",
+          "metaTitle": "Sant Jordi {year} in Catalonia: roses, books and events",
+          "metaDescription": "What to do on Sant Jordi {year}? Rose and book stalls, authors and events in every Catalan town, with dates and times.",
+          "eventLink": "All of Sant Jordi in Catalonia",
+          "lead": "Roses, books and signings: on 23 April the streets fill up. Here is each town's Sant Jordi, with dates and times."
+        },
+        "santJoan": {
+          "name": "Sant Joan",
+          "title": "Sant Joan festival in Catalonia {year}",
+          "metaTitle": "Sant Joan {year} in Catalonia: bonfires and street parties",
+          "metaDescription": "Where is the Flama del Canigó lit and what celebrations are on? The Sant Joan {year} calendar for Catalonia, town by town, with dates and times.",
+          "eventLink": "All Sant Joan celebrations in Catalonia",
+          "lead": "Bonfires, the Flama del Canigó, coca and cava: the shortest night of the year is celebrated in every town. Here are the Sant Joan events, with dates and times."
+        },
+        "castanyada": {
+          "name": "Castanyada",
+          "title": "Castanyada in Catalonia {year}",
+          "metaTitle": "Castanyada {year} in Catalonia: chestnuts, panellets and All Saints",
+          "metaDescription": "Where to eat roasted chestnuts and panellets on All Saints? The Castanyada {year} calendar for Catalonia, town by town, with dates and times.",
+          "eventLink": "Every Castanyada in Catalonia",
+          "lead": "Roasted chestnuts, panellets and sweet potatoes: on All Saints the towns smell of fire. Here is each town's Castanyada, with dates and times."
+        },
+        "firesMedievals": {
+          "name": "Medieval fairs",
+          "title": "Medieval fairs in Catalonia {year}",
+          "metaTitle": "Medieval fairs {year} in Catalonia: calendar by town",
+          "metaDescription": "Which medieval fairs are on in Catalonia {year}? A town-by-town calendar of medieval fairs and markets, with dates and times.",
+          "eventLink": "All medieval fairs in Catalonia",
+          "lead": "Minstrels, artisans and knights: all year round, towns and cities travel back to the Middle Ages. Here is every medieval fair, with dates and times."
         }
       }
     }

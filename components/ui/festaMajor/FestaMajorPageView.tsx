@@ -304,6 +304,18 @@ export default async function FestaMajorPageView({
           ownFestaLabel={ownFestaLabel}
         />
 
+        {data.barriFestes && (
+          <FestaMajorFestaList
+            festes={data.barriFestes}
+            townSlug={place.slug}
+            currentYear={currentYear}
+            locale={locale}
+            title={t("barriFestesTitle", { placeOf })}
+            ownFestaLabel={ownFestaLabel}
+            minCount={1}
+          />
+        )}
+
         {shown && shown.previousEditions.length > 0 && (
           <FestaMajorPreviousYear
             title={t("previousTitle", { year: shown.year - 1 })}

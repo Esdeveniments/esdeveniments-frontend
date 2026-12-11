@@ -352,8 +352,8 @@ export interface CardLayoutProps {
   position?: number;
   /** Whether this card's image should be priority-loaded */
   isPriority: boolean;
-  /** `h2` where cards sit directly under the page `<h1>`; `h3` (default) under a section `<h2>` */
-  headingLevel?: "h2" | "h3";
+  /** `h2` where cards sit directly under the page `<h1>`; `h3` (default) under a section `<h2>`; `h4` under a month `<h3>` */
+  headingLevel?: "h2" | "h3" | "h4";
   /** Render the title link (server or client link component) */
   renderLink: (props: {
     href: string;
@@ -1655,6 +1655,8 @@ export interface FestaMajorFestaListProps {
   locale: AppLocale;
   title: string;
   ownFestaLabel: string;
+  /** Festas needed to render the list at all (2 for festes, 1 for barris). */
+  minCount?: number;
 }
 
 export interface FestaMajorPreviousYearProps {

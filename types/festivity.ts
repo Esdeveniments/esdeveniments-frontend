@@ -7,7 +7,12 @@ export type FestivitySlug =
   | "fires-de-nadal"
   | "pessebres-vivents"
   | "cavalcades-de-reis"
-  | "carnaval";
+  | "carnaval"
+  | "setmana-santa"
+  | "sant-jordi"
+  | "sant-joan"
+  | "castanyada"
+  | "fires-medievals";
 
 /** Message key under Pages.Festivity.types (next-intl keys are camelCase). */
 export type FestivityMessageKey =
@@ -15,7 +20,12 @@ export type FestivityMessageKey =
   | "firesDeNadal"
   | "pessebresVivents"
   | "cavalcadesDeReis"
-  | "carnaval";
+  | "carnaval"
+  | "setmanaSanta"
+  | "santJordi"
+  | "santJoan"
+  | "castanyada"
+  | "firesMedievals";
 
 /** A season's dates, both "YYYY-MM-DD" and inclusive. */
 export interface FestivityWindow {
@@ -26,16 +36,6 @@ export interface FestivityWindow {
 export interface FestivityType {
   slug: FestivitySlug;
   messageKey: FestivityMessageKey;
-  /**
-   * Title text the backend matches: a case-insensitive substring, and accents
-   * count ("santa llucia" misses "Santa Llúcia"). Broad on purpose; `include`
-   * picks the real ones. Optional since Phase 2: `event_festivity` owns
-   * membership, so a type with no terms is never title-matched client-side.
-   */
-  terms?: readonly string[];
-  /** Tested against the normalized title (lowercase, no accents). */
-  include?: RegExp;
-  exclude?: RegExp;
   /** Added to the season's start year in titles: the Reis ride in January. */
   yearOffset: 0 | 1;
   /**
@@ -45,6 +45,14 @@ export interface FestivityType {
   window: (seasonYear: number) => FestivityWindow;
   /** Days before `window.from` that site links to the page start showing. */
   leadDays: number;
+  /** The season covers the whole calendar year (fires medievals). */
+  rollingYear?: boolean;
+  /**
+   * Extra gate for `inSeasonFestivities` (homepage and listing bars): a
+   * year-round type that would clutter peak seasons can opt out there while
+   * staying linked from /festes-majors and the cross-links.
+   */
+  showInNavBar?: (date: string) => boolean;
 }
 
 /** A compact row (past acts, last season's towns) with a thumbnail; links to the event. */

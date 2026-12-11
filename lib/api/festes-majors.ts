@@ -11,6 +11,11 @@ import {
   summarizeFestesCalendar,
   editionsBySeason,
   pickFestaHubSeason,
+  barriFestaLinks,
+  FESTA_MAJOR_KIND,
+  BARRI_FESTA_KIND,
+  TOWN_FESTA_KINDS,
+  festaEditionRange,
 } from "@utils/festa-major-hub";
 import {
   countIndexableTowns,
@@ -27,20 +32,16 @@ async function currentToday(): Promise<string> {
   return madridTodayYmd();
 }
 
-// Editions in [year - 2, year + 1]: the 2-year indexing hysteresis needs the
-// back years and the year switch needs the announced one, in ONE request.
-const editionRange = (year: number): { from: string; to: string } => ({
-  from: `${year - 2}-01-01`,
-  to: `${year + 1}-12-31`,
-});
-
 /** The Catalonia-wide calendar. null when the backend failed. */
 export const fetchFestaMajorCalendar = cache(
   async (): Promise<FestaMajorCalendar | null> => {
     const today = await currentToday();
     const year = Number(today.slice(0, 4));
     try {
-      const editions = await getFestesCached(editionRange(year));
+      const editions = await getFestesCached({
+        ...festaEditionRange(year),
+        kind: FESTA_MAJOR_KIND,
+      });
       return summarizeFestesCalendar(editions, year, today);
     } catch {
       // Reported where it was thrown (getFestesCached); here it has lost its message.
@@ -57,12 +58,16 @@ export const fetchFestaMajorPage = cache(
     await connection();
     const today = madridTodayYmd();
     const currentYear = Number(today.slice(0, 4));
-    const [place, editions] = await Promise.all([
-      getPlaceTypeAndLabelCached(slug),
-      getFestesCached({ place: slug, ...editionRange(currentYear) }).catch(
-        () => null,
-      ),
-    ]);
+    const place = await getPlaceTypeAndLabelCached(slug);
+    // Regions read municipal editions only; towns also pull BARRI_FESTA rows so
+    // neighbourhood festes can be listed without polluting the programme.
+    const kind =
+      place.type === "region" ? FESTA_MAJOR_KIND : TOWN_FESTA_KINDS;
+    const editions = await getFestesCached({
+      place: slug,
+      ...festaEditionRange(currentYear),
+      kind,
+    }).catch(() => null);
     const base: FestaMajorPageData = {
       place: {
         slug,
@@ -91,9 +96,16 @@ export const fetchFestaMajorPage = cache(
       };
     }
 
+    // Split neighbourhood festes off first: they never inflate the programme,
+    // the season pick, the indexability check, or the detail fetches.
+    const majorEditions = editions.filter(
+      (e) => e.kind !== BARRI_FESTA_KIND,
+    );
+    const barriFestes = barriFestaLinks(editions, today);
+
     // Fetch every act of the seasons the hub shows (shown + announced). One
     // detail call per festa edition; cached per festa slug.
-    const bySeason = editionsBySeason(editions);
+    const bySeason = editionsBySeason(majorEditions);
     const choice = pickFestaHubSeason(bySeason, currentYear, today);
     const wanted = [...bySeason.entries()]
       .filter(([season]) => season >= choice.year)
@@ -118,7 +130,7 @@ export const fetchFestaMajorPage = cache(
       return { ...base, available: false };
     }
     const { town, festes } = buildFestaMajorTownFromFestes({
-      editions,
+      editions: majorEditions,
       editionDetails,
       currentYear,
       today,
@@ -127,7 +139,8 @@ export const fetchFestaMajorPage = cache(
       ...base,
       town,
       festes,
-      indexable: isTownIndexableFromEditions(editions, currentYear),
+      barriFestes,
+      indexable: isTownIndexableFromEditions(majorEditions, currentYear),
     };
   },
 );

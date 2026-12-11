@@ -6,9 +6,11 @@ import type {
 } from "types/api/festa";
 import type { FestaMajorPageData, FestaMajorPlaceInfo } from "types/festa-major";
 import {
+  barriFestaLinks,
   buildFestaMajorTownFromFestes,
   isTownIndexableFromEditions,
   summarizeFestesCalendar,
+  BARRI_FESTA_KIND,
 } from "@utils/festa-major-hub";
 import { getFestaMajorCopy } from "@lib/seo/festa-major";
 import {
@@ -699,5 +701,60 @@ describe("getFestaMajorCopy", () => {
     expect(copy.title).toContain("2026");
     expect(copy.metaTitle).toContain("2026");
     expect(copy.metaDescription).toContain("2026");
+  });
+});
+
+describe("barriFestaLinks", () => {
+  const barri = (
+    festaSlug: string,
+    start: string,
+    count: number,
+    opts: Parameters<typeof ed>[3] = {},
+  ) => ({ ...ed(festaSlug, start, count, opts), kind: BARRI_FESTA_KIND });
+
+  it("keeps only BARRI_FESTA editions, one link per festa at its newest season", () => {
+    const links = barriFestaLinks(
+      [
+        ed("festa-major", "2026-08-10", 10),
+        barri("festa-major-gracia", "2025-08-15", 5, {
+          season: 2025,
+          festaName: "Festa Major de Gràcia",
+        }),
+        barri("festa-major-gracia", "2026-08-15", 8, {
+          season: 2026,
+          festaName: "Festa Major de Gràcia",
+        }),
+        barri("festa-major-sants", "2026-08-22", 3, {
+          festaName: "Festa Major de Sants",
+        }),
+      ],
+      "2026-07-01",
+    );
+    expect(links.map((l) => l.festaSlug).sort()).toEqual([
+      "festa-major-gracia",
+      "festa-major-sants",
+    ]);
+    const gracia = links.find((l) => l.festaSlug === "festa-major-gracia")!;
+    expect(gracia.year).toBe(2026);
+    expect(gracia.count).toBe(8);
+    expect(gracia.inProgramme).toBe(false);
+    expect(gracia.firstActSlug).toBe("festa-major-gracia-act");
+  });
+
+  it("drops firstActSlug once its act page is gone", () => {
+    const links = barriFestaLinks(
+      [
+        barri("festa-major-gracia", "2020-08-15", 8, {
+          season: 2020,
+          firstActEndDate: "2020-08-20",
+        }),
+      ],
+      "2026-07-01",
+    );
+    expect(links[0].firstActSlug).toBeNull();
+  });
+
+  it("returns nothing for a municipal-only listing", () => {
+    expect(barriFestaLinks([ed("festa-major", "2026-08-10", 10)], "2026-07-01")).toEqual([]);
   });
 });

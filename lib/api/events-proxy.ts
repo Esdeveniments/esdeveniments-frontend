@@ -2,7 +2,11 @@ import { createKeyedCache } from "@lib/api/cache";
 import { PROXY_LIST_TTL_MS, PROXY_TIMEOUT_MS } from "@lib/api/proxy-list";
 import { isApiUrlConfigured } from "@utils/api-helpers";
 import { isExpiredEventDates } from "@utils/event-helpers";
-import { isTownIndexableFromEditions } from "@utils/festa-major-hub";
+import {
+  isTownIndexableFromEditions,
+  FESTA_MAJOR_KIND,
+  festaEditionRange,
+} from "@utils/festa-major-hub";
 import { madridTodayYmd } from "@lib/dates";
 import { fetchEventBySlug } from "./events-external";
 import { fetchFestesExternal } from "./festes-external";
@@ -29,8 +33,8 @@ function isTownFestaHubIndexableForProxy(town: string): Promise<boolean> {
     const editions = await fetchFestesExternal(
       {
         place: String(key),
-        from: `${year - 2}-01-01`,
-        to: `${year + 1}-12-31`,
+        ...festaEditionRange(year),
+        kind: FESTA_MAJOR_KIND,
       },
       { signal: AbortSignal.timeout(PROXY_TIMEOUT_MS) },
     ).catch(() => null);
