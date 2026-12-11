@@ -13,17 +13,29 @@ const get = (path: string | null, host = "www.esdeveniments.cat") =>
 
 describe("/content.md", () => {
   it("serves the twin of a known page", async () => {
-    const response = await get("/en/developers/mcp");
+    const response = await get("/developers/mcp");
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe(
       "text/markdown; charset=utf-8",
     );
     expect(response.headers.get("Link")).toBe(
-      '<https://www.esdeveniments.cat/en/developers/mcp>; rel="canonical"',
+      '<https://www.esdeveniments.cat/developers/mcp>; rel="canonical"',
     );
     expect(await response.text()).toMatch(/^# Esdeveniments\.cat MCP server/);
   });
+
+  it.each(["/ca/developers", "/es/developers", "/en/developers"])(
+    "points the canonical of %s at the unprefixed page",
+    async (path) => {
+      const response = await get(path);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Link")).toBe(
+        '<https://www.esdeveniments.cat/developers>; rel="canonical"',
+      );
+    },
+  );
 
   it.each([null, "/barcelona", "constructor", "__proto__"])(
     "answers 404 for the page %j",

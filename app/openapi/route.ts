@@ -20,7 +20,7 @@ export async function GET() {
       version: PUBLIC_API_VERSION,
       description:
         "Public API for discovering cultural events, news, places, and categories in Catalonia (Spain). Multilingual support (ca/es/en). All GET endpoints are public and require no authentication. POST /api/sponsors/checkout accepts an Idempotency-Key header so retries are safe. Developer portal: " + `${siteUrl}/developers` +
-        " Versioning: the API is version 1. Every response carries `X-API-Version: 1`; clients may send `X-API-Version: 1` to pin it, and any other value is rejected with 400. Within a version, changes are additive only (new endpoints, fields and query parameters). Breaking changes are announced on /developers and /llms.txt at least 30 days ahead, and the affected endpoints send `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers until they are removed.",
+        ` Versioning: the API is version ${PUBLIC_API_VERSION}. Every response carries \`X-API-Version: ${PUBLIC_API_VERSION}\`; clients may send \`X-API-Version: ${PUBLIC_API_VERSION}\` to pin it, and any other value is rejected with 400. Within a version, changes are additive only (new endpoints, fields and query parameters). Breaking changes are announced on /developers and /llms.txt at least 30 days ahead, and the affected endpoints send \`Deprecation\` (RFC 9745) and \`Sunset\` (RFC 8594) headers until they are removed.`,
       contact: {
         name: "Esdeveniments.cat",
         url: `${siteUrl}/qui-som`,

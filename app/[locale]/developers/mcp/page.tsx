@@ -173,7 +173,7 @@ const DevelopersMcpPage: NextPage = async () => {
             </ul>
             <p className="body-normal text-foreground/80">
               <DocsLink href={MCP_REGISTRY_URL}>
-                MCP Registry: cat.esdeveniments/esdeveniments
+                {t("registry", { name: "cat.esdeveniments/esdeveniments" })}
               </DocsLink>
             </p>
           </section>

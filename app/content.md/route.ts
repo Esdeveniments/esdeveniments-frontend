@@ -212,7 +212,8 @@ export async function GET(request: Request) {
       "Content-Type": MARKDOWN_CONTENT_TYPE,
       "Cache-Control": "public, max-age=86400, stale-while-revalidate=86400",
       // Keep search engines indexing the HTML page, not its markdown twin.
-      Link: `<${url}${path}>; rel="canonical"`,
+      // The twins are English, so a locale-prefixed URL canonicalizes to the unprefixed page.
+      Link: `<${url}${pathnameWithoutLocale}>; rel="canonical"`,
       ...(!isProductionHost(request.headers.get("host")) && {
         "X-Robots-Tag": "noindex, nofollow",
       }),
