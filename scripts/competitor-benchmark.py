@@ -682,8 +682,8 @@ def measure_ai(client, robots, site):
         if response and response.status == 200 and "json" in response.headers.get("content-type", ""):
             try:
                 result["mcp"] = isinstance(json.loads(response.body), dict)
-            except ValueError:
-                pass  # non-JSON body: not a valid MCP manifest
+            except (ValueError, RecursionError):
+                pass  # invalid or deeply nested JSON: not a valid MCP manifest
         if not result["mcp"] and not client.stopped:
             response = _probe_optional(client, robots, url("/mcp"))
             if response and (
