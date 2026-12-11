@@ -1,0 +1,48 @@
+name: Weekly SERP Benchmark
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # weekly Mondays at 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serp-benchmark
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  benchmark:
+    name: Benchmark Google share of voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # Standard library only. 20 queries, one search each; SerpApi is the
+      # primary provider and Serper the fallback. Keys never reach the output.
+      - name: Run SERP benchmark
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+        run: python3 scripts/serp-benchmark.py --output serp-benchmark.json
+
+      # Unzipped, named after the file, for the admin dashboard.
+      - name: Upload benchmark JSON
+        uses: actions/upload-artifact@v7
+        with:
+          path: serp-benchmark.json
+          archive: false
+          retention-days: 90
+          if-no-files-found: error
