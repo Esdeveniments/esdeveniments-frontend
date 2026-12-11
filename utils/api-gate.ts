@@ -371,7 +371,7 @@ export function withApiVersion(
   response: NextResponse,
 ): NextResponse {
   const requested = request.headers.get("x-api-version");
-  if (requested && requested !== PUBLIC_API_VERSION) {
+  if (requested !== null && requested !== PUBLIC_API_VERSION) {
     return NextResponse.json(
       {
         error: `Unsupported X-API-Version. This API is version ${PUBLIC_API_VERSION}.`,

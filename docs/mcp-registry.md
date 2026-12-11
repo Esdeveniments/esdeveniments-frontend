@@ -12,6 +12,7 @@ Publishing the domain entry needs one step that only the domain owner can do: a 
 
 ```bash
 brew install mcp-publisher
+umask 077
 mkdir -p ~/.config/mcp-publisher && cd ~/.config/mcp-publisher
 openssl genpkey -algorithm Ed25519 -out key.pem
 openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64
@@ -20,7 +21,9 @@ printf '%s' "$(openssl pkey -in key.pem -outform DER | tail -c 32 | xxd -p -c 64
 
 The third command prints the public key. Add a TXT record on the apex `esdeveniments.cat` in Cloudflare DNS with the value `v=MCPv1; k=ed25519; p=<public key>`, next to the existing TXT records. Not under `_mcp-auth` or `_mcp-registry`: the registry reads the apex only.
 
-The last command writes the private key straight to `key.hex`. Never print the private key to the screen. A key that shows up in a terminal or a chat is no longer safe: run the same commands again for a new pair and use the new public key in DNS.
+`umask 077` creates both key files readable only by you. For files that already exist, run `chmod 600 ~/.config/mcp-publisher/key.pem ~/.config/mcp-publisher/key.hex`.
+
+The last command writes the private key straight to `key.hex`. Never print the private key to the screen. A key that shows up in a terminal or a chat is no longer safe: run the same commands again for a new pair, put the new public key in DNS, and delete the old TXT record. The registry accepts any published key, so an old record left in place still lets the old key authenticate.
 
 The key commands need OpenSSL 3 or newer (`openssl version`). Stock macOS ships LibreSSL, which cannot generate Ed25519 keys.
 
@@ -39,7 +42,7 @@ The entry is linked from `/developers/mcp`, `/developers/mcp.md` and `/llms.txt`
 
 ## Update
 
-Each publication needs a new `version` in `server.domain.json`. Bump it and run `mcp-publisher publish ./server.domain.json` again.
+Each publication needs a new `version` in `server.domain.json`. Bump it, run the login command again, then `mcp-publisher publish ./server.domain.json`. The login token is short-lived and `publish` does not refresh it.
 
 ## Why not the HTTP challenge
 

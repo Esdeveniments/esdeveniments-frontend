@@ -5,7 +5,7 @@ import { PUBLIC_API_VERSION } from "../utils/constants";
 
 const requestWith = (version?: string) =>
   new NextRequest("https://www.esdeveniments.cat/api/events", {
-    headers: version ? { "x-api-version": version } : {},
+    headers: version === undefined ? {} : { "x-api-version": version },
   });
 
 describe("withApiVersion", () => {
@@ -25,14 +25,22 @@ describe("withApiVersion", () => {
     expect(response.headers.get("X-API-Version")).toBe(PUBLIC_API_VERSION);
   });
 
-  it("rejects another version with a 400 that is never cached", async () => {
-    const response = withApiVersion(requestWith("2"), NextResponse.next());
+  it.each(["2", ""])(
+    "rejects the version %j with a 400 that is never cached",
+    async (version) => {
+      const response = withApiVersion(
+        requestWith(version),
+        NextResponse.next(),
+      );
 
-    expect(response.status).toBe(400);
-    expect(response.headers.get("X-API-Version")).toBe(PUBLIC_API_VERSION);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    const body = await response.json();
-    expect(body.status).toBe(400);
-    expect(body.error).toContain(PUBLIC_API_VERSION);
-  });
+      expect(response.status).toBe(400);
+      expect(response.headers.get("X-API-Version")).toBe(PUBLIC_API_VERSION);
+      expect(response.headers.get("Cache-Control")).toBe(
+        "private, no-store",
+      );
+      const body = await response.json();
+      expect(body.status).toBe(400);
+      expect(body.error).toContain(PUBLIC_API_VERSION);
+    },
+  );
 });

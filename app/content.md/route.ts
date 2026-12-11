@@ -16,6 +16,7 @@ import {
   PUBLIC_RATE_LIMIT_PER_MINUTE,
 } from "@utils/constants";
 import { stripLocalePrefix } from "@utils/i18n-routing";
+import { isProductionHost } from "@utils/production-host";
 import {
   getMarkdownTwinPath,
   MARKDOWN_CONTENT_TYPE,
@@ -179,11 +180,11 @@ The HTML page lists every county and the main towns. These endpoints return the 
 `;
 }
 
-const MARKDOWN_TWINS: Record<string, (url: string) => string> = {
-  "/developers": developersMarkdown,
-  "/developers/mcp": developersMcpMarkdown,
-  "/sitemap": sitemapMarkdown,
-};
+const MARKDOWN_TWINS = new Map<string, (url: string) => string>([
+  ["/developers", developersMarkdown],
+  ["/developers/mcp", developersMcpMarkdown],
+  ["/sitemap", sitemapMarkdown],
+]);
 
 /**
  * /content.md — markdown twins of /developers, /developers/mcp and /sitemap.
@@ -193,7 +194,7 @@ export async function GET(request: Request) {
   const url = getSiteUrlFromRequest({ headers: request.headers });
   const path = getMarkdownTwinPath(request) ?? "";
   const { pathnameWithoutLocale } = stripLocalePrefix(path);
-  const renderMarkdown = MARKDOWN_TWINS[pathnameWithoutLocale];
+  const renderMarkdown = MARKDOWN_TWINS.get(pathnameWithoutLocale);
 
   if (!renderMarkdown) {
     return new Response(NOT_FOUND_MARKDOWN, {
@@ -212,6 +213,9 @@ export async function GET(request: Request) {
       "Cache-Control": "public, max-age=86400, stale-while-revalidate=86400",
       // Keep search engines indexing the HTML page, not its markdown twin.
       Link: `<${url}${path}>; rel="canonical"`,
+      ...(!isProductionHost(request.headers.get("host")) && {
+        "X-Robots-Tag": "noindex, nofollow",
+      }),
     },
   });
 }
