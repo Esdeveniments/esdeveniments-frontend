@@ -67,6 +67,14 @@ pipeline.
   and metadata gaps (`vine.cat`, Socrata, DIBA, GA4, Search Console `ca`/`es`/`en`
   CTRs), and six 80/20 bets ordered by ROI.
 
+- [`growth/network-effect-monetization-competitors-2026-12.md`](./growth/network-effect-monetization-competitors-2026-12.md):
+  red-teamed Dec 2026 baseline (76.2% non-seasonal 3.3x GSC breakout, 96.7%
+  1-day visitors, town-name search bug, 0 affiliate clicks), 18-site competitor
+  and global model audit (`festam.cat`, `femplans.cat`, `kefem.cat`, `vine.cat`,
+  `kabi.world`, `CitySpark`, `Data Thistle`, `6AM City`, `Zvents`), full
+  competitor feature bank, and tightened 3-pillar syndicated widget + self-serve
+  API plan (tracked in `#925`).
+
 ## Product
 
 - [`strategy-pricing.md`](./strategy-pricing.md) — self-service sponsor
