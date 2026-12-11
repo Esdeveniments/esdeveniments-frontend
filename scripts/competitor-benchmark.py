@@ -3,19 +3,25 @@
 Daily competitor benchmark: esdeveniments.cat against other Catalan event sites,
 from their public pages only.
 
-Per site it reads the sitemaps (pages, event pages, lastmod dates), a stable
-sample of event pages (Event JSON-LD, canonical, breadcrumbs, hreflang, words,
-meta description, size and time to the response headers) and the home page
-(size and time to the response headers). With CRUX_API_KEY set it also asks
-Google's Chrome UX Report for the site's real-user speed. The JSON feeds the
-admin dashboard's SEO > Competitors view.
+Per site it reads the sitemaps (pages, event pages, lastmod dates), the home
+page (size, response time, linked languages and feature signals such as RSS,
+PWA, native app, WhatsApp/Telegram, ads and newsletter), and a stable sample
+of event pages (Event JSON-LD properties, canonical, breadcrumbs, hreflang,
+words, meta description, size and time, plus og:image, noindex, calendar
+export, map and ticketing shares). It also records AI readiness: each AI
+crawler's robots.txt policy and optional probes of /llms.txt,
+/.well-known/mcp.json and /mcp. With CRUX_API_KEY set it asks Google's Chrome
+UX Report for the site's real-user speed on phones and desktops. The JSON
+feeds the admin dashboard's SEO > Competitors view.
 
 Politeness: an honest user agent, robots.txt honored (RFC 9309 matching and
 Crawl-delay), at least one second between requests to a host, one worker per
 host, hard caps on files and bytes, and only the site's own hosts are fetched
 (Google's API is the one other host, and it is asked about the origin, never
-the site's pages). A site that answers 401, 403 or 429 is recorded as blocked
-and left alone; the script never retries or works around it. A redirect is
+the site's pages). A site that answers 401, 403 or 429 on its main sections is
+recorded as blocked and left alone; on the optional AI probes a refusal only
+stops further AI probing and never changes the site's main status. The script
+never retries or works around a refusal. A redirect is
 followed one request at a time, so each hop meets the same rules.
 
 Usage:
@@ -127,15 +133,15 @@ SITES = (
     Site("programesfestamajor", "programesfestamajor.cat", "https://programesfestamajor.cat/",
          "https://programesfestamajor.cat/sitemap.xml", event_sitemap=r"/sitemap-events\.xml$"),
     Site("escapadaambnens", "escapadaambnens.com", "https://www.escapadaambnens.com/",
-         "https://www.escapadaambnens.com/sitemap.xml"),
+         "https://www.escapadaambnens.com/sitemap.xml"),  # no per-event URL pattern: mixed guides
     Site("sortirambnens", "sortirambnens.com", "https://www.sortirambnens.com/",
          "https://www.sortirambnens.com/sitemap_index.xml", event_url=r"^/activitats/"),
     Site("totnens", "totnens.cat", "https://totnens.cat/",
          "https://totnens.cat/sitemap_index.xml", event_url=r"^/esdeveniment/.+"),
     Site("culturaviva", "culturaviva.cat", "https://culturaviva.cat/",
-         "https://culturaviva.cat/sitemap.xml"),
+         "https://culturaviva.cat/sitemap.xml"),  # no per-event URL pattern: venue/hub pages
     Site("kabi", "kabi.world", "https://kabi.world/",
-         "https://kabi.world/sitemap.xml"),
+         "https://kabi.world/sitemap.xml"),  # no per-event URL pattern: province pages only
 )
 
 
@@ -677,7 +683,7 @@ def measure_ai(client, robots, site):
             try:
                 result["mcp"] = isinstance(json.loads(response.body), dict)
             except ValueError:
-                pass
+                pass  # non-JSON body: not a valid MCP manifest
         if not result["mcp"] and not client.stopped:
             response = _probe_optional(client, robots, url("/mcp"))
             if response and (
