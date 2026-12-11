@@ -119,3 +119,18 @@ describe("server.json", () => {
     });
   });
 });
+
+describe("server.domain.json", () => {
+  const server = JSON.parse(
+    readFileSync(join(process.cwd(), "server.domain.json"), "utf8"),
+  );
+
+  it("describes the domain registry entry", () => {
+    expect(server.name).toBe("cat.esdeveniments/esdeveniments");
+    expect(server.description.length).toBeLessThanOrEqual(100);
+    expect(server.remotes[0]).toEqual({
+      type: "streamable-http",
+      url: "https://www.esdeveniments.cat/mcp",
+    });
+  });
+});

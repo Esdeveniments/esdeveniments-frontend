@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { siteUrl } from "@config/index";
 import {
+  PUBLIC_API_VERSION,
   PUBLIC_RATE_LIMIT_PER_MINUTE,
   PUBLIC_RATE_LIMIT_TEXT,
 } from "@utils/constants";
@@ -16,9 +17,10 @@ export async function GET() {
     openapi: "3.1.0",
     info: {
       title: "Esdeveniments.cat API",
-      version: "1.0.0",
+      version: PUBLIC_API_VERSION,
       description:
-        "Public API for discovering cultural events, news, places, and categories in Catalonia (Spain). Multilingual support (ca/es/en). All GET endpoints are public and require no authentication. POST /api/sponsors/checkout accepts an Idempotency-Key header so retries are safe. Developer portal: " + `${siteUrl}/developers`,
+        "Public API for discovering cultural events, news, places, and categories in Catalonia (Spain). Multilingual support (ca/es/en). All GET endpoints are public and require no authentication. POST /api/sponsors/checkout accepts an Idempotency-Key header so retries are safe. Developer portal: " + `${siteUrl}/developers` +
+        " Versioning: the API is version 1. Every response carries `X-API-Version: 1`; clients may send `X-API-Version: 1` to pin it, and any other value is rejected with 400. Within a version, changes are additive only (new endpoints, fields and query parameters). Breaking changes are announced on /developers and /llms.txt at least 30 days ahead, and the affected endpoints send `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers until they are removed.",
       contact: {
         name: "Esdeveniments.cat",
         url: `${siteUrl}/qui-som`,
@@ -147,6 +149,7 @@ export async function GET() {
               schema: { type: "number", format: "float" },
               description: "Search radius in km (requires lat/lon)",
             },
+            { $ref: "#/components/parameters/ApiVersionHeader" },
           ],
           responses: {
             "200": {
@@ -217,6 +220,7 @@ export async function GET() {
               schema: { type: "string" },
               description: "Event slug",
             },
+            { $ref: "#/components/parameters/ApiVersionHeader" },
           ],
           responses: {
             "200": {
@@ -279,6 +283,7 @@ export async function GET() {
               schema: { type: "string" },
               description: "Filter news by place slug",
             },
+            { $ref: "#/components/parameters/ApiVersionHeader" },
           ],
           responses: {
             "200": {
@@ -322,6 +327,7 @@ export async function GET() {
               description: "News article slug identifier",
               schema: { type: "string" },
             },
+            { $ref: "#/components/parameters/ApiVersionHeader" },
           ],
           responses: {
             "200": {
@@ -366,6 +372,7 @@ export async function GET() {
           tags: ["Reference"],
           summary: "List all event categories",
           description: "Returns all available event categories with slugs.",
+          parameters: [{ $ref: "#/components/parameters/ApiVersionHeader" }],
           responses: {
             "200": {
               description: "Category list",
@@ -397,6 +404,7 @@ export async function GET() {
           summary: "List all places",
           description:
             "Returns all towns, cities, and regions in Catalonia with their types.",
+          parameters: [{ $ref: "#/components/parameters/ApiVersionHeader" }],
           responses: {
             "200": {
               description: "Place list",
@@ -434,6 +442,7 @@ export async function GET() {
               description: "Place slug identifier (e.g. 'barcelona', 'girona')",
               schema: { type: "string" },
             },
+            { $ref: "#/components/parameters/ApiVersionHeader" },
           ],
           responses: {
             "200": {
@@ -477,6 +486,7 @@ export async function GET() {
           operationId: "listRegions",
           tags: ["Reference"],
           summary: "List all regions (comarques)",
+          parameters: [{ $ref: "#/components/parameters/ApiVersionHeader" }],
           responses: {
             "200": {
               description: "Region list",
@@ -506,6 +516,7 @@ export async function GET() {
           operationId: "listCities",
           tags: ["Reference"],
           summary: "List all cities",
+          parameters: [{ $ref: "#/components/parameters/ApiVersionHeader" }],
           responses: {
             "200": {
               description: "City list",
@@ -537,7 +548,10 @@ export async function GET() {
           summary: "Create a sponsor checkout session",
           description:
             "Creates a Stripe Checkout session to buy a sponsor banner for one place and returns its URL; a person completes the payment there. Browser-only: the request must come from an esdeveniments.cat page (Origin check). Send a new Idempotency-Key per purchase attempt and reuse it on retries: a retry with the same key returns the same session instead of creating a second one.",
-          parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }],
+          parameters: [
+            { $ref: "#/components/parameters/IdempotencyKey" },
+            { $ref: "#/components/parameters/ApiVersionHeader" },
+          ],
           requestBody: {
             required: true,
             content: {
@@ -585,6 +599,18 @@ export async function GET() {
     },
     components: {
       parameters: {
+        ApiVersionHeader: {
+          name: "X-API-Version",
+          in: "header",
+          required: false,
+          description:
+            "Pins the API version. Every response carries X-API-Version; any other value is rejected with 400.",
+          schema: {
+            type: "string",
+            enum: [PUBLIC_API_VERSION],
+            default: PUBLIC_API_VERSION,
+          },
+        },
         IdempotencyKey: {
           name: "Idempotency-Key",
           in: "header",
