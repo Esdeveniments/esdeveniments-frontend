@@ -294,3 +294,38 @@ Every bet below was checked against `que-fer`, `esdeveniments-backend`, and
 | 2 | Diagnose town-page ranking drop in GSC Page Indexing + read `#706` test; ship winning town template + cached 15 km radius backfill + hysteresis `noindex` gate; fix accent-insensitive internal search | Catalan and Spanish town-page impressions and clicks rise over 28 days in Search Console |
 | 3 | Add `VENUE` coordinates (`Event.java` migration + `EventSummaryResponseDTO`); revisit `Esdeveniments/esdeveniments-backend#117` (`event_translation`) only if `/seo?view=languages` justifies DB storage | Map pins activate for Generalitat/DIBA events without raising Hetzner DB CPU |
 | 4 | Revisit `/fires/<slug>`, `/espai/<slug>`, `actesbiblioteques_ca`, `.ics`, `/embed`, and `/tria` | Only after monthly Spain traffic passes 5,000 users or organic saves/shares 5x |
+
+## 6. Progress update (2026-12-09): 947-town source onboarding
+
+All 947 Catalan municipalities were audited on preproduction and verified live
+sources were promoted to production (`www.esdeveniments.cat`):
+
+- **Production totals:** enabled towns rose from **171** to **343 / 947**
+  (+172 net new), with **320 live-verified** directly on `www.esdeveniments.cat`
+  (0 portal errors, **74.9%** of Catalonia's population / 6.10M residents),
+  **344 enabled sources** (173 `RSS`, 171 `SCRAPE`), and **6,384 upcoming
+  events** (up from 4,063 on 2026-11-15 and 5,428 before today's promotion;
+  71.1% with images, 89.7% with descriptions).
+- **Large cities unlocked:** all top 8 Catalan cities (and 13 of the top 15)
+  are now enabled and live on production, including Barcelona (2,140; broken
+  `barcelonaturisme.com` JSON replaced with `thisisbarcelona.com`),
+  l'Hospitalet de Llobregat (13), Terrassa (52, up from 3), Badalona (21,
+  broken `#3` selector fixed), Sabadell (20, up from 0), Lleida (119),
+  Tarragona (96), Mataró (58), Reus (57, up from 9), Girona (74, broken `#33`
+  replaced with Teatre Municipal), Sant Cugat (16), Cornellà (25), Rubí (7),
+  and Manresa (up from 0).
+- **`#706` 30-town SEO test isolation (`config/town-seo-test.ts`, readout Dec 6 to 20):**
+  **0 of 10** Group B (`TOWN_TEST_MIN_EVENTS = 8`) towns were touched. Across
+  Groups A and C, only `figueres` (Group A, +5 events) and `badalona` (Group C,
+  repaired existing source `#3`; already had 16 upcoming events) changed.
+- **Remaining disabled towns (~604):** ~197 empty December council calendars
+  (covered going forward by `.github/workflows/onboard-towns.yml` once secrets
+  are configured), ~98 sites with JS-only or yearless dates, ~9 WAF or
+  Hetzner-IP timeout blocks (Sant Boi, Castelldefels, Sant Feliu), ~292 mostly
+  tiny villages without a public agenda (plus bot-walled Santa Coloma,
+  Cloudflare Viladecans, PDF-only Amposta), and 8 skipped prod retries.
+- **Related PRs:** `esdeveniments-dashboard#73` (merged: 40 fixed council URLs,
+  onboarding lessons and skill), `esdeveniments-dashboard#74` (M2M token
+  auto-refresh, CMS presets, multi-`h1` detection), `esdeveniments-backend#128`
+  (extract omitted `title`/`url` from Markdown), and `esdeveniments-backend#129`
+  (zero-token Schema.org JSON-LD and Plone `vevent` parser before OpenAI).
