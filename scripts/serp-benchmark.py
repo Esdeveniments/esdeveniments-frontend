@@ -2,7 +2,7 @@
 """
 Weekly Google SERP share-of-voice: how visible esdeveniments.cat is next to the
 other Catalan event sites on the evergreen searches that matter, measured with
-Serper (google.serper.dev), one credit per query.
+SerpApi (primary) or Serper (fallback), one search per query.
 
 For each evergreen query it asks Google for the organic top 10 in Spain
 (`gl: es`) with the query's own interface language and location: SerpApi is
@@ -22,7 +22,7 @@ sent in request headers or query params only; they are never printed, logged
 or written to the output, and no error message ever carries a request URL.
 
 Usage:
-  SERPER_API_KEY=... python3 scripts/serp-benchmark.py --output serp-benchmark.json
+  SERPAPI_KEY=... SERPER_API_KEY=... python3 scripts/serp-benchmark.py --output serp-benchmark.json
   SERPER_API_KEY=... python3 scripts/serp-benchmark.py --limit 3   # smoke test
 """
 
@@ -42,7 +42,7 @@ SERPAPI_URL = "https://serpapi.com/search.json"  # primary: 250 free searches/mo
 SERPER_URL = "https://google.serper.dev/search"  # fallback: 2,500 backup credits
 REQUEST_TIMEOUT = 20
 MIN_DELAY = 0.5  # seconds between requests
-NUM_RESULTS = 10  # strictly 10: every query costs exactly 1 Serper credit
+NUM_RESULTS = 10  # strictly 10: every query costs exactly 1 search credit
 STOP_STATUSES = (401, 402, 403, 429)  # auth, quota and rate-limit refusals: never retried
 
 OUR_DOMAIN = "esdeveniments.cat"
@@ -246,6 +246,24 @@ def read_answer(data, result, api_key=None):
     answerBox/aiOverview, credits) and serpapi (`organic_results`,
     answer_box/ai_overview) share the shape; serpapi may also answer an error."""
     if data.get("error"):  # serpapi can answer 200 with {"error": "..."}
+        metadata = data.get("search_metadata")
+        # A real query that simply had nothing to say is a valid empty SERP,
+        # not a failure: it still counts in the visibility denominator.
+        if (
+            isinstance(metadata, dict)
+            and metadata.get("status") == "Success"
+            and ("no results" in str(data["error"]).lower()
+                 or "hasn't returned any results" in str(data["error"]).lower())
+        ):
+            result.update(
+                status="ok",
+                results=[],
+                answer_box=False,
+                ai_overview_domains=[],
+                credits=1,
+                error=None,
+            )
+            return
         message = str(data["error"])
         if api_key:
             message = message.replace(api_key, "[redacted]")
@@ -257,7 +275,12 @@ def read_answer(data, result, api_key=None):
         return
     overview = data.get("aiOverview") or data.get("ai_overview")
     cited = []
+    deferred = False
     if isinstance(overview, dict):
+        # Citations can be deferred behind a page_token link we never follow.
+        deferred = not overview.get("references") and bool(
+            overview.get("page_token") or overview.get("serpapi_link")
+        )
         for reference in overview.get("references") or []:
             domain = normalize_domain(reference.get("link", "") if isinstance(reference, dict) else "")
             if domain and domain not in cited:
@@ -267,7 +290,8 @@ def read_answer(data, result, api_key=None):
         status="ok",
         results=_organic(data, "organic" if "organic" in data else "organic_results"),
         answer_box=bool(data.get("answerBox") or data.get("answer_box") or overview),
-        ai_overview_domains=cited,
+        # None marks a deferred AI Overview: present, but its citations unfetched.
+        ai_overview_domains=None if deferred else cited,
         credits=int(credits) if isinstance(credits, (int, float)) else 1,
         error=None,
     )
@@ -341,8 +365,8 @@ def run(
         if use_serpapi:
             providers.add("serpapi")
             result = fetch_serpapi(query, serpapi_key, endpoint=serpapi_endpoint)
-            if result["status"] == "blocked" and serper_key:
-                use_serpapi = False  # refused: Serper finishes this query and the run
+            if result["status"] in ("blocked", "error") and serper_key:
+                use_serpapi = False  # refused or failing: Serper finishes this query and the run
                 providers.add("serper")
                 result = fetch_serper(query, serper_key, endpoint=serper_endpoint)
         else:

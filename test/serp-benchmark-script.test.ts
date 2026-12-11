@@ -307,4 +307,91 @@ print(json.dumps({
     expect(out.provider).toBe("serpapi+serper");
     expect(out.serializedHasKey).toBe(false);
   });
+
+  it("treats a SerpApi outage like a refusal and finishes the run on Serper", () => {
+    const out = runPython<{
+      serpapiCalls: number;
+      serperCalls: number;
+      statuses: string[];
+      provider: string;
+    }>(String.raw`
+base, routes, log = serve()
+calls = {"serpapi": 0, "serper": 0}
+def down():
+    calls["serpapi"] += 1
+    return (500, {}, b"server error")
+def answered():
+    calls["serper"] += 1
+    return serp_json([item("https://vine.cat/a", 1)])
+routes["/search.json"] = down
+routes["/search"] = answered
+report = serp.run(
+    list(serp.QUERIES)[:3], TODAY,
+    serpapi_key=KEY, serper_key=KEY,
+    serpapi_endpoint=base + "/search.json", serper_endpoint=base + "/search",
+    delay=0)
+print(json.dumps({
+    "serpapiCalls": calls["serpapi"], "serperCalls": calls["serper"],
+    "statuses": [q["status"] for q in report["queries"]],
+    "provider": report["meta"]["provider"],
+}))`);
+
+    // 500 + its one retry = 2 SerpApi requests, then Serper runs all 3 queries.
+    expect(out.serpapiCalls).toBe(2);
+    expect(out.serperCalls).toBe(3);
+    expect(out.statuses).toEqual(["ok", "ok", "ok"]);
+    expect(out.provider).toBe("serpapi+serper");
+  });
+
+  it("counts a successful empty SERP as ok, keeping it in the visibility denominator", () => {
+    const out = runPython<{
+      statuses: string[];
+      ours: { appearances: number; visibility: number };
+    }>(String.raw`
+base, routes, log = serve()
+calls = {"n": 0}
+def mixed():
+    calls["n"] += 1
+    if calls["n"] == 1:
+        return (200, {"Content-Type": "application/json"}, json.dumps({
+            "search_metadata": {"status": "Success"},
+            "error": "Google hasn't returned any results for this query.",
+        }).encode())
+    return (200, {"Content-Type": "application/json"}, json.dumps({
+        "organic_results": [{"position": 1, "link": "https://esdeveniments.cat/e/x", "title": "A"}],
+    }).encode())
+routes["/search.json"] = mixed
+report = serp.run(
+    [serp.Query("q%d" % n, "ca", "head_ca", "Barcelona, Catalonia, Spain") for n in range(2)],
+    TODAY, serpapi_key=KEY, serpapi_endpoint=base + "/search.json", delay=0)
+ours = next(d for d in report["domains"] if d["ours"])
+print(json.dumps({
+    "statuses": [q["status"] for q in report["queries"]],
+    "ours": {"appearances": ours["appearances"], "visibility": ours["visibility"]},
+}))`);
+
+    // One empty-but-valid SERP + one #1: 10 points over 2 queries = 50.0, not 100.
+    expect(out.statuses).toEqual(["ok", "ok"]);
+    expect(out.ours).toEqual({ appearances: 1, visibility: 50 });
+  });
+
+  it("marks a deferred AI Overview without pretending its citations were empty", () => {
+    const out = runPython<{
+      answer: boolean;
+      domains: string[] | null;
+    }>(String.raw`
+base, routes, log = serve()
+routes["/search.json"] = (200, {"Content-Type": "application/json"}, json.dumps({
+    "organic_results": [{"position": 1, "link": "https://vine.cat/a", "title": "V"}],
+    "ai_overview": {"page_token": "abc", "serpapi_link": "https://serpapi.com/x"},
+}).encode())
+report = serp.run(
+    [serp.Query("q", "ca", "head_ca", "Barcelona, Catalonia, Spain")],
+    TODAY, serpapi_key=KEY, serpapi_endpoint=base + "/search.json", delay=0)
+q = report["queries"][0]
+print(json.dumps({"answer": q["answer_box"], "domains": q["ai_overview_domains"]}))`);
+
+    expect(out.answer).toBe(true);
+    expect(out.domains).toBeNull();
+  });
 });

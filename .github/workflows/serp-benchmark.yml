@@ -19,7 +19,7 @@ jobs:
   benchmark:
     name: Benchmark Google share of voice
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
