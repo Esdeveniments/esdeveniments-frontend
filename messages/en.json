@@ -156,6 +156,7 @@
       "rateLimitBody": "Up to {perIp} requests per minute per IP and {total} requests per minute in total. Above either limit, /mcp answers HTTP 429 with a Retry-After header.",
       "discoveryTitle": "Discovery",
       "discoveryBody": "The server card and the agent skills are at:",
+      "registry": "MCP Registry: {name}",
       "webmcpTitle": "WebMCP in the browser",
       "webmcpBody": "Every page of the site also registers WebMCP tools (document.modelContext.registerTool), so browser agents can search events from the page itself.",
       "backLink": "All API documentation"

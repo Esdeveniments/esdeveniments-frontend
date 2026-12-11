@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "cat.esdeveniments/esdeveniments",
+  "description": "Find cultural events in Catalonia by place, date and category. Free, read-only, no API key.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.esdeveniments.cat",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.esdeveniments.cat/mcp"
+    }
+  ]
+}

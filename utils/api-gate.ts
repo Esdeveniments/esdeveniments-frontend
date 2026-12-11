@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateTimestamp, buildStringToSign, verifyHmacSignature } from "@utils/hmac";
 import { isE2ETestMode } from "@utils/env";
+import { NO_STORE_CACHE_CONTROL, PUBLIC_API_VERSION } from "@utils/constants";
 
 export const isDev = process.env.NODE_ENV !== "production";
 
@@ -362,4 +363,30 @@ export async function gateApiRequest(
   }
 
   return NextResponse.next();
+}
+
+/** The 400 is `private, no-store` because Cloudflare has a Cache Rule on /api/image-proxy. */
+export function withApiVersion(
+  request: NextRequest,
+  response: NextResponse,
+): NextResponse {
+  const requested = request.headers.get("x-api-version");
+  if (requested !== null && requested !== PUBLIC_API_VERSION) {
+    return NextResponse.json(
+      {
+        error: `Unsupported X-API-Version. This API is version ${PUBLIC_API_VERSION}.`,
+        status: 400,
+      },
+      {
+        status: 400,
+        headers: {
+          "X-API-Version": PUBLIC_API_VERSION,
+          "Cache-Control": NO_STORE_CACHE_CONTROL,
+        },
+      },
+    );
+  }
+
+  response.headers.set("X-API-Version", PUBLIC_API_VERSION);
+  return response;
 }
