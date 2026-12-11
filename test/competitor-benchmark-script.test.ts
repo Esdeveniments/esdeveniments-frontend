@@ -175,6 +175,21 @@ print(json.dumps({
         description: "Una descripció",
         canonical: "/e/concert",
         hreflang: 2,
+        languages: ["ca", "es"],
+        og_image: false,
+        noindex: false,
+        signals: {
+          has_rss: false,
+          has_pwa: false,
+          has_native_app: false,
+          has_whatsapp: false,
+          has_telegram: false,
+          has_adsense: false,
+          has_newsletter: false,
+          has_calendar_export: false,
+          has_map: false,
+          has_ticketing: false,
+        },
         types: ["WebSite", "Thing", "MusicEvent", "WebPage", "BreadcrumbList"],
         event: {
           startDate: true,
@@ -342,7 +357,7 @@ print(json.dumps({"result": result, "paths": paths, "hosts": hosts, "agents": ag
       ours: false,
       status: "ok",
       notes: [],
-      requests: 13, // the redirect's second hop (/e/landing) counts too
+      requests: 16, // the redirect's second hop (/e/landing) counts, and so do the 3 AI probes
       home: {
         kb: 0,
         title_length: 5,
@@ -382,7 +397,14 @@ print(json.dumps({"result": result, "paths": paths, "hosts": hosts, "agents": ag
         hreflang_share: 0.75,
       },
       crux: null,
+      ai: {
+        llms_txt: false,
+        mcp: false,
+        robots_ai: { gptbot: false, oai_searchbot: false, claudebot: false, perplexitybot: false },
+      },
     });
+    // the optional AI probes ran politely after everything else: 404s, still counted
+    expect(out.paths.slice(-3)).toEqual(["/llms.txt", "/.well-known/mcp.json", "/mcp"]);
     expect(out.paths.filter((path) => path === "/robots.txt")).toHaveLength(1);
     expect(out.paths).toContain("/e/can%C3%A7%C3%B3");
     expect(out.paths).not.toContain("/e/secret-1");
@@ -702,7 +724,11 @@ print(json.dumps({
     expect(disallowed.notes).toEqual([
       expect.stringMatching(/^event pages: none of the 3 sampled pages could be read \(e\.g\. \/e\/[123]: robots\.txt disallows \/e\/[123]\)$/),
     ]);
-    expect(disallowed.paths).toEqual(["/robots.txt", "/", "/", "/", "/sitemap.xml"]);
+    // robots.txt allows the AI probes (it only disallows /e/), so they still run
+    expect(disallowed.paths).toEqual([
+      "/robots.txt", "/", "/", "/", "/sitemap.xml",
+      "/llms.txt", "/.well-known/mcp.json", "/mcp",
+    ]);
   }, 30_000);
 
   it("adds Chrome UX Report speed when a key is set, without leaking it or touching the site's status", () => {
@@ -788,11 +814,15 @@ print(json.dumps({"parsed": parsed, "request": request, "tooLittleTraffic": too_
     expect(out.tooLittleTraffic).toBeNull();
     expect(out.denied).toEqual({
       status: "ok",
-      notes: ["crux: Chrome UX Report answered 403"],
+      notes: ["crux: Chrome UX Report answered 403", "crux_desktop: Chrome UX Report answered 403"],
       crux: null,
       pages: 1,
     });
-    expect(out.unreachable).toMatchObject({ status: "ok", notes: ["crux: Chrome UX Report failed: OSError"], crux: null });
+    expect(out.unreachable).toMatchObject({
+      status: "ok",
+      notes: ["crux: Chrome UX Report failed: OSError", "crux_desktop: Chrome UX Report failed: OSError"],
+      crux: null,
+    });
     // Google's data doesn't depend on the site letting us in, and doesn't change its status
     expect(out.blocked).toMatchObject({ status: "blocked", crux: { lcp: 2345, inp: null, cls: 0.05 } });
     expect(out.withoutKey).toEqual({ status: "ok", notes: [], crux: null, pages: 1 });
@@ -819,5 +849,183 @@ print(json.dumps({"sameFields": sorted(lost) == sorted(normal), "status": lost["
 `);
 
     expect(out).toEqual({ sameFields: true, status: "error", notes: ["unexpected RuntimeError: bug"] });
+  }, 30_000);
+
+  it("reads languages, og:image, noindex and every feature signal from markup it already has", () => {
+    const out = runPython<Record<string, Record<string, unknown>>>(String.raw`
+loaded = """<html><head>
+<link rel="alternate" hreflang="ca" href="/"><link rel="alternate" hreflang="en-GB" href="/en"><link rel="alternate" hreflang="x-default" href="/">
+<link rel="alternate" type="application/rss+xml" href="/feed.xml">
+<link rel="manifest" href="/manifest.json">
+<meta property="og:image" content="/og.png">
+<meta name="robots" content="index,follow">
+<script src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+<script src="https://unpkg.com/maplibre-gl/dist/maplibre-gl.js"></script>
+</head><body>
+<a href="https://apps.apple.com/app/id1">iOS</a>
+<a href="https://play.google.com/store/apps/details?id=x">Android</a>
+<a href="https://chat.whatsapp.com/invite">wa</a>
+<a href="https://t.me/canal">tg</a>
+<a href="https://calendar.google.com/calendar/render?action=TEMPLATE">cal</a>
+<a href="https://www.eventbrite.com/e/x">tickets</a>
+<form action="https://newsletter.example.com/sub"><input type="email" name="e"></form>
+<iframe src="https://www.openstreetmap.org/export/embed.html"></iframe>
+</body></html>"""
+print(json.dumps({
+    "loaded": bench.analyze_page(loaded),
+    "atom": bench.analyze_page('<link rel="alternate" type="application/atom+xml" href="/atom">')["signals"]["has_rss"],
+    "noindex": bench.analyze_page('<meta name="googlebot" content="NOINDEX">')["noindex"],
+    "empty_og": bench.analyze_page('<meta property="og:image" content="">')["og_image"],
+    "html_adsense": bench.analyze_page('<div class="adsbygoogle"></div>')["signals"]["has_adsense"],
+    "plain": bench.analyze_page("<p>res</p>"),
+}))
+`);
+
+    expect(out.loaded).toMatchObject({
+      languages: ["ca", "en"],
+      og_image: true,
+      noindex: false,
+      signals: {
+        has_rss: true,
+        has_pwa: true,
+        has_native_app: true,
+        has_whatsapp: true,
+        has_telegram: true,
+        has_adsense: true,
+        has_newsletter: true,
+        has_calendar_export: true,
+        has_map: true,
+        has_ticketing: true,
+      },
+    });
+    expect(out.atom).toBe(true);
+    expect(out.noindex).toBe(true);
+    expect(out.empty_og).toBe(false);
+    expect(out.html_adsense).toBe(true);
+    expect(out.plain).toMatchObject({
+      languages: [],
+      og_image: false,
+      noindex: false,
+      signals: {
+        has_rss: false,
+        has_pwa: false,
+        has_native_app: false,
+        has_whatsapp: false,
+        has_telegram: false,
+        has_adsense: false,
+        has_newsletter: false,
+        has_calendar_export: false,
+        has_map: false,
+        has_ticketing: false,
+      },
+    });
+  });
+
+  it("reads each AI crawler's robots.txt policy: its own group beats the wildcard", () => {
+    const out = runPython<Record<string, Record<string, boolean>>>(String.raw`
+print(json.dumps({
+    "mixed": bench.ai_robots_policy("User-agent: *\nDisallow: /private\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow:\n"),
+    "open": bench.ai_robots_policy("User-agent: *\nDisallow:\n"),
+    "closed": bench.ai_robots_policy("User-agent: *\nDisallow: /\n"),
+}))
+`);
+
+    expect(out.mixed).toEqual({ gptbot: false, oai_searchbot: true, claudebot: true, perplexitybot: true });
+    expect(out.open).toEqual({ gptbot: true, oai_searchbot: true, claudebot: true, perplexitybot: true });
+    expect(out.closed).toEqual({ gptbot: false, oai_searchbot: false, claudebot: false, perplexitybot: false });
+  });
+
+  it("probes /llms.txt and the MCP endpoints politely, and a refusal there never dents the status", () => {
+    const out = runPython<Record<string, { status: string; notes: string[]; ai: unknown; probes: string[] }>>(String.raw`
+def crawl(prepare):
+    base, routes, log = serve()
+    routes["/robots.txt"] = OPEN
+    routes["/"] = ok(page("Home", "<p>hi</p>"))
+    routes["/sitemap.xml"] = ok(urlset([(base + "/e/1", None)]), "application/xml")
+    routes["/e/1"] = ok(page("Event", "<p>hi</p>"))
+    prepare(base, routes)
+    result = bench.collect_site(site_at(base, event_url=r"^/e/"), TODAY, delay=0)
+    return {"status": result["status"], "notes": result["notes"], "ai": result["ai"],
+            "probes": [e["path"] for e in log if "llms" in e["path"] or "mcp" in e["path"]]}
+
+def both(base, routes):
+    routes["/llms.txt"] = ok("# llms\n", "text/plain")
+    routes["/.well-known/mcp.json"] = ok('{"mcp": {"server": "/mcp"}}', "application/json")
+
+def html_llms(base, routes):
+    routes["/llms.txt"] = ok("<html><body>a page</body></html>")
+    routes["/mcp"] = (405, {"Allow": "POST"}, b"")
+
+def mcp_get_only(base, routes):
+    routes["/mcp"] = (405, {"Allow": "GET"}, b"")
+
+def llms_refused(base, routes):
+    routes["/llms.txt"] = (403, {}, b"")
+
+print(json.dumps({"both": crawl(both), "html_llms": crawl(html_llms),
+                  "mcp_get_only": crawl(mcp_get_only), "refused": crawl(llms_refused)}))
+`);
+
+    // a text /llms.txt and a JSON /.well-known/mcp.json: /mcp is never asked
+    expect(out.both).toMatchObject({
+      status: "ok",
+      ai: { llms_txt: true, mcp: true },
+      probes: ["/llms.txt", "/.well-known/mcp.json"],
+    });
+    // an HTML /llms.txt doesn't count; /mcp answering 405 Allow: POST is a Streamable HTTP MCP
+    expect(out.html_llms).toMatchObject({
+      status: "ok",
+      ai: { llms_txt: false, mcp: true },
+      probes: ["/llms.txt", "/.well-known/mcp.json", "/mcp"],
+    });
+    // 405 without Allow: POST is not an MCP endpoint
+    expect(out.mcp_get_only).toMatchObject({ status: "ok", ai: { llms_txt: false, mcp: false } });
+    // a 403 on an optional probe stops the other probes and leaves the site ok, unnoted
+    expect(out.refused).toMatchObject({
+      status: "ok",
+      notes: [],
+      ai: { llms_txt: false, mcp: false },
+      probes: ["/llms.txt"],
+    });
+  }, 30_000);
+
+  it("asks the Chrome UX Report for desktop too, still without leaking the key or touching the status", () => {
+    const out = runPython<{
+      status: string;
+      notes: string[];
+      crux: unknown;
+      crux_desktop: unknown;
+      factors: string[];
+      leaked: boolean;
+    }>(String.raw`
+import io
+record = {"record": {"metrics": {
+    "largest_contentful_paint": {"percentiles": {"p75": 1200}},
+    "interaction_to_next_paint": {"percentiles": {"p75": 90}},
+    "cumulative_layout_shift": {"percentiles": {"p75": "0.02"}},
+}}}
+calls = []
+def urlopen(request, timeout):
+    calls.append(json.loads(request.data))
+    return io.BytesIO(json.dumps(record).encode())
+bench.urllib.request.urlopen = urlopen
+
+base, routes, log = serve()
+routes["/robots.txt"] = OPEN
+routes["/"] = ok(page("Home", "<p>hi</p>"))
+routes["/sitemap.xml"] = ok(urlset([(base + "/e/1", None)]), "application/xml")
+routes["/e/1"] = ok(page("Event", "<p>hi</p>"))
+result = bench.collect_site(site_at(base, event_url=r"^/e/"), TODAY, delay=0, crux_key="SECRET")
+print(json.dumps({"status": result["status"], "notes": result["notes"], "crux": result["crux"],
+                  "crux_desktop": result["crux_desktop"], "factors": [c["formFactor"] for c in calls],
+                  "leaked": "SECRET" in json.dumps(result)}))
+`);
+
+    expect(out.status).toBe("ok");
+    expect(out.notes).toEqual([]);
+    expect(out.factors).toEqual(["PHONE", "DESKTOP"]);
+    expect(out.crux).toEqual({ lcp: 1200, inp: 90, cls: 0.02 });
+    expect(out.crux_desktop).toEqual({ lcp: 1200, inp: 90, cls: 0.02 });
+    expect(out.leaked).toBe(false);
   }, 30_000);
 });

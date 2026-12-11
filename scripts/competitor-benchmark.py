@@ -67,6 +67,18 @@ REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 MAX_REDIRECTS = 5  # followed per page; RFC 9309 asks for at least five on robots.txt
 SECTIONS = ("home", "catalogue", "event_pages")  # what each site's result measures from its own pages
 EVENT_PROPS = ("startDate", "endDate", "location", "geo", "image", "offers", "description")
+AI_BOTS = (("gptbot", "gptbot"), ("oai_searchbot", "oai-searchbot"),
+           ("claudebot", "claudebot"), ("perplexitybot", "perplexitybot"))  # (report key, robots.txt token)
+NEWSLETTER_HINTS = ("mailchimp", "list-manage.com", "substack.com", "beehiiv", "brevo.com",
+                    "sibforms.com", "mailerlite", "convertkit", "butlleti", "newsletter")
+CALENDAR_HINTS = (".ics", "data:text/calendar", "calendar.google.com/calendar/render",
+                  "outlook.live.com/calendar")
+MAP_HINTS = ("leaflet", "maplibre", "mapbox", "openstreetmap.org", "maps.google", "google.com/maps")
+TICKETING_HOSTS = ("ticketmaster", "feverup.com", "entradas.com", "entrapolis.com", "koobin.com",
+                   "oneboxtds.com", "dice.fm", "enterticket.es", "codetickets.com", "eventbrite",
+                   "tiqets.com", "getyourguide", "civitatis.com", "elcorteingles.es/entradas")
+HOME_SIGNALS = ("has_rss", "has_pwa", "has_native_app", "has_whatsapp",
+                "has_telegram", "has_adsense", "has_newsletter")  # shown on the home page result
 EVENT_TYPES = {"Festival", "Hackathon", "CourseInstance", "EventSeries"}
 NESTED_NODES = ("@graph", "mainEntity", "breadcrumb")  # JSON-LD keys that hold more nodes
 CRUX_URL = "https://chromeuxreport.googleapis.com/v1/records:queryRecord"
@@ -274,6 +286,7 @@ class Robots:
     anchors the end. Without a group for the token, the `*` group applies."""
 
     def __init__(self, text, token=PRODUCT_TOKEN):
+        self.text = text  # kept so other bots' policies need no second fetch
         groups = []  # [agents, rules, crawl delay]
         after_agent = False
         for line in text.splitlines():
@@ -319,6 +332,11 @@ def load_robots(client, site):
     return robots
 
 
+def ai_robots_policy(robots_text):
+    """Whether robots.txt lets each well-known AI crawler in at all."""
+    return {key: Robots(robots_text, token=token).allowed("/") for key, token in AI_BOTS}
+
+
 def fetch(client, robots, url, limit, timeout=REQUEST_TIMEOUT):
     """GET `url`, following redirects one request at a time: each hop is checked
     against robots.txt (`robots` is None for robots.txt itself) and goes through
@@ -355,6 +373,14 @@ class PageParser(HTMLParser):
         self.hreflang = set()
         self.jsonld = []
         self.words = 0
+        self.og_image = False
+        self.noindex = False
+        self.anchor_hrefs = []
+        self.script_srcs = []
+        self.link_tags = []  # every <link>'s attributes, values lowered
+        self.form_actions = []
+        self.iframe_srcs = []
+        self.email_input = False
         self._skipped = 0
         self._in_title = False
         self._json = None
@@ -363,16 +389,34 @@ class PageParser(HTMLParser):
         attrs = {key: value or "" for key, value in attrs}
         if tag == "title" and not self.title:
             self._in_title = True
-        elif tag == "meta" and attrs.get("name", "").lower() == "description" and self.description is None:
-            self.description = attrs.get("content", "").strip()
+        elif tag == "meta":
+            name = (attrs.get("name") or attrs.get("property") or "").lower()
+            if name == "description" and self.description is None:
+                self.description = attrs.get("content", "").strip()
+            elif name == "og:image" and attrs.get("content", "").strip():
+                self.og_image = True
+            elif name in ("robots", "googlebot") and "noindex" in attrs.get("content", "").lower():
+                self.noindex = True
         elif tag == "link":
             rel = attrs.get("rel", "").lower().split()
             if "canonical" in rel and self.canonical is None:
                 self.canonical = attrs.get("href", "").strip() or None
             elif "alternate" in rel and attrs.get("hreflang"):
                 self.hreflang.add(attrs["hreflang"].lower())
-        elif tag == "script" and "ld+json" in attrs.get("type", "").lower():
-            self._json = []
+            self.link_tags.append({key: value.lower() for key, value in attrs.items()})
+        elif tag == "script":
+            if "ld+json" in attrs.get("type", "").lower():
+                self._json = []
+            elif attrs.get("src"):
+                self.script_srcs.append(attrs["src"].lower())
+        elif tag == "a":
+            self.anchor_hrefs.append(attrs.get("href", "").lower())
+        elif tag == "iframe":
+            self.iframe_srcs.append(attrs.get("src", "").lower())
+        elif tag == "form":
+            self.form_actions.append(attrs.get("action", "").lower())
+        elif tag == "input" and attrs.get("type", "").lower() == "email":
+            self.email_input = True
         if tag in self.SKIPPED:
             self._skipped += 1
 
@@ -451,6 +495,35 @@ def _same_page(canonical, url):
         return False
 
 
+def _page_signals(parser, html):
+    """Feature tells read from markup we already fetched: which extras a site runs
+    (feeds, apps, chats, ads, newsletter, calendar export, maps, ticketing)."""
+    anchors = parser.anchor_hrefs
+    resources = parser.script_srcs + parser.iframe_srcs + anchors
+    resources += [tag.get("href", "") for tag in parser.link_tags]
+    linked = anchors + parser.form_actions
+
+    def any_of(haystacks, needles):
+        return any(needle in text for text in haystacks for needle in needles)
+
+    return {
+        "has_rss": any("alternate" in tag.get("rel", "").split()
+                       and tag.get("type") in ("application/rss+xml", "application/atom+xml")
+                       for tag in parser.link_tags),
+        "has_pwa": any("manifest" in tag.get("rel", "").split() and tag.get("href")
+                       for tag in parser.link_tags),
+        "has_native_app": any_of(anchors, ("apps.apple.com", "play.google.com/store/apps")),
+        "has_whatsapp": any_of(anchors, ("whatsapp.com/channel", "chat.whatsapp.com", "wa.me/")),
+        "has_telegram": any_of(anchors, ("t.me/",)),
+        "has_adsense": any_of((html.lower(),),
+                            ("googlesyndication.com", "adsbygoogle", "fundingchoicesmessages.google.com")),
+        "has_newsletter": parser.email_input or any_of(linked, NEWSLETTER_HINTS),
+        "has_calendar_export": any_of(anchors, CALENDAR_HINTS),
+        "has_map": any_of(resources, MAP_HINTS),
+        "has_ticketing": any_of(anchors, TICKETING_HOSTS),
+    }
+
+
 def analyze_page(html):
     """What a page declares: title, meta description, canonical link (as written),
     hreflang, JSON-LD types, the properties of its first Event (or None) and its
@@ -476,6 +549,10 @@ def analyze_page(html):
         "description": parser.description,
         "canonical": parser.canonical,
         "hreflang": len(parser.hreflang),
+        "languages": sorted({lang.split("-")[0] for lang in parser.hreflang if lang != "x-default"}),
+        "og_image": parser.og_image,
+        "noindex": parser.noindex,
+        "signals": _page_signals(parser, html),
         "types": types,
         "event": event,
         "words": parser.words,
@@ -503,7 +580,9 @@ def measure_home(client, robots, site):
         "title_length": len(page["title"]),
         "description_length": len(page["description"]) if page["description"] else None,
         "hreflang": page["hreflang"],
+        "languages": page["languages"],
         "json_ld_types": page["types"],
+        "signals": {name: page["signals"][name] for name in HOME_SIGNALS} | {"has_og_image": page["og_image"]},
         "words": page["words"],
     }
 
@@ -545,7 +624,71 @@ def measure_event_pages(client, robots, urls):
         "canonical_share": share(lambda page: page["self_canonical"]),
         "breadcrumb_share": share(lambda page: "BreadcrumbList" in page["types"]),
         "hreflang_share": share(lambda page: page["hreflang"] >= 2),
+        "og_image_share": share(lambda page: page["og_image"]),
+        "noindex_share": share(lambda page: page["noindex"]),
+        "calendar_export_share": share(lambda page: page["signals"]["has_calendar_export"]),
+        "map_share": share(lambda page: page["signals"]["has_map"]),
+        "ticketing_share": share(lambda page: page["signals"]["has_ticketing"]),
     }
+
+
+# ─── AI READINESS ───
+def _probe_optional(client, robots, url, limit=50_000):
+    """One polite request for a file a site may or may not have. A refusal or a
+    failure comes back as None and whatever it set on the client is undone, so
+    an optional endpoint can never change the site's main status; a refusal
+    still propagates as Blocked so the caller stops probing."""
+    was_stopped = client.stopped
+    try:
+        return fetch(client, robots, url, limit)
+    except Blocked:
+        if was_stopped is None:
+            client.stopped = None
+        raise
+    except (FetchError, Stop):
+        if was_stopped is None:
+            client.stopped = None
+        return None
+
+
+def measure_ai(client, robots, site):
+    """How ready a site is for AI consumers: which bots its robots.txt lets in,
+    whether it serves /llms.txt, and whether it exposes an MCP endpoint. Probes
+    run only while the site still answers and never count toward its status."""
+    home = urlparse(site.home)
+
+    def url(path):
+        return home._replace(path=path).geturl()
+
+    def is_html(response):
+        return "text/html" in response.headers.get("content-type", "")
+
+    result = {"llms_txt": False, "mcp": False, "robots_ai": ai_robots_policy(robots.text)}
+    if client.stopped:
+        return result
+    try:
+        response = _probe_optional(client, robots, url("/llms.txt"))
+        if response and response.status == 200 and not is_html(response) and response.body.strip():
+            result["llms_txt"] = True
+        if client.stopped:
+            return result
+        response = _probe_optional(client, robots, url("/.well-known/mcp.json"))
+        if response and response.status == 200 and "json" in response.headers.get("content-type", ""):
+            try:
+                result["mcp"] = isinstance(json.loads(response.body), dict)
+            except ValueError:
+                pass
+        if not result["mcp"] and not client.stopped:
+            response = _probe_optional(client, robots, url("/mcp"))
+            if response and (
+                (response.status == 200 and not is_html(response))
+                # Streamable HTTP MCP endpoints answer GET with 405 Allow: POST
+                or (response.status == 405 and "post" in response.headers.get("allow", "").lower())
+            ):
+                result["mcp"] = True
+    except Blocked:
+        pass  # refused mid-way: keep what the earlier probes found
+    return result
 
 
 # ─── SITEMAPS ───
@@ -656,11 +799,11 @@ def crawl_catalogue(client, robots, site, today, sample_size, notes):
 
 
 # ─── REAL-USER SPEED (CHROME UX REPORT) ───
-def fetch_crux(origin, key):
-    """Google's Chrome UX Report record for an origin (phones, 28-day window), or
-    None when Google has too little traffic for it. Messages never carry the URL,
-    which holds the key."""
-    body = json.dumps({"origin": origin, "formFactor": "PHONE", "metrics": list(CRUX_METRICS.values())})
+def fetch_crux(origin, key, form_factor="PHONE"):
+    """Google's Chrome UX Report record for an origin (28-day window, one form
+    factor), or None when Google has too little traffic for it. Messages never
+    carry the URL, which holds the key."""
+    body = json.dumps({"origin": origin, "formFactor": form_factor, "metrics": list(CRUX_METRICS.values())})
     request = urllib.request.Request(f"{CRUX_URL}?key={key}", data=body.encode(),
                                      headers={"Content-Type": "application/json"})
     try:
@@ -682,16 +825,16 @@ def _p75(record, field):
         return None
 
 
-def measure_crux(site, key):
+def measure_crux(site, key, form_factor="PHONE"):
     """{lcp, inp, cls} at the 75th percentile (None for a metric Google lacks), or
     None when it has no record for the site's origin."""
     parts = urlparse(site.home)
-    record = fetch_crux(f"{parts.scheme}://{parts.netloc}", key)
+    record = fetch_crux(f"{parts.scheme}://{parts.netloc}", key, form_factor)
     return {name: _p75(record, field) for name, field in CRUX_METRICS.items()} if record else None
 
 
 # ─── RUN ───
-def _result(site, status, notes, requests=0, seconds=0, sections=None, crux=None):
+def _result(site, status, notes, requests=0, seconds=0, sections=None, crux=None, ai=None, crux_desktop=None):
     return {
         "id": site.id,
         "name": site.name,
@@ -702,6 +845,8 @@ def _result(site, status, notes, requests=0, seconds=0, sections=None, crux=None
         "seconds": seconds,
         **(sections or dict.fromkeys(SECTIONS)),
         "crux": crux,
+        "ai": ai,
+        "crux_desktop": crux_desktop,
     }
 
 
@@ -723,19 +868,24 @@ def collect_site(site, today, sample_size=SAMPLE_SIZE, delay=MIN_DELAY, seconds=
         return None
 
     robots = step("robots.txt", lambda: load_robots(client, site))
+    ai = None
     if robots:
         sections["home"] = step("home", lambda: measure_home(client, robots, site))
         crawled = step("sitemaps", lambda: crawl_catalogue(client, robots, site, today, sample_size, notes))
         sections["catalogue"], sample = crawled or (None, [])
         if sample:
             sections["event_pages"] = step("event pages", lambda: measure_event_pages(client, robots, sample))
+        ai = measure_ai(client, robots, site)
     catalogue = sections["catalogue"]
     if client.stopped:
         notes.append(str(client.stopped))
     if catalogue and catalogue["event_urls"] == 0:
         notes.append("no event URLs matched this site's patterns")
     # Google's data, not the site's: it neither counts toward the status nor depends on being allowed in
-    crux = step("crux", lambda: measure_crux(site, crux_key)) if crux_key else None
+    crux = crux_desktop = None
+    if crux_key:
+        crux = step("crux", lambda: measure_crux(site, crux_key, "PHONE"))
+        crux_desktop = step("crux_desktop", lambda: measure_crux(site, crux_key, "DESKTOP"))
 
     if not any(sections.values()):
         status = "blocked" if isinstance(client.stopped, Blocked) else "error"
@@ -750,7 +900,8 @@ def collect_site(site, today, sample_size=SAMPLE_SIZE, delay=MIN_DELAY, seconds=
         status = "partial"
     else:
         status = "ok"
-    return _result(site, status, notes, client.requests, round(time.monotonic() - started, 1), sections, crux)
+    return _result(site, status, notes, client.requests, round(time.monotonic() - started, 1),
+                   sections, crux, ai=ai, crux_desktop=crux_desktop)
 
 
 def run(sites, today, sample_size=SAMPLE_SIZE, delay=MIN_DELAY, crux_key=None):
