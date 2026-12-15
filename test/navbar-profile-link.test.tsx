@@ -96,7 +96,7 @@ describe("NavbarClient profile link", () => {
     ).toBe("/perfil/edita");
   });
 
-  it("links to /perfil/{username} once the profile is completed", () => {
+  it("links to /perfil/me/actes once the profile is completed", () => {
     authUser = {
       id: OWNER_ID,
       email: "a@b.com",
@@ -107,14 +107,14 @@ describe("NavbarClient profile link", () => {
     render(<NavbarClient navigation={[]} labels={labels} />);
     expect(
       screen.getByTestId("desktop-avatar-link").getAttribute("href")
-    ).toBe("/perfil/alba");
+    ).toBe("/perfil/me/actes");
     expect(screen.queryByTestId("user-dropdown-menu")).toBeNull();
     expect(
       screen.getByTestId("mobile-avatar-link").getAttribute("href")
-    ).toBe("/perfil/alba");
+    ).toBe("/perfil/me/actes");
   });
 
-  it("links to /perfil/{username} when profileCompleted is undefined (transient enrichment blip)", () => {
+  it("links to /perfil/me/actes when profileCompleted is undefined (transient enrichment blip)", () => {
     authUser = {
       id: OWNER_ID,
       email: "a@b.com",
@@ -125,11 +125,11 @@ describe("NavbarClient profile link", () => {
     render(<NavbarClient navigation={[]} labels={labels} />);
     expect(
       screen.getByTestId("desktop-avatar-link").getAttribute("href")
-    ).toBe("/perfil/alba");
+    ).toBe("/perfil/me/actes");
     expect(screen.queryByTestId("user-dropdown-menu")).toBeNull();
     expect(
       screen.getByTestId("mobile-avatar-link").getAttribute("href")
-    ).toBe("/perfil/alba");
+    ).toBe("/perfil/me/actes");
   });
 
   it("sends the mobile avatar to /perfil/edita instead of home when no usable slug exists", () => {

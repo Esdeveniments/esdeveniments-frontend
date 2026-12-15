@@ -29,7 +29,6 @@ vi.mock("@components/hooks/useAuth", () => ({ useAuth: () => auth }));
 import ProfileStatsOverview from "@components/ui/profile-stats/ProfileStatsOverview";
 import ProfileStatsDetail from "@components/ui/profile-stats/ProfileStatsDetail";
 import ProfileStatsSessionGuard from "@components/ui/profile-stats/ProfileStatsSessionGuard";
-import ProfileStatsSidebar from "@components/ui/profile-stats/ProfileStatsSidebar";
 import ProfileStatsError from "@components/ui/profile-stats/ProfileStatsError";
 import ProfileStatsEntry from "@components/ui/profile/ProfileStatsEntry";
 import {
@@ -618,63 +617,5 @@ describe("ProfileStatsEntry", () => {
 
     render(<ProfileStatsEntry username="someone-else" />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  });
-});
-
-describe("ProfileStatsSidebar", () => {
-  it("renders nothing for anonymous visitors or failed enrichment", () => {
-    auth = { isAuthenticated: false, isLoading: false, user: null };
-    const { unmount } = render(<ProfileStatsSidebar />);
-    expect(screen.queryByTestId("profile-stats-sidebar")).not.toBeInTheDocument();
-    unmount();
-
-    auth = {
-      isAuthenticated: true,
-      isLoading: false,
-      user: { id: "A", username: "sala-apolo", profileEnrichmentFailed: "auth" },
-    };
-    render(<ProfileStatsSidebar />);
-    expect(screen.queryByTestId("profile-stats-sidebar")).not.toBeInTheDocument();
-  });
-
-  it("shows organizer identity link and account sections with Estadístiques active", () => {
-    auth = {
-      isAuthenticated: true,
-      isLoading: false,
-      user: { id: "A", name: "Sala Apolo", username: "sala-apolo" },
-    };
-    render(<ProfileStatsSidebar />);
-    const sidebar = screen.getByTestId("profile-stats-sidebar");
-    expect(within(sidebar).getByRole("link", { name: /Sala Apolo/ })).toHaveAttribute(
-      "href",
-      "/perfil/sala-apolo",
-    );
-    expect(within(sidebar).getByText("@sala-apolo")).toBeInTheDocument();
-    const statsLink = within(sidebar).getByRole("link", { name: "Estadístiques" });
-    expect(statsLink).toHaveAttribute("aria-current", "page");
-    expect(statsLink).toHaveAttribute("href", "/perfil/me/estadistiques");
-    expect(within(sidebar).getByRole("link", { name: "Preferits" })).toHaveAttribute(
-      "href",
-      "/preferits",
-    );
-    expect(within(sidebar).getByRole("link", { name: "Edita el perfil" })).toHaveAttribute(
-      "href",
-      "/perfil/edita",
-    );
-    expect(within(sidebar).getAllByRole("link")).toHaveLength(4);
-  });
-
-  it("sends the identity link to profile edit while onboarding is incomplete", () => {
-    auth = {
-      isAuthenticated: true,
-      isLoading: false,
-      user: { id: "A", name: "Nova Sala", username: "nova-sala", profileCompleted: false },
-    };
-    render(<ProfileStatsSidebar />);
-    const sidebar = screen.getByTestId("profile-stats-sidebar");
-    expect(within(sidebar).getByRole("link", { name: /Nova Sala/ })).toHaveAttribute(
-      "href",
-      "/perfil/edita",
-    );
   });
 });

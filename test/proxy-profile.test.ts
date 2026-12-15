@@ -1,7 +1,16 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { stripLocalePrefix } from "@utils/i18n-routing";
-import { getProfileCaseRedirect } from "@utils/proxy-profile";
+
+const isProfileMissingMock = vi.fn();
+vi.mock("@lib/api/profiles-proxy", () => ({
+  isProfileMissingForProxy: (...args: unknown[]) => isProfileMissingMock(...args),
+}));
+
+import {
+  getProfileCaseRedirect,
+  isMissingProfilePath,
+} from "@utils/proxy-profile";
 
 const redirectFor = (path: string) => {
   const request = new NextRequest(`https://www.esdeveniments.cat${path}`);
@@ -24,6 +33,7 @@ describe("getProfileCaseRedirect", () => {
   it.each([
     "/perfil/begudesambclasse",
     "/perfil/edita",
+    "/perfil/me",
     "/es/perfil/abc/passats",
     "/perfil/Foo/other",
     "/perfil/Foo--Bar",
@@ -32,4 +42,17 @@ describe("getProfileCaseRedirect", () => {
   ])("leaves %s alone", (path) => {
     expect(redirectFor(path)).toBeNull();
   });
+});
+
+describe("isMissingProfilePath", () => {
+  it.each(["/perfil/edita", "/perfil/me", "/es/perfil/me"])(
+    "skips reserved owner route %s without hitting backend",
+    async (path) => {
+      isProfileMissingMock.mockReset();
+      const request = new NextRequest(`https://www.esdeveniments.cat${path}`);
+      const { pathnameWithoutLocale } = stripLocalePrefix(request.nextUrl.pathname);
+      expect(await isMissingProfilePath(request, pathnameWithoutLocale)).toBe(false);
+      expect(isProfileMissingMock).not.toHaveBeenCalled();
+    },
+  );
 });

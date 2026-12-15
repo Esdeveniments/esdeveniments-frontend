@@ -20,6 +20,7 @@ vi.mock("@lib/api/users-external", () => ({
   getUserByUsernameExternalResult: (...args: unknown[]) =>
     mockGetUserByUsernameExternalResult(...args),
   getUserEventsExternal: vi.fn(),
+  getUserEventsExternalResult: vi.fn(),
 }));
 
 const mockUser = {
