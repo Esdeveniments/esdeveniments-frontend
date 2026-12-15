@@ -182,7 +182,7 @@ test.describe("Sign-up and onboarding (staging)", () => {
     await expect(page.getByLabel("Username")).not.toBeEditable();
     await expect(page.getByTestId("desktop-avatar-link")).toHaveAttribute(
       "href",
-      `/en/perfil/${username}`,
+      "/en/perfil/me/actes",
     );
 
     const profile = await page.goto(`/en/perfil/${username}`, { waitUntil: "domcontentloaded" });

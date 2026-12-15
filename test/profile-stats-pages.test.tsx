@@ -42,6 +42,9 @@ vi.mock("@components/hooks/useAuth", () => ({
 vi.mock("@components/partials/RouteClientMessages", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
+vi.mock("@components/ui/account/AccountShell", () => ({
+  default: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
 
 import ProfileStatsLayout, {
   generateMetadata,

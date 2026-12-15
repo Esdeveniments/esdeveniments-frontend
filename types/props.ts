@@ -1728,3 +1728,92 @@ export interface ProfileStatsEventMetaProps {
 export interface ProfileStatsSkeletonProps {
   variant: "overview" | "detail";
 }
+
+export type AccountSection = "catalog" | "favorites" | "stats" | "profile";
+
+export interface AccountSidebarLabels {
+  nav: string;
+  catalog: string;
+  catalogShort: string;
+  favorites: string;
+  stats: string;
+  profile: string;
+  profileShort: string;
+}
+
+export interface AccountShellProps {
+  active: AccountSection;
+  mode?: "private" | "adaptive";
+  children: ReactNode;
+}
+
+export interface AccountShellClientProps extends AccountShellProps {
+  showStats: boolean;
+  labels: AccountSidebarLabels;
+}
+
+export interface AccountSidebarProps {
+  active: AccountSection;
+  showStats: boolean;
+  labels: AccountSidebarLabels;
+}
+
+export interface AccountSessionGuardProps {
+  owner: string;
+  authGate: ReactNode;
+  renderError: (onRetry: () => void) => ReactNode;
+  children: ReactNode;
+}
+
+export interface MyEventsRowLabels {
+  dateLabel: string;
+  updatedLabel: string;
+  promote: string;
+  promoted: string;
+  edit: string;
+  stats: string;
+  view: string;
+}
+
+export interface MyEventsCatalogProps {
+  events: EventSummaryResponseDTO[];
+  status: import("types/api/event").ProfileEventStatus;
+  username: string;
+  hasMore: boolean;
+  pageSize: number;
+  upcomingCount?: number;
+  pastCount?: number;
+  showStats: boolean;
+}
+
+export interface MyEventsRowProps {
+  event: EventSummaryResponseDTO;
+  status: import("types/api/event").ProfileEventStatus;
+  locale: import("types/i18n").AppLocale;
+  showStats: boolean;
+  labels: MyEventsRowLabels;
+}
+
+export interface MyEventsLoadMoreProps {
+  username: string;
+  status: import("types/api/event").ProfileEventStatus;
+  pageSize: number;
+  initialIds: string[];
+  showStats: boolean;
+  labels: MyEventsRowLabels;
+  loadMoreError: string;
+}
+
+export interface MyEventsAuthGateProps {
+  redirectTo: string;
+  title: string;
+  description: string;
+  loginLabel: string;
+}
+
+export interface MyEventsErrorProps {
+  title: string;
+  description: string;
+  retryLabel: string;
+  onRetry?: () => void;
+}

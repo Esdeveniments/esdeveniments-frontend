@@ -96,7 +96,7 @@ describe("NavbarClient avatar", () => {
     expect(mobileBottomNav).not.toHaveClass("h-16");
 
     const mobileAvatar = screen.getByTestId("mobile-avatar-link");
-    expect(mobileAvatar).toHaveAttribute("href", "/perfil/alba");
+    expect(mobileAvatar).toHaveAttribute("href", "/perfil/me/actes");
     expect(mobileAvatar).not.toHaveClass("text-primary", "border-b-2", "border-primary");
   });
 
@@ -145,7 +145,7 @@ describe("NavbarClient avatar", () => {
   it("gives the avatar toggle a visible focus ring, matching every other nav control", () => {
     render(<NavbarClient navigation={[]} labels={labels} />);
     const avatarLink = screen.getByTestId("desktop-avatar-link");
-    expect(avatarLink).toHaveAttribute("href", "/perfil/alba");
+    expect(avatarLink).toHaveAttribute("href", "/perfil/me/actes");
     expect(avatarLink).toHaveClass("focus-visible:ring-2", "focus-visible:ring-primary");
   });
 });

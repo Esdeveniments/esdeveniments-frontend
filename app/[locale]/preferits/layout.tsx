@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
+import AccountShell from "@components/ui/account/AccountShell";
 import type { AppLocale } from "types/i18n";
 import FavoritesRefreshOnShow from "./FavoritesRefreshOnShow";
 
@@ -19,12 +20,12 @@ export default async function PreferitsLayout({
   const t = await getTranslations({ locale, namespace: "App.Favorites" });
 
   return (
-    <div className="container py-section-y flex flex-col justify-center items-center">
-      <h1 className="heading-1 mt-element-gap mb-element-gap">
+    <AccountShell active="favorites" mode="adaptive">
+      <h1 className="heading-1 text-foreground-strong">
         {t("heading")}
       </h1>
       <FavoritesRefreshOnShow />
       {children}
-    </div>
+    </AccountShell>
   );
 }

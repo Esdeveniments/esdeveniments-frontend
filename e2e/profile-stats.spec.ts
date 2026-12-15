@@ -145,7 +145,7 @@ test.describe("signed in", () => {
   test("non-complete metric statuses render distinctly from complete numbers", async ({ page }) => {
     await loginViaUI(page, email!, password!);
     await page.goto(BASE);
-    await expect(page.getByTestId("profile-stats-sidebar")).toBeVisible();
+    await expect(page.getByTestId("account-sidebar")).toBeVisible();
 
     const completeRow = page.getByRole("link", { name: /Nit de jazz/ });
     const partialRow = page.getByRole("link", { name: /Fira d'artesania de tardor/ });

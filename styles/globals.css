@@ -81,9 +81,27 @@ html[data-signed-in] .auth-slot-skeleton {
 }
 
 @media (min-width: 1024px) {
-  html[data-signed-in] .stats-sidebar-skeleton {
+  html[data-signed-in] .account-sidebar-skeleton {
     display: flex;
   }
+}
+
+@media (max-width: 1023.98px) {
+  html[data-signed-in] .account-mobile-nav-skeleton {
+    display: flex;
+  }
+}
+
+html[data-signed-in] .account-adaptive-bg {
+  @apply bg-muted;
+}
+
+html[data-signed-in] .account-adaptive-outer {
+  @apply px-section-x py-section-y-sm lg:px-6 xl:px-8 lg:py-section-y;
+}
+
+html[data-signed-in] .account-adaptive-inner {
+  @apply mx-auto w-full max-w-5xl items-stretch justify-start gap-section-y-sm p-0;
 }
 
 .mobile-nav-content-safe-area {

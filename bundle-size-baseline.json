@@ -1,23 +1,23 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-11-21T20:18:21.297Z",
-  "lastUpdated": "2026-11-21T20:18:21.376Z",
+  "generatedAt": "2026-12-15T19:34:18.962Z",
+  "lastUpdated": "2026-12-15T19:37:23.318Z",
   "client": {
-    "totalBytes": 3668329,
+    "totalBytes": 3868683,
     "topBundles": [
       {
-        "path": ".next/static/chunks/16dt40gc_1dgt.js",
-        "size": 1097145,
+        "path": ".next/static/chunks/0xtrkjis8lcw4.js",
+        "size": 1097238,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/27uibd79803xr.js",
-        "size": 287205,
+        "path": ".next/static/chunks/28-bwu_5u_h4s.js",
+        "size": 288366,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/1u_r1qw94qt26.js",
-        "size": 156346,
+        "path": ".next/static/chunks/3jgru7z1rm3fu.js",
+        "size": 152025,
         "type": "JS"
       },
       {
@@ -26,18 +26,18 @@
         "type": "JS"
       },
       {
+        "path": ".next/static/chunks/1unkuv0sdj5yz.css",
+        "size": 92669,
+        "type": "CSS"
+      },
+      {
         "path": ".next/static/chunks/1jbi1a7dbz8wm.js",
         "size": 89358,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/15ruqpnwtjlxh.css",
-        "size": 88810,
-        "type": "CSS"
-      },
-      {
-        "path": ".next/static/chunks/3x_u8plqi5-z8.js",
-        "size": 84668,
+        "path": ".next/static/chunks/37mw_6f8pdjn1.js",
+        "size": 84718,
         "type": "JS"
       },
       {
@@ -46,18 +46,28 @@
         "type": "CSS"
       },
       {
+        "path": ".next/static/chunks/1z8iaze5rleld.js",
+        "size": 67698,
+        "type": "JS"
+      },
+      {
         "path": ".next/static/chunks/40mzg2oa__8fo.js",
         "size": 63789,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/1i57_ba7gfrq5.js",
-        "size": 63346,
+        "path": ".next/static/chunks/0cr0naw587ri7.js",
+        "size": 63481,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/0xc_igjqbmwt2.js",
-        "size": 57948,
+        "path": ".next/static/chunks/30_uix-lcbam4.js",
+        "size": 57997,
+        "type": "JS"
+      },
+      {
+        "path": ".next/static/chunks/0h20f72k5vwjk.js",
+        "size": 57550,
         "type": "JS"
       },
       {
@@ -66,8 +76,8 @@
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/0e0s1fba6qxum.js",
-        "size": 51810,
+        "path": ".next/static/chunks/0otdn9i2yu8_c.js",
+        "size": 53532,
         "type": "JS"
       },
       {
@@ -76,33 +86,23 @@
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/1mfddewesqnv4.js",
-        "size": 49447,
+        "path": ".next/static/chunks/3ap43ou7t7o3m.js",
+        "size": 49611,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/1s7fb2gl1etmy.js",
-        "size": 45835,
+        "path": ".next/static/chunks/1j-7xrl6yxykw.js",
+        "size": 48874,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/3jnvu82nhypy9.js",
-        "size": 41748,
+        "path": ".next/static/chunks/15bhozizw8c46.js",
+        "size": 41940,
         "type": "JS"
       },
       {
-        "path": ".next/static/chunks/04ir120ic-fji.js",
-        "size": 39266,
-        "type": "JS"
-      },
-      {
-        "path": ".next/static/chunks/0fmh1wr--jj1b.js",
-        "size": 38102,
-        "type": "JS"
-      },
-      {
-        "path": ".next/static/chunks/1xvw6x7845fe2.js",
-        "size": 37925,
+        "path": ".next/static/chunks/0zfbzflkl7v8z.js",
+        "size": 39545,
         "type": "JS"
       }
     ]
@@ -119,470 +119,490 @@
   },
   "routes": {
     "/[locale]/[place]/[byDate]/[category]": {
-      "serverBytes": 280336,
+      "serverBytes": 291207,
       "fileCount": 8
     },
     "/[locale]/[place]/[byDate]": {
-      "serverBytes": 276415,
+      "serverBytes": 287271,
       "fileCount": 8
     },
     "/[locale]/[place]": {
-      "serverBytes": 272524,
+      "serverBytes": 283365,
       "fileCount": 8
     },
     "/[locale]/e/[eventId]": {
-      "serverBytes": 266466,
+      "serverBytes": 278221,
       "fileCount": 8
     },
     "/[locale]/perfil/[username]/passats": {
-      "serverBytes": 221185,
-      "fileCount": 8
-    },
-    "/[locale]": {
-      "serverBytes": 220467,
+      "serverBytes": 227315,
       "fileCount": 8
     },
     "/[locale]/perfil/[username]": {
-      "serverBytes": 217599,
+      "serverBytes": 223714,
       "fileCount": 8
     },
-    "/[locale]/preferits/passats": {
-      "serverBytes": 196352,
+    "/[locale]": {
+      "serverBytes": 218858,
       "fileCount": 8
     },
     "/[locale]/preferits": {
-      "serverBytes": 196337,
+      "serverBytes": 202993,
       "fileCount": 8
     },
-    "/[locale]/noticies/[place]/[article]": {
-      "serverBytes": 195805,
+    "/[locale]/preferits/passats": {
+      "serverBytes": 202496,
+      "fileCount": 8
+    },
+    "/[locale]/perfil/me/estadistiques/[eventId]": {
+      "serverBytes": 198878,
+      "fileCount": 8
+    },
+    "/[locale]/perfil/me/actes/passats": {
+      "serverBytes": 197795,
+      "fileCount": 8
+    },
+    "/[locale]/perfil/me/estadistiques": {
+      "serverBytes": 196441,
       "fileCount": 8
     },
     "/[locale]/e/[eventId]/promote/success": {
-      "serverBytes": 193784,
+      "serverBytes": 194588,
       "fileCount": 8
     },
     "/[locale]/e/[eventId]/promote/cancel": {
-      "serverBytes": 193773,
+      "serverBytes": 194577,
       "fileCount": 8
     },
-    "/[locale]/e/[eventId]/edita": {
-      "serverBytes": 191472,
+    "/[locale]/perfil/me/actes": {
+      "serverBytes": 194104,
       "fileCount": 8
     },
-    "/[locale]/e/[eventId]/promote": {
-      "serverBytes": 190457,
-      "fileCount": 8
-    },
-    "/[locale]/sitemap/[town]/[year]/[month]": {
-      "serverBytes": 190380,
+    "/[locale]/noticies/[place]/[article]": {
+      "serverBytes": 193367,
       "fileCount": 8
     },
     "/[locale]/cavalcades-de-reis": {
-      "serverBytes": 188659,
+      "serverBytes": 193306,
       "fileCount": 8
     },
     "/[locale]/pessebres-vivents": {
-      "serverBytes": 188650,
+      "serverBytes": 193297,
       "fileCount": 8
     },
     "/[locale]/fires-de-nadal": {
-      "serverBytes": 188623,
+      "serverBytes": 193270,
       "fileCount": 8
     },
     "/[locale]/carnaval": {
-      "serverBytes": 188569,
+      "serverBytes": 193216,
+      "fileCount": 8
+    },
+    "/[locale]/e/[eventId]/edita": {
+      "serverBytes": 192168,
+      "fileCount": 8
+    },
+    "/[locale]/e/[eventId]/promote": {
+      "serverBytes": 191255,
+      "fileCount": 8
+    },
+    "/[locale]/sitemap/[town]/[year]/[month]": {
+      "serverBytes": 190802,
       "fileCount": 8
     },
     "/[locale]/festa-major/[place]": {
-      "serverBytes": 185639,
-      "fileCount": 8
-    },
-    "/[locale]/festes-majors": {
-      "serverBytes": 182104,
+      "serverBytes": 188172,
       "fileCount": 8
     },
     "/[locale]/noticies/[place]": {
-      "serverBytes": 181789,
+      "serverBytes": 185044,
+      "fileCount": 8
+    },
+    "/[locale]/festes-majors": {
+      "serverBytes": 182740,
       "fileCount": 8
     },
     "/[locale]/publica": {
-      "serverBytes": 181184,
-      "fileCount": 8
-    },
-    "/[locale]/patrocina/upload": {
-      "serverBytes": 179571,
+      "serverBytes": 181986,
       "fileCount": 8
     },
     "/[locale]/noticies": {
-      "serverBytes": 178109,
+      "serverBytes": 181336,
       "fileCount": 8
     },
     "/[locale]/perfil/edita": {
-      "serverBytes": 177580,
+      "serverBytes": 181243,
+      "fileCount": 8
+    },
+    "/[locale]/patrocina/upload": {
+      "serverBytes": 180259,
       "fileCount": 8
     },
     "/[locale]/patrocina/cancelled": {
-      "serverBytes": 177001,
+      "serverBytes": 177547,
       "fileCount": 8
     },
     "/[locale]/e2e/load-more": {
-      "serverBytes": 176481,
+      "serverBytes": 176870,
       "fileCount": 8
     },
     "/[locale]/sitemap/[town]/[year]": {
-      "serverBytes": 175769,
+      "serverBytes": 176037,
       "fileCount": 8
     },
     "/[locale]/patrocina/success": {
-      "serverBytes": 175109,
+      "serverBytes": 175513,
       "fileCount": 8
     },
     "/[locale]/sitemap/[town]": {
-      "serverBytes": 174839,
+      "serverBytes": 175153,
       "fileCount": 8
     },
     "/[locale]/developers/mcp": {
-      "serverBytes": 174408,
+      "serverBytes": 174847,
       "fileCount": 8
     },
     "/[locale]/patrocina": {
-      "serverBytes": 174187,
+      "serverBytes": 174727,
       "fileCount": 8
     },
     "/[locale]/qui-som": {
-      "serverBytes": 172581,
+      "serverBytes": 173031,
+      "fileCount": 8
+    },
+    "/[locale]/perfil/me": {
+      "serverBytes": 172537,
       "fileCount": 8
     },
     "/[locale]/sitemap": {
-      "serverBytes": 171204,
-      "fileCount": 8
-    },
-    "/[locale]/offline": {
-      "serverBytes": 170880,
+      "serverBytes": 171468,
       "fileCount": 8
     },
     "/[locale]/developers": {
-      "serverBytes": 170790,
+      "serverBytes": 171220,
+      "fileCount": 8
+    },
+    "/[locale]/offline": {
+      "serverBytes": 171188,
       "fileCount": 8
     },
     "/[locale]/politica-privacitat": {
-      "serverBytes": 170581,
+      "serverBytes": 171011,
       "fileCount": 8
     },
     "/[locale]/termes-servei": {
-      "serverBytes": 170543,
+      "serverBytes": 170973,
       "fileCount": 8
     },
     "/api/events/extract-poster": {
-      "serverBytes": 148648,
+      "serverBytes": 144953,
       "fileCount": 6
     },
     "/[locale]/noticies/[place]/rss.xml": {
-      "serverBytes": 139164,
+      "serverBytes": 139083,
       "fileCount": 6
     },
     "/api/users/me/profile": {
-      "serverBytes": 138278,
+      "serverBytes": 137799,
       "fileCount": 6
     },
     "/api/users/me/avatar": {
-      "serverBytes": 138272,
-      "fileCount": 6
-    },
-    "/api/users/[username]/events": {
-      "serverBytes": 137376,
+      "serverBytes": 137787,
       "fileCount": 6
     },
     "/api/events/[slug]": {
-      "serverBytes": 136900,
+      "serverBytes": 136418,
+      "fileCount": 6
+    },
+    "/api/users/[username]/events": {
+      "serverBytes": 136293,
       "fileCount": 6
     },
     "/api/favorites/migrate": {
-      "serverBytes": 136183,
+      "serverBytes": 135860,
       "fileCount": 6
     },
     "/api/places/nearby": {
-      "serverBytes": 135309,
-      "fileCount": 6
-    },
-    "/api/favorites/prune": {
-      "serverBytes": 134208,
+      "serverBytes": 134722,
       "fileCount": 6
     },
     "/api/news/[slug]": {
-      "serverBytes": 134076,
+      "serverBytes": 133815,
       "fileCount": 6
     },
-    "/api/news/cities": {
-      "serverBytes": 134076,
-      "fileCount": 6
-    },
-    "/api/sponsors/image-upload": {
-      "serverBytes": 134044,
+    "/api/favorites/prune": {
+      "serverBytes": 133504,
       "fileCount": 6
     },
     "/api/events/categorized": {
-      "serverBytes": 133959,
+      "serverBytes": 133070,
       "fileCount": 6
     },
-    "/api/users/[username]": {
-      "serverBytes": 133955,
-      "fileCount": 6
-    },
-    "/api/categories/[id]": {
-      "serverBytes": 133782,
-      "fileCount": 6
-    },
-    "/api/cities/[id]": {
-      "serverBytes": 133748,
-      "fileCount": 6
-    },
-    "/api/regions/options": {
-      "serverBytes": 133625,
-      "fileCount": 6
-    },
-    "/api/regions/[id]": {
-      "serverBytes": 133607,
+    "/api/news/cities": {
+      "serverBytes": 133018,
       "fileCount": 6
     },
     "/api/auth/sign-in": {
-      "serverBytes": 133567,
+      "serverBytes": 133010,
       "fileCount": 6
     },
-    "/api/places/[slug]": {
-      "serverBytes": 133450,
+    "/api/users/[username]": {
+      "serverBytes": 132887,
+      "fileCount": 6
+    },
+    "/api/sponsors/image-upload": {
+      "serverBytes": 132869,
+      "fileCount": 6
+    },
+    "/api/categories/[id]": {
+      "serverBytes": 132724,
       "fileCount": 6
     },
     "/api/sponsors/checkout": {
-      "serverBytes": 133376,
+      "serverBytes": 132720,
+      "fileCount": 6
+    },
+    "/api/cities/[id]": {
+      "serverBytes": 132700,
+      "fileCount": 6
+    },
+    "/api/regions/options": {
+      "serverBytes": 132609,
+      "fileCount": 6
+    },
+    "/api/regions/[id]": {
+      "serverBytes": 132591,
+      "fileCount": 6
+    },
+    "/api/places/[slug]": {
+      "serverBytes": 132434,
       "fileCount": 6
     },
     "/api/sponsors/webhook": {
-      "serverBytes": 133186,
-      "fileCount": 6
-    },
-    "/api/push/send": {
-      "serverBytes": 132908,
-      "fileCount": 6
-    },
-    "/api/sponsors/availability": {
-      "serverBytes": 132902,
-      "fileCount": 6
-    },
-    "/api/push/subscribe": {
-      "serverBytes": 132896,
-      "fileCount": 6
-    },
-    "/api/promotions/price-preview": {
-      "serverBytes": 132588,
+      "serverBytes": 132432,
       "fileCount": 6
     },
     "/sitemap-events/[...parts]": {
-      "serverBytes": 132552,
+      "serverBytes": 132229,
       "fileCount": 6
     },
-    "/api/leads/restaurant": {
-      "serverBytes": 132550,
+    "/api/push/send": {
+      "serverBytes": 132190,
+      "fileCount": 6
+    },
+    "/api/push/subscribe": {
+      "serverBytes": 132178,
+      "fileCount": 6
+    },
+    "/api/sponsors/availability": {
+      "serverBytes": 132148,
       "fileCount": 6
     },
     "/_not-found": {
-      "serverBytes": 132454,
+      "serverBytes": 132120,
       "fileCount": 8
     },
-    "/api/places/photo": {
-      "serverBytes": 132419,
-      "fileCount": 6
-    },
-    "/_global-error": {
-      "serverBytes": 131950,
-      "fileCount": 8
-    },
-    "/api/revalidate": {
+    "/api/promotions/price-preview": {
       "serverBytes": 131870,
       "fileCount": 6
     },
+    "/api/leads/restaurant": {
+      "serverBytes": 131832,
+      "fileCount": 6
+    },
+    "/api/places/photo": {
+      "serverBytes": 131701,
+      "fileCount": 6
+    },
+    "/_global-error": {
+      "serverBytes": 131616,
+      "fileCount": 8
+    },
+    "/api/revalidate": {
+      "serverBytes": 131149,
+      "fileCount": 6
+    },
     "/api/favorites": {
-      "serverBytes": 130764,
-      "fileCount": 6
-    },
-    "/api/users": {
-      "serverBytes": 130650,
-      "fileCount": 6
-    },
-    "/api/news": {
-      "serverBytes": 130632,
+      "serverBytes": 130069,
       "fileCount": 6
     },
     "/api/events": {
-      "serverBytes": 130488,
+      "serverBytes": 129611,
       "fileCount": 6
     },
-    "/rss.xml": {
-      "serverBytes": 130411,
+    "/api/users": {
+      "serverBytes": 129597,
+      "fileCount": 6
+    },
+    "/api/news": {
+      "serverBytes": 129589,
       "fileCount": 6
     },
     "/api/categories": {
-      "serverBytes": 130356,
+      "serverBytes": 129313,
       "fileCount": 6
     },
     "/api/cities": {
-      "serverBytes": 130322,
-      "fileCount": 6
-    },
-    "/api/regions": {
-      "serverBytes": 130184,
-      "fileCount": 6
-    },
-    "/api/places": {
-      "serverBytes": 130018,
+      "serverBytes": 129289,
       "fileCount": 6
     },
     "/server-festa-major-sitemap.xml": {
-      "serverBytes": 129789,
+      "serverBytes": 129186,
+      "fileCount": 6
+    },
+    "/api/regions": {
+      "serverBytes": 129183,
+      "fileCount": 6
+    },
+    "/api/places": {
+      "serverBytes": 129017,
       "fileCount": 6
     },
     "/api/image-proxy": {
-      "serverBytes": 129654,
+      "serverBytes": 128893,
+      "fileCount": 6
+    },
+    "/rss.xml": {
+      "serverBytes": 128479,
       "fileCount": 6
     },
     "/[locale]/noticies/rss.xml": {
-      "serverBytes": 100592,
-      "fileCount": 6
-    },
-    "/api/auth/me": {
-      "serverBytes": 100563,
+      "serverBytes": 100961,
       "fileCount": 6
     },
     "/api/auth/callback": {
-      "serverBytes": 100561,
+      "serverBytes": 100123,
+      "fileCount": 6
+    },
+    "/api/auth/me": {
+      "serverBytes": 99827,
       "fileCount": 6
     },
     "/api/auth/sign-out": {
-      "serverBytes": 99536,
+      "serverBytes": 98981,
       "fileCount": 6
     },
     "/api/promotions/active": {
-      "serverBytes": 98402,
+      "serverBytes": 97686,
       "fileCount": 6
     },
     "/api/promotions/config": {
-      "serverBytes": 98402,
+      "serverBytes": 97686,
       "fileCount": 6
     },
     "/api/cloudinary/sign": {
-      "serverBytes": 98390,
+      "serverBytes": 97674,
       "fileCount": 6
     },
     "/sitemap-places/[...parts]": {
-      "serverBytes": 98371,
+      "serverBytes": 97655,
       "fileCount": 6
     },
     "/api/health": {
-      "serverBytes": 96493,
-      "fileCount": 6
-    },
-    "/docs/llms.txt": {
-      "serverBytes": 96083,
-      "fileCount": 6
-    },
-    "/api/llms.txt": {
-      "serverBytes": 96077,
-      "fileCount": 6
-    },
-    "/mcp": {
-      "serverBytes": 95890,
+      "serverBytes": 95494,
       "fileCount": 6
     },
     "/.well-known/[...slug]": {
-      "serverBytes": 95695,
+      "serverBytes": 95424,
+      "fileCount": 6
+    },
+    "/docs/llms.txt": {
+      "serverBytes": 95376,
+      "fileCount": 6
+    },
+    "/api/llms.txt": {
+      "serverBytes": 95370,
       "fileCount": 6
     },
     "/.well-known/api-catalog": {
-      "serverBytes": 95593,
+      "serverBytes": 95322,
       "fileCount": 6
     },
-    "/server-place-sitemap.xml": {
-      "serverBytes": 95251,
-      "fileCount": 6
-    },
-    "/server-sitemap.xml": {
-      "serverBytes": 95215,
-      "fileCount": 6
-    },
-    "/sitemap.xml": {
-      "serverBytes": 95171,
+    "/mcp": {
+      "serverBytes": 95226,
       "fileCount": 6
     },
     "/server-news-sitemap.xml": {
-      "serverBytes": 94899,
+      "serverBytes": 95186,
       "fileCount": 6
     },
     "/server-google-news-sitemap.xml": {
-      "serverBytes": 94823,
+      "serverBytes": 95110,
+      "fileCount": 6
+    },
+    "/server-place-sitemap.xml": {
+      "serverBytes": 94372,
+      "fileCount": 6
+    },
+    "/server-sitemap.xml": {
+      "serverBytes": 94336,
+      "fileCount": 6
+    },
+    "/sitemap.xml": {
+      "serverBytes": 94292,
       "fileCount": 6
     },
     "/ask": {
-      "serverBytes": 94690,
+      "serverBytes": 93847,
       "fileCount": 6
     },
     "/server-static-sitemap.xml": {
-      "serverBytes": 93598,
+      "serverBytes": 93147,
       "fileCount": 6
     },
     "/agent-view": {
-      "serverBytes": 93530,
+      "serverBytes": 92832,
       "fileCount": 6
     },
     "/pricing.md": {
-      "serverBytes": 93530,
+      "serverBytes": 92832,
       "fileCount": 6
     },
     "/agent.txt": {
-      "serverBytes": 93524,
+      "serverBytes": 92826,
       "fileCount": 6
     },
     "/index.md": {
-      "serverBytes": 93518,
+      "serverBytes": 92820,
       "fileCount": 6
     },
     "/llms.txt": {
-      "serverBytes": 93518,
+      "serverBytes": 92820,
       "fileCount": 6
     },
     "/openapi": {
-      "serverBytes": 93512,
+      "serverBytes": 92814,
       "fileCount": 6
     },
     "/robots.txt": {
-      "serverBytes": 93419,
+      "serverBytes": 92721,
       "fileCount": 6
     },
     "/manifest.webmanifest": {
-      "serverBytes": 93338,
+      "serverBytes": 92640,
       "fileCount": 6
     },
     "/server-profile-sitemap.xml": {
-      "serverBytes": 92919,
+      "serverBytes": 92376,
       "fileCount": 6
     },
     "/apple-icon.png": {
-      "serverBytes": 92900,
+      "serverBytes": 92202,
       "fileCount": 4
     }
   },
-  "clientTotalBytes": 3668329,
+  "clientTotalBytes": 3868683,
   "pages": {
     "/ca": {
-      "jsGzipBytes": 347166,
-      "chunkCount": 24
+      "jsGzipBytes": 342270,
+      "chunkCount": 23
     },
     "/ca/[place]": {
-      "jsGzipBytes": 357405,
-      "chunkCount": 26
+      "jsGzipBytes": 352753,
+      "chunkCount": 25
     },
     "/ca/e/[eventId]": {
-      "jsGzipBytes": 290234,
+      "jsGzipBytes": 290766,
       "chunkCount": 20
     }
   }

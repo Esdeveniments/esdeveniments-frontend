@@ -22,9 +22,9 @@ export default function EditProfileAuthGate({
   const target = redirectTo || DEFAULT_REDIRECT;
 
   return (
-    <div className="container flex-center pt-[6rem] pb-section-y">
+    <div className="flex-center py-section-y">
       <div
-        className="w-full max-w-md card-bordered card-body stack text-center"
+        className="w-full max-w-md card-bordered border-border/50 card-body stack text-center"
         data-testid="edit-profile-auth-gate"
       >
         <div className="flex-center">
