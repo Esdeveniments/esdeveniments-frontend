@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type {
+  DetectSiteOptions,
   EmbedBuilderProps,
   EmbedConfig,
   EmbedDateFilter,
@@ -13,7 +15,10 @@ import type {
 } from "types/embed";
 import type { AppLocale } from "types/i18n";
 import type { PlacePhraseType } from "types/common";
-import { createDefaultEmbedConfig } from "@lib/validation/embed";
+import {
+  createDefaultEmbedConfig,
+  sanitizeEmbedSlug,
+} from "@lib/validation/embed";
 import { DEFAULT_EMBED_ACCENT, normalizeHexColor } from "@utils/embed-colors";
 import { getCategoryLabel } from "@utils/category-helpers";
 import { DEFAULT_FILTER_VALUE } from "@utils/constants";
@@ -33,10 +38,16 @@ export default function EmbedBuilderClient({
 }: EmbedBuilderProps) {
   const t = useTranslations("Components.EmbedBuilder");
   const tCategories = useTranslations("Config.Categories");
+  const searchParams = useSearchParams();
 
-  const [config, setConfig] = useState<EmbedConfig>(() =>
-    createDefaultEmbedConfig(initialLocale, "catalunya")
-  );
+  const [config, setConfig] = useState<EmbedConfig>(() => {
+    const slug = sanitizeEmbedSlug(searchParams.get("place"), "");
+    const initialPlace =
+      slug && (slug === "catalunya" || places.some((p) => p.slug === slug))
+        ? slug
+        : "catalunya";
+    return createDefaultEmbedConfig(initialLocale, initialPlace);
+  });
   const [accentInput, setAccentInput] = useState<string>("");
   const [bgInput, setBgInput] = useState<string>("");
 
@@ -56,8 +67,8 @@ export default function EmbedBuilderClient({
   );
 
   const handleDetectSite = useCallback(
-    async (rawUrl: string) => {
-      const brand = await detectSite(rawUrl);
+    async (rawUrl: string, options?: DetectSiteOptions) => {
+      const brand = await detectSite(rawUrl, options);
       if (!brand) return;
       setConfig((prev) => ({
         ...prev,

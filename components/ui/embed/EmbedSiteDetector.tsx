@@ -30,7 +30,7 @@ export default function EmbedSiteDetector({
 
   const handleTrySample = async () => {
     setUrlInput(SAMPLE_SITE_URL);
-    await onDetect(SAMPLE_SITE_URL);
+    await onDetect(SAMPLE_SITE_URL, { isExample: true });
   };
 
   const getErrorMessage = (code: EmbedDetectErrorCode): string => {

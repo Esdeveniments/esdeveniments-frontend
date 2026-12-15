@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type {
   DetectedSiteBrand,
   DetectSiteErrorResponse,
+  DetectSiteOptions,
   EmbedDetectErrorCode,
   UseDetectSiteBrandResult,
 } from "types/embed";
@@ -16,11 +17,27 @@ export function useDetectSiteBrand(): UseDetectSiteBrandResult {
   );
   const [errorCode, setErrorCode] = useState<EmbedDetectErrorCode | null>(null);
 
+  const trackDetectError = (
+    code: EmbedDetectErrorCode,
+    usedExample: boolean
+  ) => {
+    setErrorCode(code);
+    sendGoogleEvent("embed_detect_site_error", {
+      context: "embed_builder",
+      error_code: code,
+      used_example: usedExample,
+    });
+  };
+
   const detectSite = useCallback(
-    async (url: string): Promise<DetectedSiteBrand | null> => {
+    async (
+      url: string,
+      options?: DetectSiteOptions
+    ): Promise<DetectedSiteBrand | null> => {
+      const usedExample = Boolean(options?.isExample);
       const trimmed = url.trim();
       if (!trimmed) {
-        setErrorCode("invalid_url");
+        trackDetectError("invalid_url", usedExample);
         return null;
       }
 
@@ -35,7 +52,7 @@ export function useDetectSiteBrand(): UseDetectSiteBrandResult {
         });
 
         if (response.status === 429) {
-          setErrorCode("rate_limited");
+          trackDetectError("rate_limited", usedExample);
           return null;
         }
 
@@ -46,18 +63,21 @@ export function useDetectSiteBrand(): UseDetectSiteBrandResult {
         if (!response.ok || "error" in payload) {
           const code =
             "code" in payload && payload.code ? payload.code : "fetch_failed";
-          setErrorCode(code);
+          trackDetectError(code, usedExample);
           return null;
         }
 
         setDetectedBrand(payload);
         sendGoogleEvent("embed_detect_site", {
-          category: "embed",
-          label: payload.hostname,
+          context: "embed_builder",
+          hostname: payload.hostname,
+          place_slug: payload.detectedPlace?.slug,
+          theme: payload.theme,
+          used_example: usedExample,
         });
         return payload;
       } catch {
-        setErrorCode("fetch_failed");
+        trackDetectError("fetch_failed", usedExample);
         return null;
       } finally {
         setIsDetecting(false);

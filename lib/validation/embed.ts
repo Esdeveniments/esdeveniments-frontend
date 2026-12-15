@@ -47,6 +47,17 @@ export const EMBED_MAX_TITLE_LENGTH = 80;
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 const UTM_HOST_RE = /^[a-z0-9][a-z0-9._-]{0,79}$/;
+const PARTNER_HOST_RE =
+  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+const IPV4_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+const INTERNAL_HOST_SUFFIXES = [
+  ".localhost",
+  ".local",
+  ".internal",
+  ".test",
+  ".invalid",
+  ".example",
+] as const;
 
 export const detectSiteRequestSchema = z.object({
   url: z
@@ -55,6 +66,50 @@ export const detectSiteRequestSchema = z.object({
     .min(3, "URL is required")
     .max(512, "URL is too long"),
 });
+
+export const embedPingRequestSchema = z.object({
+  host: z.string().trim().max(160).optional(),
+  place: z.string().trim().min(1).max(80),
+  layout: z.enum(["list", "cards", "compact"]).default("list"),
+  theme: z.enum(["auto", "light", "dark"]).default("auto"),
+  locale: z.enum(["ca", "es", "en"]).default("ca"),
+  mode: z.enum(["container", "script"]).default("container"),
+});
+
+export function sanitizeEmbedPartnerHost(
+  raw: string | null | undefined
+): string | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/[/?#].*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.+$/, "")
+    .replace(/^www\./, "");
+
+  if (!cleaned || cleaned.length > 120) return null;
+  if (cleaned === "localhost" || IPV4_RE.test(cleaned)) return null;
+  if (
+    cleaned === "esdeveniments.cat" ||
+    cleaned.endsWith(".esdeveniments.cat")
+  ) {
+    return null;
+  }
+  if (INTERNAL_HOST_SUFFIXES.some((suffix) => cleaned.endsWith(suffix))) {
+    return null;
+  }
+  if (!PARTNER_HOST_RE.test(cleaned)) return null;
+  return cleaned;
+}
+
+export function parseEmbedStatsDays(raw: string | null | undefined): number {
+  if (!raw) return 30;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed)) return 30;
+  return Math.max(1, Math.min(90, parsed));
+}
 
 export function normalizeEmbedLocale(raw: string | null | undefined): AppLocale {
   if (!raw) return DEFAULT_LOCALE;
