@@ -67,7 +67,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
     user?.profileCompleted === false
       ? "/perfil/edita"
       : profileSlug
-        ? `/perfil/${encodeURIComponent(profileSlug)}`
+        ? "/perfil/me/actes"
         : null;
 
   return (

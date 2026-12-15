@@ -166,54 +166,75 @@ export default function EditProfileForm({ redirectTo }: EditProfileFormProps) {
       .join(" ");
 
   return (
-    <div className="container py-section-y">
-      <div className="w-full max-w-xl flex flex-col gap-section-y">
-        <header className="flex flex-col gap-element-gap-sm">
-          <h1 className="heading-1">
+    <div className="w-full max-w-2xl flex flex-col gap-section-y-sm">
+      <header className="flex flex-col gap-element-gap-sm sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1 min-w-0">
+          <h1 className="heading-1 text-foreground-strong">
             {t(isOnboarding ? "onboardingHeading" : "heading")}
           </h1>
-          <p className="body-normal text-muted-foreground">
-            {t(isOnboarding ? "onboardingSubheading" : "subheading")}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="body-small text-muted-foreground">
+              {t(isOnboarding ? "onboardingSubheading" : "subheading")}
+            </p>
+            {profileHref && (
+              <>
+                <span aria-hidden="true" className="text-muted-foreground">·</span>
+                <Link
+                  href={profileHref}
+                  className="body-small font-semibold text-foreground-strong underline underline-offset-4 hover:no-underline focus-ring"
+                  data-testid="edit-profile-view-link"
+                >
+                  {t("viewProfile")}
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start whitespace-nowrap shrink-0"
+          onClick={() => logout()}
+          data-analytics-action="edit_profile_logout_cta"
+        >
+          {tAuth("logout")}
+        </Button>
+      </header>
+
+      {submitError && (
+        <div
+          className="rounded-input border border-error bg-error/10 p-card-padding-sm"
+          role="alert"
+        >
+          <p className="body-small font-semibold text-error-dark">{submitError}</p>
+        </div>
+      )}
+      {success && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-element-gap rounded-input border border-success-border bg-success-light p-card-padding-sm"
+          role="status"
+        >
+          <p className="body-small font-semibold text-success-dark">{t("success")}</p>
           {profileHref && (
             <Link
               href={profileHref}
-              className="self-start body-small font-semibold text-foreground-strong underline underline-offset-4 hover:no-underline focus-ring"
-              data-testid="edit-profile-view-link"
+              className="body-small font-semibold text-foreground-strong underline underline-offset-4 hover:no-underline focus-ring"
             >
               {t("viewProfile")}
             </Link>
           )}
-        </header>
+        </div>
+      )}
 
-        {submitError && (
-          <div
-            className="rounded-input border border-error bg-error/10 p-card-padding-sm"
-            role="alert"
-          >
-            <p className="body-small font-semibold text-error-dark">{submitError}</p>
-          </div>
-        )}
-        {success && (
-          <div
-            className="flex flex-wrap items-center justify-between gap-element-gap rounded-input border border-success-border bg-success-light p-card-padding-sm"
-            role="status"
-          >
-            <p className="body-small font-semibold text-success-dark">{t("success")}</p>
-            {profileHref && (
-              <Link
-                href={profileHref}
-                className="body-small font-semibold text-foreground-strong underline underline-offset-4 hover:no-underline focus-ring"
-              >
-                {t("viewProfile")}
-              </Link>
-            )}
-          </div>
-        )}
-
+      <div className="card-bordered border-border/50 p-card-padding-sm md:p-card-padding">
         <EditProfileAvatar />
+      </div>
 
-        <form className="flex flex-col gap-section-y-sm" onSubmit={onSubmit} noValidate>
+      <form
+        className="card-bordered border-border/50 p-card-padding-sm md:p-card-padding flex flex-col gap-section-y-sm"
+        onSubmit={onSubmit}
+        noValidate
+      >
           <Input
             id="displayName"
             title={t("fields.displayName")}
@@ -299,24 +320,10 @@ export default function EditProfileForm({ redirectTo }: EditProfileFormProps) {
             )}
           </div>
 
-          <Button type="submit" variant="primary" className="w-full sm:w-auto sm:self-start" disabled={isSubmitting}>
-            {isSubmitting ? t("savingLabel") : t("submitLabel")}
-          </Button>
-        </form>
-
-        {/* Low on the page, like account actions on Luma and Meetup: the
-            navbar has no menu, so this and nothing else logs a user out. */}
-        <div className="border-t border-border pt-section-y-sm">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => logout()}
-            data-analytics-action="edit_profile_logout_cta"
-          >
-            {tAuth("logout")}
-          </Button>
-        </div>
-      </div>
+        <Button type="submit" variant="primary" className="w-full sm:w-auto sm:self-start" disabled={isSubmitting}>
+          {isSubmitting ? t("savingLabel") : t("submitLabel")}
+        </Button>
+      </form>
     </div>
   );
 }
