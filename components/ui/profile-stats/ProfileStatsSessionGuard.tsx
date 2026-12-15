@@ -72,7 +72,7 @@ export default function ProfileStatsSessionGuard({
 
   return (
     <div
-      className={`flex flex-col gap-section-y ${checkedAccount === undefined ? "invisible" : ""}`}
+      className={`flex flex-col gap-section-y-sm ${checkedAccount === undefined ? "invisible" : ""}`}
     >
       {children}
     </div>

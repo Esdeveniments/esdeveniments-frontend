@@ -10,8 +10,11 @@ import {
   ProfileStatsCoverageNote,
   ProfileStatsEventMeta,
 } from "./ProfileStatsEventNotes";
+import ProfileStatsHowCounted from "./ProfileStatsHowCounted";
 import ProfileStatsMetrics from "./ProfileStatsMetrics";
 import type { ProfileStatsDetailProps } from "types/props";
+
+const SURFACE_CLASS = "card-bordered border-border/50 overflow-hidden";
 
 export default function ProfileStatsDetail({
   window,
@@ -23,16 +26,23 @@ export default function ProfileStatsDetail({
 
   return (
     <>
-      <div className="flex flex-col gap-element-gap">
-        <ProfileStatsBackLink href={buildStatsOverviewHref(view)} label={t("back")} />
-        <div className="flex items-start gap-element-gap">
+      <ProfileStatsBackLink
+        href={buildStatsOverviewHref(view)}
+        label={t("back")}
+      />
+      <div
+        className={`${SURFACE_CLASS} flex flex-col gap-element-gap p-card-padding-sm md:p-card-padding sm:flex-row sm:items-center sm:justify-between`}
+      >
+        <div className="flex min-w-0 items-start gap-element-gap">
           <Thumbnail
             image={event.imageUrl ?? undefined}
             label={event.title}
             muted={event.phase === "past"}
           />
-          <div className="min-w-0 flex-1 flex flex-col gap-element-gap-sm">
-            <h1 className="heading-1 break-words">{event.title}</h1>
+          <div className="min-w-0 flex-1 flex flex-col gap-1">
+            <h1 className="heading-1 text-foreground-strong break-words">
+              {event.title}
+            </h1>
             <ProfileStatsEventMeta event={event} />
           </div>
         </div>
@@ -40,7 +50,7 @@ export default function ProfileStatsDetail({
           <Link
             href={`/e/${event.slug}`}
             prefetch={false}
-            className="btn-neutral self-start"
+            className="btn-neutral self-start sm:self-center shrink-0 whitespace-nowrap"
           >
             {t("viewEvent")}
           </Link>
@@ -48,20 +58,34 @@ export default function ProfileStatsDetail({
       </div>
       <section
         aria-labelledby="stats-event-summary"
-        className="flex flex-col gap-element-gap"
+        className={SURFACE_CLASS}
       >
-        <h2 id="stats-event-summary" className="heading-3">
-          {t("eventSummary")}
-        </h2>
-        <ProfileStatsDates window={window} lastRefreshedAt={lastRefreshedAt} />
-        {event.coverageStart && (
-          <ProfileStatsCoverageNote date={event.coverageStart} />
-        )}
+        <div className="flex flex-col gap-1 border-b border-border/40 px-card-padding-sm py-4 md:px-card-padding">
+          <div className="flex flex-wrap items-center justify-between gap-element-gap-sm">
+            <h2
+              id="stats-event-summary"
+              className="heading-3 text-foreground-strong"
+            >
+              {t("eventSummary")}
+            </h2>
+            <p className="badge-default">
+              <span className="sr-only">{t("period")}: </span>
+              {t("period7d")}
+            </p>
+          </div>
+          <ProfileStatsDates window={window} lastRefreshedAt={lastRefreshedAt} />
+          {event.coverageStart && (
+            <div className="mt-2 rounded-input bg-muted px-3 py-2">
+              <ProfileStatsCoverageNote date={event.coverageStart} />
+            </div>
+          )}
+        </div>
         <ProfileStatsMetrics
           views={event.views}
           websiteClicks={event.websiteClicks}
           favorites={event.favorites}
         />
+        <ProfileStatsHowCounted />
       </section>
     </>
   );

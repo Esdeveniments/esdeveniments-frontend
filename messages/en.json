@@ -624,7 +624,13 @@
     },
     "ProfileStats": {
       "title": "Statistics",
+      "subtitle": "See how your events perform and which ones attract the most interest.",
       "metaDescription": "Private statistics for your events.",
+      "colEvent": "Event",
+      "colDate": "Date",
+      "sidebarNav": "Account sections",
+      "sidebarFavorites": "Favorites",
+      "sidebarEditProfile": "Edit profile",
       "summaryTitle": "All your events",
       "period": "Period",
       "period7d": "7 days",

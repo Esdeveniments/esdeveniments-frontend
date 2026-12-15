@@ -18,7 +18,10 @@ export default async function ProfileStatsPage({
 
   return (
     <>
-      <h1 className="heading-1">{t("title")}</h1>
+      <header className="flex flex-col gap-1">
+        <h1 className="heading-1 text-foreground-strong">{t("title")}</h1>
+        <p className="body-small text-muted-foreground">{t("subtitle")}</p>
+      </header>
       <Suspense fallback={<ProfileStatsSkeleton variant="overview" />}>
         <ProfileStatsGate
           searchParams={searchParams}

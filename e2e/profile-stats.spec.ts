@@ -142,6 +142,38 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/perfil\/(?!me\b)[^/]+$/);
   });
 
+  test("non-complete metric statuses render distinctly from complete numbers", async ({ page }) => {
+    await loginViaUI(page, email!, password!);
+    await page.goto(BASE);
+    await expect(page.getByTestId("profile-stats-sidebar")).toBeVisible();
+
+    const completeRow = page.getByRole("link", { name: /Nit de jazz/ });
+    const partialRow = page.getByRole("link", { name: /Fira d'artesania de tardor/ });
+    const pendingRow = page.getByRole("link", { name: /Concert de Nadal/ });
+    const unavailableRow = page.getByRole("link", { name: /Exposició de fotografia local/ });
+
+    const completeColor = await completeRow
+      .locator('[data-metric-status="complete"]')
+      .first()
+      .evaluate((el) => getComputedStyle(el.querySelector(".tabular-nums")!).color);
+    const partialLabelColor = await partialRow
+      .getByText("Dades parcials")
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    const pendingColor = await pendingRow
+      .getByText("Dades pendents")
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    const unavailableColor = await unavailableRow
+      .getByText("Sense dades")
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+
+    expect(partialLabelColor).not.toBe(completeColor);
+    expect(pendingColor).not.toBe(completeColor);
+    expect(unavailableColor).not.toBe(completeColor);
+  });
+
   test("the retry state asks /api/auth/me and stays usable", async ({ page }) => {
     await loginViaUI(page, email!, password!);
     await page.goto(`${BASE}?escenari=error`);

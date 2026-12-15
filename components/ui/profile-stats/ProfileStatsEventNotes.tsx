@@ -5,15 +5,20 @@ import {
   formatStatsDay,
   formatStatsEventDates,
 } from "@utils/profile-stats-dates";
-import type { ProfileStatsEvent } from "types/api/profile-stats";
+import type { ProfileStatsEventMetaProps } from "types/props";
 import type { AppLocale } from "types/i18n";
 
 /** "12 de desembre · Sabadell · Proper", the line under an event title. */
-export function ProfileStatsEventMeta({ event }: { event: ProfileStatsEvent }) {
+export function ProfileStatsEventMeta({
+  event,
+  showDate = true,
+}: ProfileStatsEventMetaProps) {
   const t = useTranslations("Components.ProfileStats");
   const locale = useLocale() as AppLocale;
   const parts = [
-    formatStatsEventDates(event.startDate, event.endDate, locale),
+    showDate
+      ? formatStatsEventDates(event.startDate, event.endDate, locale)
+      : null,
     event.city,
     event.phase === "upcoming" ? t("phaseUpcoming") : t("phasePast"),
   ].filter(Boolean);

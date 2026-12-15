@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-type TestAccount = { id?: string; logtoId?: string; username?: string };
+type TestAccount = {
+  id?: string;
+  logtoId?: string;
+  name?: string;
+  username?: string;
+  avatarUrl?: string;
+  profileCompleted?: boolean;
+  profileEnrichmentFailed?: "auth";
+};
 type TestAuth = {
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -21,6 +29,7 @@ vi.mock("@components/hooks/useAuth", () => ({ useAuth: () => auth }));
 import ProfileStatsOverview from "@components/ui/profile-stats/ProfileStatsOverview";
 import ProfileStatsDetail from "@components/ui/profile-stats/ProfileStatsDetail";
 import ProfileStatsSessionGuard from "@components/ui/profile-stats/ProfileStatsSessionGuard";
+import ProfileStatsSidebar from "@components/ui/profile-stats/ProfileStatsSidebar";
 import ProfileStatsError from "@components/ui/profile-stats/ProfileStatsError";
 import ProfileStatsEntry from "@components/ui/profile/ProfileStatsEntry";
 import {
@@ -201,6 +210,39 @@ describe("ProfileStatsOverview", () => {
     renderOverview();
     const row = screen.getByRole("link", { name: new RegExp(nadal.title) });
     expect(within(row).getAllByText("Dades pendents")[0]).not.toHaveClass("badge-default");
+  });
+
+  it("keeps non-complete metric statuses visually distinct from complete figures", () => {
+    renderOverview();
+    const jazzRow = screen.getByRole("link", { name: new RegExp(jazz.title.slice(0, 20)) });
+    const completeValue = within(jazzRow).getByText("44");
+    expect(completeValue).toHaveClass("heading-4", "text-foreground-strong");
+
+    const firaRow = screen.getByRole("link", { name: new RegExp(fira.title) });
+    const partialValue = within(firaRow).getByText("21");
+    expect(partialValue).not.toHaveClass("heading-4");
+    expect(within(firaRow).getAllByText("Dades parcials")[0]).toHaveClass("text-warning-dark");
+
+    const nadalRow = screen.getByRole("link", { name: new RegExp(nadal.title) });
+    expect(within(nadalRow).getAllByText("Dades pendents")[0].parentElement).toHaveClass(
+      "text-muted-foreground",
+    );
+
+    const expoRow = screen.getByRole("link", { name: new RegExp(expo.title) });
+    expect(within(expoRow).getAllByText("Sense dades")[0]).toHaveClass(
+      "body-small",
+      "text-muted-foreground",
+    );
+
+    const cinemaRow = screen.getByRole("link", { name: new RegExp(cinema.title) });
+    expect(within(cinemaRow).getByText("0 registrats")).not.toHaveClass("heading-4");
+
+    cleanup();
+    render(<ProfileStatsDetail {...detailProps(fira)} />);
+    expect(screen.getAllByText("Dades parcials")[0]).toHaveClass(
+      "badge-default",
+      "text-warning-dark",
+    );
   });
 
   it("keeps the filters when a filter has no events", () => {
@@ -576,5 +618,63 @@ describe("ProfileStatsEntry", () => {
 
     render(<ProfileStatsEntry username="someone-else" />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProfileStatsSidebar", () => {
+  it("renders nothing for anonymous visitors or failed enrichment", () => {
+    auth = { isAuthenticated: false, isLoading: false, user: null };
+    const { unmount } = render(<ProfileStatsSidebar />);
+    expect(screen.queryByTestId("profile-stats-sidebar")).not.toBeInTheDocument();
+    unmount();
+
+    auth = {
+      isAuthenticated: true,
+      isLoading: false,
+      user: { id: "A", username: "sala-apolo", profileEnrichmentFailed: "auth" },
+    };
+    render(<ProfileStatsSidebar />);
+    expect(screen.queryByTestId("profile-stats-sidebar")).not.toBeInTheDocument();
+  });
+
+  it("shows organizer identity link and account sections with Estadístiques active", () => {
+    auth = {
+      isAuthenticated: true,
+      isLoading: false,
+      user: { id: "A", name: "Sala Apolo", username: "sala-apolo" },
+    };
+    render(<ProfileStatsSidebar />);
+    const sidebar = screen.getByTestId("profile-stats-sidebar");
+    expect(within(sidebar).getByRole("link", { name: /Sala Apolo/ })).toHaveAttribute(
+      "href",
+      "/perfil/sala-apolo",
+    );
+    expect(within(sidebar).getByText("@sala-apolo")).toBeInTheDocument();
+    const statsLink = within(sidebar).getByRole("link", { name: "Estadístiques" });
+    expect(statsLink).toHaveAttribute("aria-current", "page");
+    expect(statsLink).toHaveAttribute("href", "/perfil/me/estadistiques");
+    expect(within(sidebar).getByRole("link", { name: "Preferits" })).toHaveAttribute(
+      "href",
+      "/preferits",
+    );
+    expect(within(sidebar).getByRole("link", { name: "Edita el perfil" })).toHaveAttribute(
+      "href",
+      "/perfil/edita",
+    );
+    expect(within(sidebar).getAllByRole("link")).toHaveLength(4);
+  });
+
+  it("sends the identity link to profile edit while onboarding is incomplete", () => {
+    auth = {
+      isAuthenticated: true,
+      isLoading: false,
+      user: { id: "A", name: "Nova Sala", username: "nova-sala", profileCompleted: false },
+    };
+    render(<ProfileStatsSidebar />);
+    const sidebar = screen.getByTestId("profile-stats-sidebar");
+    expect(within(sidebar).getByRole("link", { name: /Nova Sala/ })).toHaveAttribute(
+      "href",
+      "/perfil/edita",
+    );
   });
 });
