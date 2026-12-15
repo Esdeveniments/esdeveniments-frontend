@@ -152,6 +152,18 @@ describe("AccountMobileNav", () => {
 });
 
 describe("AccountShellClient", () => {
+  it("reserves mobile nav space with a CSS-gated skeleton while auth is loading", () => {
+    auth = { isAuthenticated: false, isLoading: true, user: null };
+    const { container } = render(
+      <AccountShellClient active="catalog" showStats labels={LABELS}>
+        <p>Catalog</p>
+      </AccountShellClient>,
+    );
+    expect(container.querySelector(".account-sidebar-skeleton")).toBeInTheDocument();
+    expect(container.querySelector(".account-mobile-nav-skeleton")).toBeInTheDocument();
+    expect(screen.queryByTestId("account-mobile-nav")).not.toBeInTheDocument();
+  });
+
   it("keeps adaptive mode plain white without sidebar for guests, and adds workspace when signed in", () => {
     auth = { isAuthenticated: false, isLoading: false, user: null };
     const { container, rerender } = render(

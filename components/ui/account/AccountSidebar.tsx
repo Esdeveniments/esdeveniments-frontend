@@ -58,6 +58,22 @@ function buildNavItems(
   return items;
 }
 
+export function AccountMobileNavSkeleton({ showStats }: { showStats: boolean }) {
+  const keys = showStats ? (["a", "b", "c", "d"] as const) : (["a", "b", "c"] as const);
+  return (
+    <div
+      aria-hidden="true"
+      className="hidden account-mobile-nav-skeleton lg:hidden border-b border-border/50 bg-background"
+    >
+      <div className="flex w-full min-h-11 items-center justify-between sm:justify-start sm:gap-4 px-3 sm:px-section-x">
+        {keys.map((key) => (
+          <div key={key} className={`h-4 w-16 rounded ${SKELETON_BLOCK}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AccountMobileNav({
   active,
   showStats,

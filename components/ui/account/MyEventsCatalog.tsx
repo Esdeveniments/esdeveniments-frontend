@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
-import { CalendarDaysIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 import { Link } from "@i18n/routing";
 import Tabs from "@components/ui/common/tabs";
 import { buildPeriodTabItems } from "@components/partials/period-tabs";
@@ -81,15 +81,9 @@ export default async function MyEventsCatalog({
               )}
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-element-gap-sm">
-            <Link href="/publica" className="btn-primary">
-              <PlusIcon aria-hidden="true" className="h-4 w-4" />
-              {t("publishCta")}
-            </Link>
-            <Link href={secondaryEmptyHref} className="btn-neutral">
-              {secondaryEmptyLabel}
-            </Link>
-          </div>
+          <Link href={secondaryEmptyHref} className="btn-neutral">
+            {secondaryEmptyLabel}
+          </Link>
         </div>
       ) : (
         <div className="flex flex-col gap-3" data-testid="my-events-list">

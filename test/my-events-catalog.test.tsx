@@ -133,6 +133,23 @@ describe("MyEventsRow", () => {
     );
   });
 
+  it("renders Destacat once as a promote link on upcoming promoted rows", () => {
+    render(
+      <MyEventsRow
+        event={makeEvent({ isPromoted: true })}
+        status="upcoming"
+        locale="ca"
+        showStats={false}
+        labels={ROW_LABELS}
+      />,
+    );
+    expect(screen.getAllByText("Destacat")).toHaveLength(1);
+    expect(screen.getByTestId("my-events-promote-link")).toHaveAttribute(
+      "href",
+      "/e/concert-de-jazz/promote",
+    );
+  });
+
   it("hides Promote on past events and hides Stats when preview flag is off", () => {
     render(
       <MyEventsRow
@@ -151,7 +168,7 @@ describe("MyEventsRow", () => {
 });
 
 describe("MyEventsCatalog", () => {
-  it("offers publish and favorites links when upcoming and past are both empty", async () => {
+  it("offers favorites link without duplicating header publish CTA when upcoming and past are empty", async () => {
     const element = await MyEventsCatalog({
       events: [],
       status: "upcoming",
@@ -164,10 +181,7 @@ describe("MyEventsCatalog", () => {
     });
     render(element);
     const empty = screen.getByTestId("my-events-empty");
-    expect(within(empty).getByRole("link", { name: /Publica un acte/ })).toHaveAttribute(
-      "href",
-      "/publica",
-    );
+    expect(within(empty).queryByRole("link", { name: /Publica un acte/ })).not.toBeInTheDocument();
     expect(within(empty).getByRole("link", { name: "Ves als teus preferits" })).toHaveAttribute(
       "href",
       "/preferits",

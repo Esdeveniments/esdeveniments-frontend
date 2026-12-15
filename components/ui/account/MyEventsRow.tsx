@@ -35,23 +35,43 @@ export default function MyEventsRow({
       data-testid="my-events-row"
     >
       <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-5">
-        <Link
-          href={eventHref}
-          className="group flex min-w-0 items-center gap-3.5 rounded-input focus-ring"
-        >
-          <Thumbnail
-            image={event.imageUrl ?? undefined}
-            label={event.title}
-            muted={isPast}
-          />
+        <div className="flex min-w-0 items-center gap-3.5">
+          <Link
+            href={eventHref}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="shrink-0 rounded-card"
+          >
+            <Thumbnail
+              image={event.imageUrl ?? undefined}
+              label={event.title}
+              muted={isPast}
+            />
+          </Link>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="body-normal font-semibold text-foreground-strong group-hover:text-primary transition-colors line-clamp-2 min-w-0">
-                {event.title}
+              <h2 className="body-normal font-semibold text-foreground-strong line-clamp-2 min-w-0">
+                <Link
+                  href={eventHref}
+                  className="hover:text-primary transition-colors rounded focus-ring"
+                >
+                  {event.title}
+                </Link>
               </h2>
-              {event.isPromoted && (
-                <span className="badge-primary shrink-0">{labels.promoted}</span>
-              )}
+              {event.isPromoted &&
+                (isPast ? (
+                  <span className="badge-primary shrink-0">
+                    {labels.promoted}
+                  </span>
+                ) : (
+                  <Link
+                    href={`/e/${encodeURIComponent(event.slug)}/promote`}
+                    className="badge-primary shrink-0 hover:opacity-90 transition-opacity focus-ring"
+                    data-testid="my-events-promote-link"
+                  >
+                    {labels.promoted}
+                  </Link>
+                ))}
             </div>
             {place && (
               <p className="body-small text-muted-foreground truncate mt-0.5">
@@ -59,7 +79,7 @@ export default function MyEventsRow({
               </p>
             )}
           </div>
-        </Link>
+        </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 md:gap-x-6">
           <div className="min-w-[6.5rem]">
@@ -83,14 +103,14 @@ export default function MyEventsRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
-          {!isPast && (
+          {!isPast && !event.isPromoted && (
             <Link
               href={`/e/${encodeURIComponent(event.slug)}/promote`}
-              className={`${event.isPromoted ? "btn-neutral" : "btn-primary"} btn-sm whitespace-nowrap`}
+              className="btn-outline btn-sm whitespace-nowrap"
               data-testid="my-events-promote-link"
             >
               <MegaphoneIcon aria-hidden="true" className="h-4 w-4" />
-              {event.isPromoted ? labels.promoted : labels.promote}
+              {labels.promote}
             </Link>
           )}
           <div className="flex items-center gap-1.5">

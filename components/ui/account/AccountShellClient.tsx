@@ -2,7 +2,10 @@
 
 import { useAuth } from "@components/hooks/useAuth";
 import type { AccountShellClientProps } from "types/props";
-import AccountSidebar, { AccountMobileNav } from "./AccountSidebar";
+import AccountSidebar, {
+  AccountMobileNav,
+  AccountMobileNavSkeleton,
+} from "./AccountSidebar";
 
 export default function AccountShellClient({
   active,
@@ -46,8 +49,12 @@ export default function AccountShellClient({
     <div className={outerClass} data-account-workspace={hasAccountNav ? "true" : undefined}>
       <AccountSidebar active={active} showStats={showStats} labels={labels} />
       <div className="flex min-w-0 flex-1 flex-col">
-        {hasAccountNav && (
-          <AccountMobileNav active={active} showStats={showStats} labels={labels} />
+        {isLoading ? (
+          <AccountMobileNavSkeleton showStats={showStats} />
+        ) : (
+          hasAccountNav && (
+            <AccountMobileNav active={active} showStats={showStats} labels={labels} />
+          )
         )}
         <div className={contentOuterClass}>
           <div className={contentInnerClass}>{children}</div>

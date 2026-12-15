@@ -46,7 +46,7 @@ describe("getProfileCaseRedirect", () => {
 
 describe("isMissingProfilePath", () => {
   it.each(["/perfil/edita", "/perfil/me", "/es/perfil/me"])(
-    "skips reserved owner route %s without hitting backend",
+    "skips bare reserved owner route %s without hitting backend",
     async (path) => {
       isProfileMissingMock.mockReset();
       const request = new NextRequest(`https://www.esdeveniments.cat${path}`);
@@ -55,4 +55,13 @@ describe("isMissingProfilePath", () => {
       expect(isProfileMissingMock).not.toHaveBeenCalled();
     },
   );
+
+  it("still checks /perfil/me/passats so it keeps its hard 404", async () => {
+    isProfileMissingMock.mockReset();
+    isProfileMissingMock.mockResolvedValue(true);
+    const request = new NextRequest("https://www.esdeveniments.cat/perfil/me/passats");
+    const { pathnameWithoutLocale } = stripLocalePrefix(request.nextUrl.pathname);
+    expect(await isMissingProfilePath(request, pathnameWithoutLocale)).toBe(true);
+    expect(isProfileMissingMock).toHaveBeenCalledWith("me");
+  });
 });
