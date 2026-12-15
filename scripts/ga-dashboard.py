@@ -782,13 +782,18 @@ def compute_behavior(d, days):
     pub_success = publish_metric("publish_success", 1, "users")
     pub_errors = publish_metric("publish_error", 0, "count")
 
-    # Zero-result searches
+    # Zero-result searches. `count` is search_results_loaded events (one per
+    # listing mount), so users is the demand signal.
     zero_results = []
     for dims, mets in d.get("search_results", []):
         term = dims[0]
         results = dims[1] if len(dims) > 1 else ""
         if results == "0" and term != "(not set)":
-            zero_results.append({"term": term, "count": safe_int(mets[0])})
+            zero_results.append({
+                "term": term,
+                "count": safe_int(mets[0]),
+                "users": safe_int(mets[1]) if len(mets) > 1 else 0,
+            })
 
     b = {
         "total_users": total_users,
@@ -825,8 +830,9 @@ def compute_behavior(d, days):
                  events_map.get(ev, {}).get("users", 0))
             for ev in MONETIZATION_EVENTS
         },
-        "zero_result_searches": sorted(zero_results,
-                                       key=lambda x: x["count"], reverse=True)[:10],
+        "zero_result_searches": sorted(
+            zero_results, key=lambda x: (x["users"], x["count"]),
+            reverse=True)[:10],
     }
 
     # Identify biggest bottleneck (Theory of Constraints). A stage is a
@@ -1086,12 +1092,6 @@ def generate_actions(d):
                         f"{b['bottleneck_msg']} "
                         f"Fixing this → +{gain} actions/month."))
 
-    zrs = b.get("zero_result_searches", [])
-    if len(zrs) >= 3:
-        terms = ", ".join(r["term"] for r in zrs[:5])
-        actions.append(("P1", f"{len(zrs)} failed searches",
-                        f"Content gaps: {terms}"))
-
     adopt = b.get("adoption", {})
     if adopt.get("share", 0) < 0.003 and adopt.get("calendar", 0) < 0.003:
         actions.append(("P2", "Share & Calendar nearly unused",
@@ -1109,7 +1109,8 @@ def generate_actions(d):
                         f"Only {pub['conversion']:.0%} conversion. "
                         f"{pub['errors']} errors."))
 
-    # Content-market fit gaps with high demand
+    # Content-market fit gaps with high demand. This is the only zero-result
+    # alert: a count of failed terms alone fired on one user per term (#929).
     gaps = [c for c in b.get("content_fit", [])
             if c["fit"].startswith("🔴")
             and c.get("users", 0) >= CONTENT_GAP_MIN_USERS]
@@ -1313,7 +1314,7 @@ def render_text(d, days, sections):
         if zrs:
             print(f"\n  🔍 Failed searches (0 results):")
             for r in zrs[:5]:
-                print(f"    {r['count']:>4}x  {r['term']}")
+                print(f"    {r['users']:>4} users  {r['count']:>4} loads  {r['term']}")
 
         # ── Section Visibility (detail page) ──
         sv = d.get("section_views", [])
@@ -1370,7 +1371,7 @@ def render_text(d, days, sections):
         fits = b.get("content_fit", [])
         if fits:
             print(f"\n  🎯 Content-Market Fit (search demand vs results)")
-            print(f"    {'Searches':>8}  {'Users':>5}  {'Results':>8}  {'Fit':>6}  Term")
+            print(f"    {'Loads':>8}  {'Users':>5}  {'Results':>8}  {'Fit':>6}  Term")
             print(f"    {'─'*8}  {'─'*5}  {'─'*8}  {'─'*6}  {'─'*30}")
             for f in fits[:10]:
                 print(f"    {f['searches']:>8}  {f.get('users', 0):>5}  "
@@ -1543,10 +1544,13 @@ def render_markdown(d, days):
         if zrs:
             L.append("### 🔍 Failed Searches (0 results)")
             L.append("")
-            L.append("| Term | Searches |")
-            L.append("|------|-------:|")
+            L.append("| Term | Users | Loads |")
+            L.append("|------|------:|------:|")
             for r in zrs[:8]:
-                L.append(f"| {r['term']} | {r['count']} |")
+                L.append(f"| {r['term']} | {r['users']} | {r['count']} |")
+            L.append("")
+            L.append("> Loads = `search_results_loaded` events, one per listing "
+                     "mount with `?search=`. Users is the demand signal.")
             L.append("")
 
         # ── Section Visibility ──
@@ -1621,7 +1625,7 @@ def render_markdown(d, days):
         if fits:
             L.append("### 🎯 Content-Market Fit")
             L.append("")
-            L.append("| Term | Searches | Users | Results | Fit |")
+            L.append("| Term | Loads | Users | Results | Fit |")
             L.append("|------|--------:|------:|--------:|-----|")
             for f in fits[:10]:
                 L.append(f"| {f['term']} | {f['searches']} | {f.get('users', 0)} | "
