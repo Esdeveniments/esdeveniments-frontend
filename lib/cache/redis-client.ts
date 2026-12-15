@@ -99,6 +99,12 @@ async function getClient(): Promise<ReturnType<typeof createClient> | null> {
   return globalForRedis.__appRedis;
 }
 
+export async function getAppRedisClient(): Promise<
+  ReturnType<typeof createClient> | null
+> {
+  return getClient();
+}
+
 export async function cacheGetJson<T>(key: string): Promise<T | null> {
   try {
     const client = await getClient();

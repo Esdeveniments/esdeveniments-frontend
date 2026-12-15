@@ -156,4 +156,79 @@ test.describe("Embeddable Agenda Widget", () => {
       await new Promise<void>((resolve) => hostServer.close(() => resolve()));
     }
   });
+
+  test("place page CTA links to /embed?place=cardedeu, builder renders FAQ + FAQPage JSON-LD, and AI/telemetry routes work", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/cardedeu", { waitUntil: "load" });
+    const ctaSection = page.getByTestId("place-embed-cta");
+    await expect(ctaSection).toBeVisible({ timeout: 15000 });
+    const ctaLink = ctaSection.locator("a").first();
+    await expect(ctaLink).toHaveAttribute("href", /\/embed\?place=cardedeu$/);
+    await expect(ctaLink).toHaveAttribute(
+      "data-analytics-event-name",
+      "embed_place_cta_click"
+    );
+
+    await ctaLink.click();
+    await page.waitForURL(/\/embed\?place=cardedeu/);
+    await expect(page.getByTestId("embed-code-output")).toContainText(
+      'data-place="cardedeu"',
+      { timeout: 15000 }
+    );
+    await expect(page.getByTestId("embed-preview-iframe")).toHaveAttribute(
+      "src",
+      /^\/embed\/cardedeu/
+    );
+
+    const faqSection = page.getByTestId("embed-faq-section");
+    await expect(faqSection).toBeVisible();
+    const faqItems = faqSection.locator("details");
+    await expect(faqItems).toHaveCount(4);
+    await faqItems.first().locator("summary").click();
+    await expect(faqItems.first()).toHaveAttribute("open", "");
+
+    const faqJsonLd = await page
+      .locator('script#embed-faq-schema[type="application/ld+json"]')
+      .textContent();
+    expect(faqJsonLd).toContain('"@type":"FAQPage"');
+
+    const [embedMdRes, llmsRes, indexMdRes] = await Promise.all([
+      request.get("/embed.md"),
+      request.get("/llms.txt"),
+      request.get("/index.md"),
+    ]);
+    expect(embedMdRes.status()).toBe(200);
+    expect(await embedMdRes.text()).toContain("Free Cultural Agenda Widget");
+    expect(llmsRes.status()).toBe(200);
+    expect(await llmsRes.text()).toContain("/embed.md");
+    expect(indexMdRes.status()).toBe(200);
+    expect(await indexMdRes.text()).toContain("/embed");
+
+    const preflightRes = await request.fetch("/api/embed/ping", {
+      method: "OPTIONS",
+    });
+    expect(preflightRes.status()).toBe(204);
+    expect(preflightRes.headers()["access-control-allow-origin"]).toBe("*");
+
+    const pingRes = await request.post("/api/embed/ping", {
+      headers: {
+        origin: "https://hotelmolicardedeu.com",
+        "content-type": "text/plain;charset=UTF-8",
+      },
+      data: JSON.stringify({
+        place: "cardedeu",
+        layout: "list",
+        theme: "auto",
+        locale: "ca",
+        mode: "container",
+      }),
+    });
+    expect(pingRes.status()).toBe(204);
+    expect(pingRes.headers()["access-control-allow-origin"]).toBe("*");
+
+    const unauthStatsRes = await request.get("/api/embed/stats");
+    expect(unauthStatsRes.status()).toBe(401);
+  });
 });

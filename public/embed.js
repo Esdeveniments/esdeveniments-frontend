@@ -299,6 +299,74 @@
     } else {
       anchorEl.appendChild(iframe);
     }
+
+    sendTelemetryPing(
+      origin,
+      hostAttr,
+      place,
+      anchorEl.getAttribute("data-layout") || "list",
+      theme,
+      lang,
+      isScriptTag
+    );
+  }
+
+  function sendTelemetryPing(
+    origin,
+    host,
+    place,
+    layout,
+    theme,
+    locale,
+    isScriptTag
+  ) {
+    try {
+      if (!host || !place) return;
+      var pageHost = (window.location && window.location.hostname) || "";
+      if (
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host === "[::1]" ||
+        pageHost === "localhost" ||
+        pageHost === "127.0.0.1" ||
+        pageHost === "[::1]" ||
+        (window.location && window.location.origin === origin)
+      ) {
+        return;
+      }
+      var pinged = (window.__esdevenimentsEmbedPinged =
+        window.__esdevenimentsEmbedPinged || {});
+      var dedupeKey = host + "|" + place;
+      if (pinged[dedupeKey]) return;
+      pinged[dedupeKey] = 1;
+
+      var pingUrl = origin + "/api/embed/ping";
+      var body = JSON.stringify({
+        host: host,
+        place: place,
+        layout: layout,
+        theme: theme,
+        locale: locale,
+        mode: isScriptTag ? "script" : "container",
+      });
+
+      if (navigator && typeof navigator.sendBeacon === "function") {
+        var sent = navigator.sendBeacon(
+          pingUrl,
+          new Blob([body], { type: "text/plain;charset=UTF-8" })
+        );
+        if (sent) return;
+      }
+      if (typeof fetch === "function") {
+        fetch(pingUrl, {
+          method: "POST",
+          body: body,
+          mode: "cors",
+          keepalive: true,
+          credentials: "omit",
+        }).catch(function () {});
+      }
+    } catch (e) {}
   }
 
   if (!window.__esdevenimentsEmbedListener) {

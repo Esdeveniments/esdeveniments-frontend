@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { getTranslations } from "next-intl/server";
 import { getSiteUrl } from "@config/index";
 import { fetchPlaceBySlug } from "@lib/api/places";
@@ -36,6 +37,26 @@ function buildServiceUnavailableResponse(): NextResponse {
   return unavailable;
 }
 
+function reportWidgetOutage(
+  error: unknown,
+  failure: "place_lookup" | "events_fetch",
+  place: string,
+  locale: string
+): void {
+  const errObj =
+    error instanceof Error ? error : new Error(String(error ?? failure));
+  if (process.env.NODE_ENV === "production") {
+    Sentry.captureException(errObj, {
+      tags: {
+        route: "/widget/[locale]/[place]",
+        failure,
+        place,
+        locale,
+      },
+    });
+  }
+}
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ locale: string; place: string }> }
@@ -49,12 +70,14 @@ export async function GET(
   );
 
   const isCatalunya = config.place === "catalunya";
+  let placeLookupError: unknown = null;
   let placeLookupFailed = false;
   const [placeDto, tWidget, tCategories] = await Promise.all([
     isCatalunya
       ? Promise.resolve(null)
-      : fetchPlaceBySlug(config.place).catch(() => {
+      : fetchPlaceBySlug(config.place).catch((error) => {
           placeLookupFailed = true;
+          placeLookupError = error;
           return null;
         }),
     getTranslations({ locale, namespace: "Components.EmbedWidget" }),
@@ -62,6 +85,7 @@ export async function GET(
   ]);
 
   if (placeLookupFailed) {
+    reportWidgetOutage(placeLookupError, "place_lookup", config.place, locale);
     return buildServiceUnavailableResponse();
   }
 
@@ -121,7 +145,8 @@ export async function GET(
         dateRangeFactory: twoWeeksDefaultCached,
       },
     });
-  } catch {
+  } catch (error) {
+    reportWidgetOutage(error, "events_fetch", config.place, locale);
     return buildServiceUnavailableResponse();
   }
 

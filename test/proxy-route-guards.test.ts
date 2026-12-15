@@ -207,6 +207,11 @@ describe("ORIGIN_CHECK_EXEMPT routes bypass origin checking", () => {
     expect(ORIGIN_CHECK_EXEMPT.has("/api/health")).toBe(true);
   });
 
+  it("embed ping is exempt from origin check (cross-origin partner beacon)", () => {
+    expect(ORIGIN_CHECK_EXEMPT.has("/api/embed/ping")).toBe(true);
+    expect(PUBLIC_API_EXACT_PATHS).toContain("/api/embed/ping");
+  });
+
   it("sponsor checkout is NOT exempt (requires origin check)", () => {
     expect(ORIGIN_CHECK_EXEMPT.has("/api/sponsors/checkout")).toBe(false);
   });
