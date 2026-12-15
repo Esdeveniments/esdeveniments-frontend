@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       loc: `${siteUrl}/qui-som`,
       alternates: buildAlternateLinks(`${siteUrl}/qui-som`),
     },
-    ...["/developers", "/developers/mcp"].map((path) => ({
+    ...["/developers", "/developers/mcp", "/embed"].map((path) => ({
       loc: `${siteUrl}${path}`,
       alternates: buildAlternateLinks(`${siteUrl}${path}`),
     })),

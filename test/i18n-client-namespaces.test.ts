@@ -381,6 +381,10 @@ const ROUTE_SCOPES: Record<
       "components/ui/sponsor/SponsorUploadPageClient.tsx",
     ],
   },
+  embed: {
+    layouts: ["app/[locale]/embed/layout.tsx"],
+    files: ["components/ui/embed/"],
+  },
 };
 
 // Scopes whose layout sits above all of this scope's layouts (event wraps

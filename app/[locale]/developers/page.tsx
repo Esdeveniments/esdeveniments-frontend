@@ -155,6 +155,18 @@ const DevelopersPage: NextPage = async () => {
           </section>
 
           <section className="stack gap-3">
+            <h2 className="heading-3">{t("widgetTitle")}</h2>
+            <p className="body-normal text-foreground/80">{t("widgetBody")}</p>
+            <Link
+              href="/embed"
+              prefetch={false}
+              className="btn-outline w-fit transition-interactive"
+            >
+              {t("widgetLink")}
+            </Link>
+          </section>
+
+          <section className="stack gap-3">
             <h2 className="heading-3">{t("writesTitle")}</h2>
             <p className="body-normal text-foreground/80">{t("writesBody")}</p>
             <DocsCodeBlock code={IDEMPOTENT_WRITE} />

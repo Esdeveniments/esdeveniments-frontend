@@ -107,6 +107,7 @@ export const ROUTE_CLIENT_PATHS: Record<RouteMessagesScope, readonly string[]> =
     "Sponsorship.upload",
     "Sponsorship.uploadPage",
   ],
+  embed: ["Components.EmbedBuilder"],
 };
 
 // Copies the value at `keys` from source into target. "*" matches every child.
