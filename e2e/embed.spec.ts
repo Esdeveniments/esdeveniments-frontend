@@ -33,7 +33,7 @@ test.describe("Embeddable Agenda Widget", () => {
     const placeInput = page.getByTestId("embed-place-input");
     await placeInput.focus();
     await placeInput.fill("Cardedeu");
-    await placeInput.press("Enter");
+    await page.getByRole("option", { name: /Cardedeu/i }).first().locator("button").click();
 
     const codeOut = page.getByTestId("embed-code-output");
     await expect(codeOut).toContainText("embed.js");
@@ -41,8 +41,8 @@ test.describe("Embeddable Agenda Widget", () => {
     await expect(codeOut).toContainText('data-place="cardedeu"');
     await expect(codeOut).toContainText('data-layout="cards"');
     await expect(codeOut).toContainText('data-accent="#99A797"');
-    await expect(codeOut).toContainText('data-radius="md"');
-    await expect(codeOut).toContainText('data-font="sans"');
+    await expect(codeOut).not.toContainText("data-radius=");
+    await expect(codeOut).not.toContainText("data-font=");
     await expect(codeOut).toContainText('rel="noopener"');
 
     await page.getByTestId("embed-tab-iframe").click();
@@ -114,6 +114,7 @@ test.describe("Embeddable Agenda Widget", () => {
           <a class="btn-primary">Reserva</a>
           <div class="esdeveniments-widget" data-place="catalunya" data-limit="3"><a href="${origin}/catalunya" target="_blank" rel="noopener">Agenda cultural de Catalunya a Esdeveniments.cat</a></div>
           <script src="${origin}/embed.js" async></script>
+          <script src="https://www.instagram.com/embed.js" type="application/x-dummy"></script>
         </body>
       </html>`;
 
@@ -134,6 +135,7 @@ test.describe("Embeddable Agenda Widget", () => {
       const iframe = page.locator('iframe[src*="/embed/catalunya"]');
       await expect(iframe).toBeVisible({ timeout: 15000 });
       const src = await iframe.getAttribute("src");
+      expect(src?.startsWith(`${origin}/embed/catalunya`)).toBe(true);
       expect(src).toContain("accent=99A797");
       expect(src).toContain("bg=FFFFFF");
       expect(src).toContain("font=sans");

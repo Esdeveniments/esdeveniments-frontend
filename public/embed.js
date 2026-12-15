@@ -6,22 +6,28 @@
 (function () {
   "use strict";
 
+  var DEFAULT_ORIGIN = "https://www.esdeveniments.cat";
   var DEFAULT_LOCALE = "ca";
   var SUPPORTED_LOCALES = { ca: 1, es: 1, en: 1 };
-  var frames = (window.__esdevenimentsEmbedFrames =
-    window.__esdevenimentsEmbedFrames || {});
-  function nextId() {
-    window.__esdevenimentsEmbedSeq = (window.__esdevenimentsEmbedSeq || 0) + 1;
-    return "esd-" + window.__esdevenimentsEmbedSeq;
-  }
-
   function resolveOrigin(scriptEl) {
     try {
       if (scriptEl && scriptEl.src) {
         return new URL(scriptEl.src).origin;
       }
     } catch (e) {}
-    return "https://www.esdeveniments.cat";
+    return DEFAULT_ORIGIN;
+  }
+
+  var CURRENT_SCRIPT = document.currentScript;
+  var LOADER_ORIGIN =
+    CURRENT_SCRIPT && CURRENT_SCRIPT.src
+      ? resolveOrigin(CURRENT_SCRIPT)
+      : null;
+  var frames = (window.__esdevenimentsEmbedFrames =
+    window.__esdevenimentsEmbedFrames || {});
+  function nextId() {
+    window.__esdevenimentsEmbedSeq = (window.__esdevenimentsEmbedSeq || 0) + 1;
+    return "esd-" + window.__esdevenimentsEmbedSeq;
   }
 
   function parseRgb(colorStr) {
@@ -309,23 +315,32 @@
     });
   }
 
+  function resolveContainerOrigin() {
+    if (LOADER_ORIGIN) return LOADER_ORIGIN;
+    var ownScripts = document.querySelectorAll(
+      'script[src*="esdeveniments"][src*="embed.js"], script[data-place][src*="embed.js"]'
+    );
+    if (ownScripts.length > 0) {
+      return resolveOrigin(ownScripts[ownScripts.length - 1]);
+    }
+    return DEFAULT_ORIGIN;
+  }
+
   function init() {
-    var scripts = document.querySelectorAll('script[src*="embed.js"]');
-    var defaultOrigin = "https://www.esdeveniments.cat";
-    for (var i = 0; i < scripts.length; i++) {
-      var sc = scripts[i];
-      var scOrigin = resolveOrigin(sc);
-      defaultOrigin = scOrigin;
-      if (sc.hasAttribute("data-place")) {
-        mountWidget(sc, true, scOrigin);
-      }
+    var scriptWidgets = document.querySelectorAll(
+      'script[data-place][src*="embed.js"]'
+    );
+    for (var i = 0; i < scriptWidgets.length; i++) {
+      var sc = scriptWidgets[i];
+      mountWidget(sc, true, resolveOrigin(sc));
     }
 
+    var containerOrigin = resolveContainerOrigin();
     var containers = document.querySelectorAll(
       ".esdeveniments-widget[data-place]"
     );
     for (var j = 0; j < containers.length; j++) {
-      mountWidget(containers[j], false, defaultOrigin);
+      mountWidget(containers[j], false, containerOrigin);
     }
   }
 

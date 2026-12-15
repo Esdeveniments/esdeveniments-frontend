@@ -166,6 +166,7 @@ export default function EmbedPlaceAutocomplete({
                 >
                   <button
                     type="button"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       selectPlace(item.slug);
                       inputRef.current?.focus();

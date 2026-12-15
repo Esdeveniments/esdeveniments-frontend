@@ -87,8 +87,12 @@ export function buildEmbedSnippets(
   if (surface) containerAttrs.push(["data-surface", `#${surface}`]);
   if (text) containerAttrs.push(["data-text", `#${text}`]);
 
-  containerAttrs.push(["data-radius", config.radius]);
-  containerAttrs.push(["data-font", config.font]);
+  if (config.theme !== "auto" || config.radius !== "md") {
+    containerAttrs.push(["data-radius", config.radius]);
+  }
+  if (config.theme !== "auto" || config.font !== "sans") {
+    containerAttrs.push(["data-font", config.font]);
+  }
   if (config.title?.trim()) {
     containerAttrs.push([
       "data-title",

@@ -115,8 +115,8 @@ describe("embed validation & snippets", () => {
     expect(result.scriptSnippet).toContain('class="esdeveniments-widget"');
     expect(result.scriptSnippet).toContain('data-place="cardedeu"');
     expect(result.scriptSnippet).toContain('data-accent="#99A797"');
-    expect(result.scriptSnippet).toContain('data-radius="md"');
-    expect(result.scriptSnippet).toContain('data-font="sans"');
+    expect(result.scriptSnippet).not.toContain("data-radius=");
+    expect(result.scriptSnippet).not.toContain("data-font=");
     expect(result.scriptSnippet).toContain(
       '<a href="https://www.esdeveniments.cat/cardedeu" target="_blank" rel="noopener">Agenda &quot;Cardedeu&quot; &lt;test&gt;</a>'
     );
@@ -162,5 +162,28 @@ describe("embed validation & snippets", () => {
     expect(enRes.iframeSnippet).toContain(
       'href="https://www.esdeveniments.cat/en/catalunya"'
     );
+  });
+
+  it("emits data-radius and data-font when theme is explicit or style differs from defaults", () => {
+    const explicitLight = buildEmbedSnippets(
+      "https://www.esdeveniments.cat",
+      { ...createDefaultEmbedConfig("ca", "cardedeu"), theme: "light" },
+      "Agenda cultural de Cardedeu a Esdeveniments.cat"
+    );
+    expect(explicitLight.scriptSnippet).toContain('data-radius="md"');
+    expect(explicitLight.scriptSnippet).toContain('data-font="sans"');
+
+    const autoCustomStyle = buildEmbedSnippets(
+      "https://www.esdeveniments.cat",
+      {
+        ...createDefaultEmbedConfig("ca", "cardedeu"),
+        theme: "auto",
+        radius: "lg",
+        font: "serif",
+      },
+      "Agenda cultural de Cardedeu a Esdeveniments.cat"
+    );
+    expect(autoCustomStyle.scriptSnippet).toContain('data-radius="lg"');
+    expect(autoCustomStyle.scriptSnippet).toContain('data-font="serif"');
   });
 });
