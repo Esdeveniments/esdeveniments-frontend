@@ -88,9 +88,24 @@ const EmbedPage: NextPage = async () => {
     { name: t("heading"), url: pageUrl },
   ]);
 
+  const faqKeys = ["free", "platforms", "colors", "updates"] as const;
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqKeys.map((key) => ({
+      "@type": "Question",
+      name: t(`faq.items.${key}.question`),
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: t(`faq.items.${key}.answer`),
+      },
+    })),
+  };
+
   return (
     <>
       <JsonLdServer id="embed-page-schema" data={schema} />
+      <JsonLdServer id="embed-faq-schema" data={faqSchema} />
       {breadcrumbs && (
         <JsonLdServer id="embed-breadcrumb-schema" data={breadcrumbs} />
       )}
@@ -137,6 +152,42 @@ const EmbedPage: NextPage = async () => {
                 <p className="body-small text-muted-foreground">
                   {t("benefitUniversalBody")}
                 </p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            data-testid="embed-faq-section"
+            aria-labelledby="embed-faq-heading"
+            className="pt-6 border-t border-border"
+          >
+            <div className="stack gap-4 max-w-3xl">
+              <h2
+                id="embed-faq-heading"
+                className="heading-2 text-foreground-strong"
+              >
+                {t("faq.title")}
+              </h2>
+              <div className="stack gap-3">
+                {faqKeys.map((key) => (
+                  <details
+                    key={key}
+                    className="details-animated card-bordered card-body group"
+                  >
+                    <summary className="heading-4 cursor-pointer list-none flex justify-between items-center gap-3 text-foreground-strong">
+                      <span>{t(`faq.items.${key}.question`)}</span>
+                      <span
+                        aria-hidden="true"
+                        className="text-muted-foreground shrink-0 group-open:rotate-180 transition-transform duration-normal ease-out-strong"
+                      >
+                        ▼
+                      </span>
+                    </summary>
+                    <p className="body-normal text-muted-foreground mt-3">
+                      {t(`faq.items.${key}.answer`)}
+                    </p>
+                  </details>
+                ))}
               </div>
             </div>
           </section>

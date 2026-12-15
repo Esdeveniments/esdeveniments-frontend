@@ -106,6 +106,7 @@
       "contactHeading": "Contact",
       "contactBody": "For partnerships, press, or questions, email us.",
       "contactCta": "Email us",
+      "embedCta": "Free widget for your website",
       "teamHeading": "Our team",
       "linkedin": "LinkedIn"
     },
@@ -151,7 +152,28 @@
       "benefitFreshTitle": "Always fresh, zero upkeep",
       "benefitFreshBody": "New local events appear automatically as soon as they are published. When a small town has no events today, nearby comarca plans fill in cleanly.",
       "benefitUniversalTitle": "Works on any website",
-      "benefitUniversalBody": "Drop in a one-line smart script or a pure HTML iframe on WordPress, Wix, Squarespace, Webflow or static HTML, with no cookies and no ads."
+      "benefitUniversalBody": "Drop in a one-line smart script or a pure HTML iframe on WordPress, Wix, Squarespace, Webflow or static HTML, with no cookies and no ads.",
+      "faq": {
+        "title": "Frequently asked questions",
+        "items": {
+          "free": {
+            "question": "Is the widget free? Do I need an account or API key?",
+            "answer": "Yes, it is 100% free for hotels, campsites, town portals, associations, blogs and local media. No account or API key is needed: just copy the snippet and paste it onto your site."
+          },
+          "platforms": {
+            "question": "How do I add it to WordPress, Wix, Squarespace or Webflow?",
+            "answer": "Add a Custom HTML or Embed Code block and paste the snippet from the Smart script tab. If your CMS restricts external scripts, use the Pure HTML iframe tab instead."
+          },
+          "colors": {
+            "question": "How does automatic color and style matching work?",
+            "answer": "When you paste your website URL in the builder or leave theme set to Auto in the smart script, the widget detects your primary accent color, background, font family and corner radius, then enforces WCAG AA contrast so text stays readable. The pure HTML iframe uses the styles you configured or previously detected from your URL."
+          },
+          "updates": {
+            "question": "How often do events update, and what if my town has none?",
+            "answer": "The widget pulls live updates from Esdeveniments.cat automatically with zero maintenance. If a town has no upcoming events, the widget automatically falls back to nearby comarca events, and to events across Catalonia if the comarca is also empty."
+          }
+        }
+      }
     },
     "DevelopersMcp": {
       "metaTitle": "Esdeveniments.cat MCP server",
@@ -1405,6 +1427,14 @@
       "town": "Festa Major {placeOf}",
       "region": "Festes majors {placeOf}"
     },
+    "PlaceEmbedCta": {
+      "ariaLabel": "Website agenda widget",
+      "titlePlace": "Want the agenda {placeOf} on your website?",
+      "titleCatalunya": "Want Catalonia's cultural agenda on your website?",
+      "descriptionPlace": "Running a hotel, campsite, business or local site {placeIn}? Embed this agenda for free. It adapts to your design colors and updates automatically.",
+      "descriptionCatalunya": "Embed a live cultural agenda for hotels, campsites, blogs or local portals for free. It adapts to your website colors automatically.",
+      "cta": "Configure free widget"
+    },
     "EventsMap": {
       "loading": "Loading map…",
       "error": "The map couldn't load.",
@@ -2228,7 +2258,8 @@
       "tryAgain": "Try again",
       "backHome": "Back to home"
     },
-    "backToHome": "Back to home"
+    "backToHome": "Back to home",
+    "embedCta": "Embed this agenda on your website for free"
   },
   "Auth": {
     "login": {

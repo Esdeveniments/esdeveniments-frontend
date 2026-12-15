@@ -106,6 +106,7 @@
       "contactHeading": "Contacte",
       "contactBody": "Per a col·laboracions, premsa o dubtes, escriu-nos.",
       "contactCta": "Escriu-nos",
+      "embedCta": "Widget gratuït per al teu web",
       "teamHeading": "El nostre equip",
       "linkedin": "LinkedIn"
     },
@@ -151,7 +152,28 @@
       "benefitFreshTitle": "Sempre actualitzat sense manteniment",
       "benefitFreshBody": "Cada vegada que es publiquen noves activitats al municipi o la comarca, el widget s'actualitza sol. Si un poble no té actes avui, mostra plans propers.",
       "benefitUniversalTitle": "Compatible amb qualsevol web",
-      "benefitUniversalBody": "Funciona amb una sola línia de codi o en format iframe pur per a WordPress, Wix, Squarespace, Webflow o qualsevol HTML, sense galetes ni publicitat."
+      "benefitUniversalBody": "Funciona amb una sola línia de codi o en format iframe pur per a WordPress, Wix, Squarespace, Webflow o qualsevol HTML, sense galetes ni publicitat.",
+      "faq": {
+        "title": "Preguntes freqüents",
+        "items": {
+          "free": {
+            "question": "El widget és gratuït? Cal crear cap compte o clau d'API?",
+            "answer": "Sí, és 100 % gratuït per a hotels, càmpings, ajuntaments, entitats, blocs i mitjans locals. No cal registrar-se ni demanar cap clau: només has de copiar el codi i enganxar-lo al teu web."
+          },
+          "platforms": {
+            "question": "Com s'afegeix a WordPress, Wix, Squarespace o Webflow?",
+            "answer": "Afegeix un bloc d'HTML personalitzat o de codi incrustat i enganxa-hi el fragment de la pestanya Script intel·ligent. Si el gestor de continguts bloqueja els scripts, fes servir la pestanya Iframe HTML pur."
+          },
+          "colors": {
+            "question": "Com funciona l'adaptació automàtica als colors del meu web?",
+            "answer": "Quan enganxes l'adreça del teu web al configurador o deixes el tema en mode automàtic a l'script intel·ligent, el widget detecta el color principal, el fons, la tipografia i el radi de les cantonades del teu disseny, i ajusta el contrast perquè el text es llegeixi sempre bé. L'iframe HTML pur fa servir els estils que hagis triat o detectat prèviament al configurador."
+          },
+          "updates": {
+            "question": "Cada quant s'actualitzen les activitats? Què passa si el meu poble no en té?",
+            "answer": "El widget mostra sempre l'agenda viva d'Esdeveniments.cat sense que hagis de tocar res. Si un municipi no té cap acte previst, mostra automàticament propostes de la seva comarca; i si tampoc n'hi ha, d'arreu de Catalunya."
+          }
+        }
+      }
     },
     "DevelopersMcp": {
       "metaTitle": "Servidor MCP d'Esdeveniments.cat",
@@ -1405,6 +1427,14 @@
       "town": "Festa Major {placeOf}",
       "region": "Festes majors {placeOf}"
     },
+    "PlaceEmbedCta": {
+      "ariaLabel": "Widget d'agenda per al teu web",
+      "titlePlace": "Vols l'agenda {placeOf} al teu web?",
+      "titleCatalunya": "Vols l'agenda cultural de Catalunya al teu web?",
+      "descriptionPlace": "Si gestiones un hotel, càmping, comerç o mitjà {placeIn}, incrusta aquesta agenda gratis. S'adapta als colors del teu disseny i s'actualitza sola.",
+      "descriptionCatalunya": "Incrusta gratis una agenda cultural sempre al dia per a hotels, càmpings, blocs o mitjans locals. S'adapta als colors del teu web.",
+      "cta": "Configura el widget gratuït"
+    },
     "EventsMap": {
       "loading": "Carregant el mapa…",
       "error": "No s'ha pogut carregar el mapa.",
@@ -2228,7 +2258,8 @@
       "tryAgain": "Torna-ho a provar",
       "backHome": "Torna a l'inici"
     },
-    "backToHome": "Torna a l'inici"
+    "backToHome": "Torna a l'inici",
+    "embedCta": "Incrusta gratis l'agenda al teu web"
   },
   "Auth": {
     "login": {

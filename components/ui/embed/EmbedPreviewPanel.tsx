@@ -108,13 +108,35 @@ export default function EmbedPreviewPanel({
       await navigator.clipboard.writeText(activeSnippet);
       setCopied(true);
       sendGoogleEvent("embed_copy_code", {
-        category: "embed",
-        label: `${codeTab}:${config.place}:${config.layout}`,
+        context: "embed_builder",
+        embed_mode: codeTab,
+        place_slug: config.place,
+        layout: config.layout,
+        theme: config.theme,
+        used_auto_detect: Boolean(detectedHostname),
       });
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
+  };
+
+  const handleSwitchCodeTab = (nextTab: "script" | "iframe") => {
+    if (nextTab === codeTab) return;
+    setCodeTab(nextTab);
+    sendGoogleEvent("embed_tab_switch", {
+      context: "embed_builder",
+      embed_mode: nextTab,
+    });
+  };
+
+  const handleOpenPreview = () => {
+    sendGoogleEvent("embed_open_preview", {
+      context: "embed_builder",
+      place_slug: config.place,
+      layout: config.layout,
+      theme: config.theme,
+    });
   };
 
   const activeWidth =
@@ -166,6 +188,7 @@ export default function EmbedPreviewPanel({
               href={previewPath}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleOpenPreview}
               title={t("previewOpenTab")}
               aria-label={t("previewOpenTab")}
               className="inline-flex items-center justify-center rounded-button p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-interactive"
@@ -211,7 +234,7 @@ export default function EmbedPreviewPanel({
             <div className="inline-flex rounded-button border border-border bg-muted p-0.5">
               <button
                 type="button"
-                onClick={() => setCodeTab("script")}
+                onClick={() => handleSwitchCodeTab("script")}
                 data-testid="embed-tab-script"
                 className={`rounded-button px-3 py-1 text-xs font-semibold transition-interactive ${
                   codeTab === "script"
@@ -223,7 +246,7 @@ export default function EmbedPreviewPanel({
               </button>
               <button
                 type="button"
-                onClick={() => setCodeTab("iframe")}
+                onClick={() => handleSwitchCodeTab("iframe")}
                 data-testid="embed-tab-iframe"
                 className={`rounded-button px-3 py-1 text-xs font-semibold transition-interactive ${
                   codeTab === "iframe"

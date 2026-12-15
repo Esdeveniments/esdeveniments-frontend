@@ -219,9 +219,18 @@ export default async function PatrocinaPage() {
 
       {/* Back to Home */}
       <section className="py-8 px-section-x border-t border-border">
-        <div className="max-w-5xl mx-auto text-center">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-6">
           <Link href="/" className="text-primary hover:underline">
             ← {t("backToHome")}
+          </Link>
+          <Link
+            href="/embed"
+            prefetch={false}
+            className="text-primary hover:underline"
+            data-analytics-event-name="embed_sponsor_cta_click"
+            data-analytics-context="sponsor_page"
+          >
+            {t("embedCta")} →
           </Link>
         </div>
       </section>

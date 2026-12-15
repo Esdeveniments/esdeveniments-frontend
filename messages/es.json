@@ -106,6 +106,7 @@
       "contactHeading": "Contacto",
       "contactBody": "Para colaboraciones, prensa o dudas, escríbenos.",
       "contactCta": "Escríbenos",
+      "embedCta": "Widget gratuito para tu web",
       "teamHeading": "Nuestro equipo",
       "linkedin": "LinkedIn"
     },
@@ -151,7 +152,28 @@
       "benefitFreshTitle": "Siempre al día sin mantenimiento",
       "benefitFreshBody": "Cada vez que se publican nuevas actividades en el municipio o la comarca, el widget se actualiza solo. Si no hay actos hoy, muestra planes cercanos.",
       "benefitUniversalTitle": "Compatible con cualquier web",
-      "benefitUniversalBody": "Funciona con una sola línea de código o con un iframe HTML puro en WordPress, Wix, Squarespace, Webflow o cualquier sitio, sin cookies ni anuncios."
+      "benefitUniversalBody": "Funciona con una sola línea de código o con un iframe HTML puro en WordPress, Wix, Squarespace, Webflow o cualquier sitio, sin cookies ni anuncios.",
+      "faq": {
+        "title": "Preguntas frecuentes",
+        "items": {
+          "free": {
+            "question": "¿El widget es gratuito? ¿Necesito crear una cuenta o clave de API?",
+            "answer": "Sí, es 100 % gratuito para hoteles, campings, ayuntamientos, entidades, blogs y medios locales. No hace falta registrarse ni pedir ninguna clave: solo tienes que copiar el código y pegarlo en tu web."
+          },
+          "platforms": {
+            "question": "¿Cómo se añade en WordPress, Wix, Squarespace o Webflow?",
+            "answer": "Añade un bloque de HTML personalizado o de código incrustado y pega el fragmento de la pestaña Script inteligente. Si tu gestor de contenidos bloquea scripts, utiliza la pestaña Iframe HTML puro."
+          },
+          "colors": {
+            "question": "¿Cómo funciona la adaptación automática a los colores de mi web?",
+            "answer": "Al pegar la dirección de tu web en el configurador o dejar el tema en modo automático en el script inteligente, el widget detecta el color principal, el fondo, la tipografía y el radio de las esquinas de tu diseño, y ajusta el contraste para mantener siempre una buena lectura. El iframe HTML puro usa los estilos elegidos o detectados previamente en el configurador."
+          },
+          "updates": {
+            "question": "¿Con qué frecuencia se actualizan los eventos? ¿Qué pasa si mi pueblo no tiene?",
+            "answer": "El widget muestra siempre la agenda viva de Esdeveniments.cat sin mantenimiento. Si un municipio no tiene ningún acto previsto, muestra automáticamente planes de su comarca; y si tampoco hay, de toda Cataluña."
+          }
+        }
+      }
     },
     "DevelopersMcp": {
       "metaTitle": "Servidor MCP de Esdeveniments.cat",
@@ -1405,6 +1427,14 @@
       "town": "Fiesta mayor {placeOf}",
       "region": "Fiestas mayores {placeOf}"
     },
+    "PlaceEmbedCta": {
+      "ariaLabel": "Widget de agenda para tu web",
+      "titlePlace": "¿Quieres la agenda {placeOf} en tu web?",
+      "titleCatalunya": "¿Quieres la agenda cultural de Cataluña en tu web?",
+      "descriptionPlace": "Si gestionas un hotel, camping, negocio o medio {placeIn}, inserta esta agenda gratis. Se adapta a los colores de tu diseño y se actualiza sola.",
+      "descriptionCatalunya": "Inserta gratis una agenda cultural siempre al día para hoteles, campings, blogs o medios locales. Se adapta a los colores de tu web.",
+      "cta": "Configurar el widget gratuito"
+    },
     "EventsMap": {
       "loading": "Cargando el mapa…",
       "error": "No se ha podido cargar el mapa.",
@@ -2228,7 +2258,8 @@
       "tryAgain": "Intentarlo de nuevo",
       "backHome": "Volver al inicio"
     },
-    "backToHome": "Volver al inicio"
+    "backToHome": "Volver al inicio",
+    "embedCta": "Inserta gratis la agenda en tu web"
   },
   "Auth": {
     "login": {

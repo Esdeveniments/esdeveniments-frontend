@@ -123,6 +123,8 @@ export const PUBLIC_API_EXACT_PATHS = [
   "/api/events/extract-poster",
   // Embed widget builder website brand extractor (POST JSON; Origin CSRF + rate limit + SSRF check).
   "/api/embed/detect-site",
+  // Embed widget cookie-free impression beacon (POST from external partner sites; CORS + rate limit + host validation).
+  "/api/embed/ping",
 ];
 
 // GET-only public exact paths. Gated to GET in isPublicApiRequest so a future
@@ -134,6 +136,8 @@ export const PUBLIC_API_GET_EXACT_PATHS = [
   "/api/auth/callback",
   "/api/auth/sign-out",
   "/api/auth/me",
+  // Embed widget usage stats (GET-only; protected by HEALTH_SECRET / REVALIDATE_SECRET inside route).
+  "/api/embed/stats",
 ];
 
 // Event routes pattern (GET only): base, [slug], or /categorized
@@ -146,6 +150,7 @@ export const ORIGIN_CHECK_EXEMPT = new Set([
   "/api/revalidate", // External revalidation trigger (has own secret)
   "/api/health", // Monitoring probes
   "/api/push/send", // Push broadcast (server-to-server, protected by PUSH_SEND_SECRET)
+  "/api/embed/ping", // Cross-origin partner widget impression beacon (validates host + rate limited)
 ]);
 
 /**

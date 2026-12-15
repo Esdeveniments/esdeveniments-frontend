@@ -71,6 +71,14 @@ GET ${url}/api/events?place=catalunya&term=jazz&pageSize=5
 | \`GET /api/regions\` | List regions with cities |
 | \`GET /api/cities\` | List all cities |
 
+## Embeddable Website Widget
+
+Add a live, auto-styled cultural agenda for any Catalan town or comarca to hotels, campsites, blogs, or local portals for free:
+
+- **Widget Builder**: [${url}/embed](${url}/embed)
+- **Widget Guide (Markdown)**: [${url}/embed.md](${url}/embed.md)
+- **Smart Loader**: \`${url}/embed.js\` (auto-detects host colors and resizes cleanly, zero cookies)
+
 ## Agent Discovery
 
 - **MCP Server Card**: [${url}/.well-known/mcp.json](${url}/.well-known/mcp.json)

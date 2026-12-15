@@ -140,12 +140,25 @@ export default async function QuiSom() {
                 <p className="body-normal text-muted-foreground">
                   {t("contactBody")}
                 </p>
-                <a
-                  href={`mailto:${contactEmail}`}
-                  className="btn-primary w-fit transition-interactive"
-                >
-                  {t("contactCta")}
-                </a>
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href={`mailto:${contactEmail}`}
+                    className="btn-primary w-fit transition-interactive"
+                  >
+                    {t("contactCta")}
+                  </a>
+                  <LocalizedPressableAnchor
+                    locale={locale}
+                    href="/embed"
+                    prefetch={false}
+                    variant="inline"
+                    className="btn-outline w-fit transition-interactive"
+                    data-analytics-event-name="embed_about_cta_click"
+                    data-analytics-context="about_page"
+                  >
+                    {t("embedCta")}
+                  </LocalizedPressableAnchor>
+                </div>
               </div>
             </section>
           </div>

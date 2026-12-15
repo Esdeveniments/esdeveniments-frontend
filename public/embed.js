@@ -299,6 +299,77 @@
     } else {
       anchorEl.appendChild(iframe);
     }
+
+    sendTelemetryPing(
+      origin,
+      hostAttr,
+      place,
+      normalizeEnum(
+        anchorEl.getAttribute("data-layout"),
+        ["list", "cards", "compact"],
+        "list"
+      ),
+      normalizeEnum(theme, ["auto", "light", "dark"], "auto"),
+      lang,
+      isScriptTag
+    );
+  }
+
+  function normalizeEnum(raw, allowed, fallback) {
+    if (!raw) return fallback;
+    var candidate = String(raw).trim().toLowerCase();
+    return allowed.indexOf(candidate) !== -1 ? candidate : fallback;
+  }
+
+  function sendTelemetryPing(
+    origin,
+    host,
+    place,
+    layout,
+    theme,
+    locale,
+    isScriptTag
+  ) {
+    try {
+      if (!host || !place) return;
+      var pageHost = (window.location && window.location.hostname) || "";
+      if (
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host === "[::1]" ||
+        pageHost === "localhost" ||
+        pageHost === "127.0.0.1" ||
+        pageHost === "[::1]" ||
+        (window.location && window.location.origin === origin)
+      ) {
+        return;
+      }
+      var pinged = (window.__esdevenimentsEmbedPinged =
+        window.__esdevenimentsEmbedPinged || {});
+      var dedupeKey = host + "|" + place;
+      if (pinged[dedupeKey]) return;
+      pinged[dedupeKey] = 1;
+
+      var pingUrl = origin + "/api/embed/ping";
+      var body = JSON.stringify({
+        host: host,
+        place: place,
+        layout: layout,
+        theme: theme,
+        locale: locale,
+        mode: isScriptTag ? "script" : "container",
+      });
+
+      if (typeof fetch === "function") {
+        fetch(pingUrl, {
+          method: "POST",
+          body: body,
+          mode: "cors",
+          keepalive: true,
+          credentials: "omit",
+        }).catch(function () {});
+      }
+    } catch (e) {}
   }
 
   if (!window.__esdevenimentsEmbedListener) {

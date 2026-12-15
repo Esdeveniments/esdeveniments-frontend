@@ -228,7 +228,7 @@ export const getShareItemId = (url: string): string => {
 };
 
 const PROMOTE_PATH_RE = /^\/e\/[^/]+\/promote(?:\/|$)/;
-const AD_FREE_PREFIXES = ["/patrocina", "/publica"] as const;
+const AD_FREE_PREFIXES = ["/patrocina", "/publica", "/embed"] as const;
 
 /**
  * Commercial checkout, sponsorship, and event-submission pages never show

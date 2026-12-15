@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
+const mockSentryCapture = vi.fn();
+
+vi.mock("@sentry/nextjs", () => ({
+  captureException: (...args: unknown[]) => mockSentryCapture(...args),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async ({ namespace }: { namespace: string }) => {
     return (key: string, values?: Record<string, string | number>) => {
@@ -168,6 +174,43 @@ describe("GET /widget/[locale]/[place] route handler", () => {
     });
     expect(eventsErrRes.status).toBe(503);
     expect(eventsErrRes.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("reports 503 outages to Sentry in production with low-cardinality tags and throttling", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      vi.mocked(fetchPlaceBySlug).mockRejectedValueOnce(new Error("API down"));
+      const req = new NextRequest(
+        "https://www.esdeveniments.cat/widget/ca/cardedeu"
+      );
+      const res = await GET(req, {
+        params: Promise.resolve({ locale: "ca", place: "cardedeu" }),
+      });
+      expect(res.status).toBe(503);
+      expect(mockSentryCapture).toHaveBeenCalledTimes(1);
+      expect(mockSentryCapture).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          tags: expect.objectContaining({
+            route: "/widget/[locale]/[place]",
+            failure: "place_lookup",
+            locale: "ca",
+          }),
+          extra: expect.objectContaining({
+            place: "cardedeu",
+          }),
+        })
+      );
+
+      vi.mocked(fetchPlaceBySlug).mockRejectedValueOnce(new Error("API still down"));
+      const secondRes = await GET(req, {
+        params: Promise.resolve({ locale: "ca", place: "barcelona" }),
+      });
+      expect(secondRes.status).toBe(503);
+      expect(mockSentryCapture).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("skips fetchPlaceBySlug for catalunya and normalizes unknown locale to ca", async () => {

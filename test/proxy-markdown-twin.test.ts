@@ -11,6 +11,8 @@ const TWIN_PATH_HEADER = "x-middleware-request-x-markdown-path";
 describe("getMarkdownTwinRewrite", () => {
   it.each([
     ["/developers.md", "/developers"],
+    ["/embed.md", "/embed"],
+    ["/en/embed.md", "/en/embed"],
     ["/en/sitemap.md", "/en/sitemap"],
     ["/en/developers/mcp.md", "/en/developers/mcp"],
   ])("rewrites %s to the markdown twin of %s", (from, page) => {
