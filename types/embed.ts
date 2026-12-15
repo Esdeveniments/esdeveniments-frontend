@@ -32,6 +32,7 @@ export interface EmbedConfig {
   showImages: boolean;
   showCategory: boolean;
   showHeader: boolean;
+  showFooter: boolean;
   utmSource: string | null;
 }
 
@@ -77,6 +78,7 @@ export interface DetectSiteErrorResponse {
 
 export interface EmbedSnippetResult {
   widgetUrl: string;
+  canonicalPlaceUrl: string;
   scriptSnippet: string;
   iframeSnippet: string;
   recommendedHeight: number;
@@ -105,6 +107,22 @@ export interface SiteBrandExtractionInput {
   html: string;
   cssTexts: string[];
   places: PlaceResponseDTO[];
+}
+
+export interface ParsedHtmlSignals {
+  locale: AppLocale | null;
+  title: string | null;
+  metas: Map<string, string>;
+  stylesheets: string[];
+  inlineCss: string;
+  inlineStyleAttrs: string[];
+  headings: string;
+  bodyText: string;
+}
+
+export interface ScannedCssRule {
+  selector: string;
+  body: string;
 }
 
 export interface EmbedRgb {

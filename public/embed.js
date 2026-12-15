@@ -225,12 +225,18 @@
       ["data-images", "images"],
       ["data-categories", "categories"],
       ["data-header", "header"],
+      ["data-footer", "footer"],
     ];
     for (var i = 0; i < passMap.length; i++) {
       var attrVal = anchorEl.getAttribute(passMap[i][0]);
       if (attrVal !== null && attrVal !== "") {
         params.set(passMap[i][1], attrVal);
       }
+    }
+
+    var hostCreditLink = !isScriptTag ? anchorEl.querySelector("a[href]") : null;
+    if (hostCreditLink && !params.has("footer")) {
+      params.set("footer", "0");
     }
 
     if (theme && theme !== "auto") params.set("theme", theme);
@@ -255,7 +261,9 @@
     iframe.src = iframeSrc;
     iframe.title =
       anchorEl.getAttribute("data-title") ||
-      "Esdeveniments.cat — " + place;
+      (hostCreditLink && hostCreditLink.textContent
+        ? hostCreditLink.textContent.trim()
+        : "Esdeveniments.cat — " + place);
     iframe.loading = "lazy";
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
     iframe.style.border = "0";
@@ -270,6 +278,18 @@
 
     if (isScriptTag && anchorEl.parentNode) {
       anchorEl.parentNode.insertBefore(iframe, anchorEl.nextSibling);
+    } else if (hostCreditLink) {
+      anchorEl.insertBefore(iframe, anchorEl.firstChild);
+      if (!hostCreditLink.getAttribute("style")) {
+        hostCreditLink.style.display = "block";
+        hostCreditLink.style.marginTop = "6px";
+        hostCreditLink.style.fontSize = "12px";
+        hostCreditLink.style.lineHeight = "1.4";
+        hostCreditLink.style.textAlign = "right";
+        hostCreditLink.style.color = "inherit";
+        hostCreditLink.style.opacity = "0.75";
+        hostCreditLink.style.textDecoration = "none";
+      }
     } else {
       anchorEl.appendChild(iframe);
     }

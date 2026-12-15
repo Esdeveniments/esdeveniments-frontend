@@ -180,7 +180,7 @@ export default function EmbedPreviewPanel({
           style={{ backgroundColor: resolvedPalette.surface }}
         >
           <div
-            className="mx-auto transition-all duration-200"
+            className="mx-auto transition-[max-width] duration-200"
             style={{ maxWidth: activeWidth }}
           >
             <iframe

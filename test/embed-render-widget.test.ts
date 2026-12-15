@@ -63,11 +63,16 @@ describe("renderEmbedWidgetHtml", () => {
 
     expect(html).toContain('lang="ca"');
     expect(html).toContain('<meta name="robots" content="noindex,follow" />');
+    expect(html).toContain(
+      '<link rel="canonical" href="https://www.esdeveniments.cat/cardedeu" />'
+    );
     expect(html).toContain("--esd-accent:#99A797");
     expect(html).toContain("@media (prefers-color-scheme:dark)");
+    expect(html).toContain("@media (prefers-reduced-motion:reduce)");
     expect(html).not.toContain('<script>alert("xss")</script>');
     expect(html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
     expect(html).toContain("/api/image-proxy?url=");
+    expect(html).toContain('width="68" height="68"');
     expect(html).toContain(
       "https://www.esdeveniments.cat/e/concert-de-jazz-cardedeu-123?utm_source=widget&amp;utm_medium=embed&amp;utm_campaign=hotelmolicardedeu.com"
     );
@@ -94,6 +99,9 @@ describe("renderEmbedWidgetHtml", () => {
     expect(cardsHtml).toContain("esd-layout-cards");
     expect(cardsHtml).toContain("esd-media-fallback");
     expect(cardsHtml).toContain(COPY.fallbackSubtitle);
+    expect(cardsHtml).toContain(
+      '<link rel="canonical" href="https://www.esdeveniments.cat/en/cardedeu" />'
+    );
     expect(cardsHtml).toContain("https://www.esdeveniments.cat/en/cardedeu?");
 
     const emptyHtml = renderEmbedWidgetHtml({
@@ -107,5 +115,47 @@ describe("renderEmbedWidgetHtml", () => {
     });
     expect(emptyHtml).toContain("esd-empty");
     expect(emptyHtml).toContain(COPY.emptyTitle);
+  });
+
+  it("respects showFooter, showHeader, showImages, showCategory, font, radius, and multi-day date ranges", () => {
+    const minimalHtml = renderEmbedWidgetHtml({
+      config: {
+        ...createDefaultEmbedConfig("ca", "cardedeu"),
+        theme: "light",
+        layout: "cards",
+        font: "serif",
+        radius: "lg",
+        showFooter: false,
+        showHeader: false,
+        showImages: false,
+        showCategory: false,
+      },
+      events: [{ ...SAMPLE_EVENT, endDate: "2026-06-17" }],
+      siteOrigin: "https://www.esdeveniments.cat",
+      placeUrlPath: "/cardedeu",
+      copy: COPY,
+      resolveCategoryLabel: () => "Música",
+      usedFallback: false,
+    });
+
+    expect(minimalHtml).not.toContain('<footer class="esd-footer">');
+    expect(minimalHtml).not.toContain('<header class="esd-header">');
+    expect(minimalHtml).not.toContain('class="esd-media"');
+    expect(minimalHtml).not.toContain('class="esd-chip"');
+    expect(minimalHtml).not.toContain("@media (prefers-color-scheme:dark)");
+    expect(minimalHtml).toContain("Georgia");
+    expect(minimalHtml).toContain("--esd-radius:18px");
+    expect(minimalHtml).toContain("–");
+
+    const cardsWithImageHtml = renderEmbedWidgetHtml({
+      config: { ...createDefaultEmbedConfig("ca", "cardedeu"), layout: "cards" },
+      events: [SAMPLE_EVENT],
+      siteOrigin: "https://www.esdeveniments.cat",
+      placeUrlPath: "/cardedeu",
+      copy: COPY,
+      resolveCategoryLabel: () => "Música",
+      usedFallback: false,
+    });
+    expect(cardsWithImageHtml).toContain('width="480" height="300"');
   });
 });

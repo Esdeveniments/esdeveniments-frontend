@@ -12,10 +12,12 @@ import type {
   EmbedThemeMode,
 } from "types/embed";
 import type { AppLocale } from "types/i18n";
+import type { PlacePhraseType } from "types/common";
 import { createDefaultEmbedConfig } from "@lib/validation/embed";
 import { DEFAULT_EMBED_ACCENT, normalizeHexColor } from "@utils/embed-colors";
 import { getCategoryLabel } from "@utils/category-helpers";
 import { DEFAULT_FILTER_VALUE } from "@utils/constants";
+import { formatPlacePhrases } from "@utils/string-helpers";
 import { useDetectSiteBrand } from "@components/hooks/useDetectSiteBrand";
 import EmbedSiteDetector from "./EmbedSiteDetector";
 import EmbedPlaceAutocomplete from "./EmbedPlaceAutocomplete";
@@ -113,14 +115,21 @@ export default function EmbedBuilderClient({
     }
   };
 
-  const selectedPlaceName = useMemo(() => {
-    if (config.place === "catalunya") return t("cataloniaShort");
-    return places.find((p) => p.slug === config.place)?.name ?? config.place;
-  }, [places, config.place, t]);
+  const selectedPlacePhrases = useMemo(() => {
+    if (config.place === "catalunya") {
+      return formatPlacePhrases(t("cataloniaShort"), "region", config.locale);
+    }
+    const found = places.find((p) => p.slug === config.place);
+    const label = found?.name ?? config.place;
+    const type: PlacePhraseType = found?.type === "CITY" ? "town" : "region";
+    return formatPlacePhrases(label, type, config.locale);
+  }, [places, config.place, config.locale, t]);
+
+  const placeIn = selectedPlacePhrases.placeIn;
+  const placeOf = selectedPlacePhrases.placeOf;
 
   const iframeTitle =
-    config.title?.trim() ||
-    t("iframeTitleDefault", { place: selectedPlaceName });
+    config.title?.trim() || t("iframeTitleDefault", { placeOf });
 
   const colorPickerAccent = `#${config.accent ?? DEFAULT_EMBED_ACCENT}`;
   const colorPickerBg = `#${config.bg ?? (config.theme === "dark" ? "111315" : "FFFFFF")}`;
@@ -255,9 +264,7 @@ export default function EmbedBuilderClient({
                 onChange={(e) =>
                   updateConfig("title", e.target.value || null)
                 }
-                placeholder={t("customTitlePlaceholder", {
-                  place: selectedPlaceName,
-                })}
+                placeholder={t("customTitlePlaceholder", { placeIn })}
                 className="rounded-input border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
               />
             </div>
@@ -379,6 +386,8 @@ export default function EmbedBuilderClient({
                   <input
                     id="embed-accent-hex"
                     type="text"
+                    autoComplete="off"
+                    spellCheck={false}
                     value={accentInput}
                     placeholder={`#${DEFAULT_EMBED_ACCENT}`}
                     onChange={(e) => handleAccentTextChange(e.target.value)}
@@ -409,6 +418,8 @@ export default function EmbedBuilderClient({
                   <input
                     id="embed-bg-hex"
                     type="text"
+                    autoComplete="off"
+                    spellCheck={false}
                     value={bgInput}
                     placeholder={t("bgAutoPlaceholder")}
                     onChange={(e) => handleBgTextChange(e.target.value)}

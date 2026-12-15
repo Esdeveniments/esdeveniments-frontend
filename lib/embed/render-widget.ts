@@ -4,7 +4,7 @@ import type {
   EmbedWidgetCopy,
   ResolvedEmbedPalette,
 } from "types/embed";
-import { DEFAULT_LOCALE, type AppLocale } from "types/i18n";
+import type { AppLocale } from "types/i18n";
 import {
   EMBED_FONT_STACKS,
   EMBED_RADIUS_PX,
@@ -12,10 +12,13 @@ import {
 } from "@utils/embed-colors";
 import { getFormattedDate } from "@utils/date-helpers";
 import { buildOptimizedImageUrl } from "@utils/image-cache";
+import { getOptimalImageQuality } from "@utils/image-quality";
 import { getShortMonthNames } from "@utils/constants";
 import { escapeHtmlAttr } from "@utils/embed-snippet";
+import { localizePath } from "@utils/i18n-routing";
 
 const escapeHtml = escapeHtmlAttr;
+const EMBED_IMAGE_QUALITY = getOptimalImageQuality({ isExternal: true });
 
 function buildUtmUrl(
   baseUrl: string,
@@ -27,11 +30,6 @@ function buildUtmUrl(
     utm_campaign: hostCampaign || "partner",
   });
   return `${baseUrl}?${params.toString()}`;
-}
-
-function localizedSitePath(path: string, locale: AppLocale): string {
-  const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  return locale === DEFAULT_LOCALE ? cleanPath : `/${locale}${cleanPath}`;
 }
 
 function formatPaletteCssVars(palette: ResolvedEmbedPalette): string {
@@ -86,7 +84,7 @@ function renderEventItem(input: {
   categoryLabel: string | null;
 }): string {
   const { event, config, siteOrigin, categoryLabel } = input;
-  const eventPath = localizedSitePath(`/e/${event.slug}`, config.locale);
+  const eventPath = localizePath(`/e/${event.slug}`, config.locale);
   const href = buildUtmUrl(`${siteOrigin}${eventPath}`, config.utmSource);
   const dateInfo = getFormattedDate(
     event.startDate,
@@ -100,14 +98,17 @@ function renderEventItem(input: {
   const locationLabel = formatEventLocation(event);
   const badge = extractDayAndMonth(event.startDate, config.locale);
 
+  const isCards = config.layout === "cards";
   const imageSrc =
     config.showImages && event.imageUrl
       ? buildOptimizedImageUrl(event.imageUrl, event.hash, {
-          width: config.layout === "cards" ? 480 : 240,
-          quality: 55,
+          width: isCards ? 480 : 240,
+          quality: EMBED_IMAGE_QUALITY,
           format: "webp",
         })
       : "";
+  const imgWidth = isCards ? 480 : 68;
+  const imgHeight = isCards ? 300 : 68;
 
   const categoryChip =
     config.showCategory && categoryLabel
@@ -134,7 +135,7 @@ function renderEventItem(input: {
 
   const mediaHtml = config.showImages
     ? imageSrc
-      ? `<span class="esd-media"><img src="${escapeHtml(imageSrc)}" alt="" loading="lazy" decoding="async" /></span>`
+      ? `<span class="esd-media"><img src="${escapeHtml(imageSrc)}" alt="" width="${imgWidth}" height="${imgHeight}" loading="lazy" decoding="async" /></span>`
       : `<span class="esd-media esd-media-fallback" aria-hidden="true"><span class="esd-fb-day">${escapeHtml(badge.day)}</span><span class="esd-fb-month">${escapeHtml(badge.month)}</span></span>`
     : "";
 
@@ -267,12 +268,10 @@ export function renderEmbedWidgetHtml(input: {
   const radiusInnerPx = Math.max(0, radiusPx - 4);
   const fontStack = EMBED_FONT_STACKS[config.font];
   const headingText = config.title || copy.defaultTitle;
-  const viewAllUrl = buildUtmUrl(
-    `${siteOrigin}${localizedSitePath(placeUrlPath, config.locale)}`,
-    config.utmSource
-  );
+  const canonicalPlaceUrl = `${siteOrigin}${localizePath(placeUrlPath, config.locale)}`;
+  const viewAllUrl = buildUtmUrl(canonicalPlaceUrl, config.utmSource);
   const homeBrandUrl = buildUtmUrl(
-    `${siteOrigin}${localizedSitePath("/", config.locale)}`,
+    `${siteOrigin}${localizePath("/", config.locale)}`,
     config.utmSource
   );
 
@@ -367,7 +366,15 @@ html,body{margin:0;padding:0;background:var(--esd-bg);color:var(--esd-text);font
   .esd-media{width:56px;height:56px}
   .esd-footer{padding:9px 14px}
 }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `.trim();
+
+  const footerHtml = config.showFooter
+    ? `<footer class="esd-footer">
+  <span>${escapeHtml(copy.poweredByPrefix)} <a class="esd-brand-link" href="${escapeHtml(homeBrandUrl)}" target="_blank" rel="noopener">esdeveniments.cat</a></span>
+  <a class="esd-brand-link" href="${escapeHtml(viewAllUrl)}" target="_blank" rel="noopener">${escapeHtml(copy.viewAllLabel)}</a>
+</footer>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(config.locale)}">
@@ -375,6 +382,7 @@ html,body{margin:0;padding:0;background:var(--esd-bg);color:var(--esd-text);font
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="robots" content="noindex,follow" />
+<link rel="canonical" href="${escapeHtml(canonicalPlaceUrl)}" />
 <title>${escapeHtml(headingText)} — Esdeveniments.cat</title>
 <style>${css}</style>
 </head>
@@ -382,10 +390,7 @@ html,body{margin:0;padding:0;background:var(--esd-bg);color:var(--esd-text);font
 <section id="esd-widget" class="esd-widget" aria-label="${escapeHtml(headingText)}">
 ${headerHtml}
 ${contentHtml}
-<footer class="esd-footer">
-  <span>${escapeHtml(copy.poweredByPrefix)} <a class="esd-brand-link" href="${escapeHtml(homeBrandUrl)}" target="_blank" rel="noopener">esdeveniments.cat</a></span>
-  <a class="esd-brand-link" href="${escapeHtml(viewAllUrl)}" target="_blank" rel="noopener">${escapeHtml(copy.viewAllLabel)}</a>
-</footer>
+${footerHtml}
 </section>
 ${RESIZE_AND_THEME_SCRIPT}
 </body>

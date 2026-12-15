@@ -5,14 +5,18 @@ import { locale as rootLocale } from "next/root-params";
 import { getSiteUrl, siteUrl } from "@config/index";
 import { fetchPlaces } from "@lib/api/places";
 import { fetchCategories } from "@lib/api/categories";
-import { buildPageMeta } from "@components/partials/seo-meta";
+import {
+  buildPageMeta,
+  generateBreadcrumbList,
+} from "@components/partials/seo-meta";
 import JsonLdServer from "@components/partials/JsonLdServer";
 import { toLocalizedUrl } from "@utils/i18n-seo";
+import { requireLocale } from "@lib/i18n/require-locale";
 import EmbedBuilderClient from "@components/ui/embed/EmbedBuilderClient";
 import type { AppLocale } from "types/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = (await rootLocale()) as AppLocale;
+  const locale = requireLocale(await rootLocale());
   const t = await getTranslations({ locale, namespace: "App.Embed" });
   return buildPageMeta({
     title: t("metaTitle"),
@@ -54,8 +58,11 @@ function EmbedBuilderFallback() {
 }
 
 const EmbedPage: NextPage = async () => {
-  const locale = (await rootLocale()) as AppLocale;
-  const t = await getTranslations({ locale, namespace: "App.Embed" });
+  const locale = requireLocale(await rootLocale());
+  const [t, tNav] = await Promise.all([
+    getTranslations({ locale, namespace: "App.Embed" }),
+    getTranslations({ locale, namespace: "Components.Navbar.navigation" }),
+  ]);
   const pageUrl = toLocalizedUrl("/embed", locale);
 
   const schema = {
@@ -76,9 +83,17 @@ const EmbedPage: NextPage = async () => {
     provider: { "@id": `${siteUrl}#organization` },
   };
 
+  const breadcrumbs = generateBreadcrumbList([
+    { name: tNav("home"), url: toLocalizedUrl("/", locale) },
+    { name: t("heading"), url: pageUrl },
+  ]);
+
   return (
     <>
       <JsonLdServer id="embed-page-schema" data={schema} />
+      {breadcrumbs && (
+        <JsonLdServer id="embed-breadcrumb-schema" data={breadcrumbs} />
+      )}
       <div className="container py-section-y">
         <div className="stack gap-8">
           <header className="stack gap-2 max-w-3xl">

@@ -24,6 +24,7 @@ describe("embed validation & snippets", () => {
       images: "0",
       categories: "false",
       header: "1",
+      footer: "0",
       host: "https://www.hotelmolicardedeu.com/es/contact",
     });
 
@@ -47,6 +48,7 @@ describe("embed validation & snippets", () => {
       showImages: false,
       showCategory: false,
       showHeader: true,
+      showFooter: false,
       utmSource: "hotelmolicardedeu.com",
     });
   });
@@ -90,7 +92,7 @@ describe("embed validation & snippets", () => {
     );
   });
 
-  it("escapes HTML attributes safely in generated script and iframe snippets", () => {
+  it("escapes HTML attributes safely and emits Google-safe host-DOM canonical backlinks in both snippets", () => {
     const config = {
       ...createDefaultEmbedConfig("ca", "cardedeu"),
       accent: "99A797",
@@ -104,20 +106,61 @@ describe("embed validation & snippets", () => {
       `Agenda "Cardedeu" <test>`
     );
 
+    expect(result.canonicalPlaceUrl).toBe(
+      "https://www.esdeveniments.cat/cardedeu"
+    );
     expect(result.scriptSnippet).toContain(
       'src="https://www.esdeveniments.cat/embed.js"'
     );
+    expect(result.scriptSnippet).toContain('class="esdeveniments-widget"');
     expect(result.scriptSnippet).toContain('data-place="cardedeu"');
     expect(result.scriptSnippet).toContain('data-accent="#99A797"');
+    expect(result.scriptSnippet).toContain('data-radius="md"');
+    expect(result.scriptSnippet).toContain('data-font="sans"');
+    expect(result.scriptSnippet).toContain(
+      '<a href="https://www.esdeveniments.cat/cardedeu" target="_blank" rel="noopener">Agenda &quot;Cardedeu&quot; &lt;test&gt;</a>'
+    );
     expect(result.scriptSnippet).not.toContain("<script>alert(1)");
     expect(result.scriptSnippet).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
 
     expect(result.iframeSnippet).toContain(
       'src="https://www.esdeveniments.cat/embed/cardedeu?'
     );
+    expect(result.iframeSnippet).toContain("footer=0");
     expect(result.iframeSnippet).toContain('loading="lazy"');
     expect(result.iframeSnippet).toContain(
       'title="Agenda &quot;Cardedeu&quot; &lt;test&gt;"'
+    );
+    expect(result.iframeSnippet).toContain(
+      '<a href="https://www.esdeveniments.cat/cardedeu" target="_blank" rel="noopener">Agenda &quot;Cardedeu&quot; &lt;test&gt;</a>'
+    );
+    expect(result.iframeSnippet).not.toContain("utm_source");
+  });
+
+  it("localizes canonical backlink URLs cleanly for es and en without UTM params", () => {
+    const esRes = buildEmbedSnippets(
+      "https://www.esdeveniments.cat",
+      createDefaultEmbedConfig("es", "cardedeu"),
+      "Agenda cultural de Cardedeu en Esdeveniments.cat"
+    );
+    expect(esRes.canonicalPlaceUrl).toBe(
+      "https://www.esdeveniments.cat/es/cardedeu"
+    );
+    expect(esRes.scriptSnippet).toContain('data-lang="es"');
+    expect(esRes.scriptSnippet).toContain(
+      'href="https://www.esdeveniments.cat/es/cardedeu"'
+    );
+
+    const enRes = buildEmbedSnippets(
+      "https://www.esdeveniments.cat",
+      createDefaultEmbedConfig("en", "catalunya"),
+      "Events calendar of Catalonia on Esdeveniments.cat"
+    );
+    expect(enRes.canonicalPlaceUrl).toBe(
+      "https://www.esdeveniments.cat/en/catalunya"
+    );
+    expect(enRes.iframeSnippet).toContain(
+      'href="https://www.esdeveniments.cat/en/catalunya"'
     );
   });
 });

@@ -92,6 +92,7 @@ export default function EmbedSiteDetector({
             type="text"
             inputMode="url"
             autoComplete="url"
+            spellCheck={false}
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder={t("detectPlaceholder")}

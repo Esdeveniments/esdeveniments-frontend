@@ -10,6 +10,7 @@ import type {
 } from "types/embed";
 import { normalizeHexColor } from "@utils/embed-colors";
 import { DEFAULT_FILTER_VALUE } from "@utils/constants";
+import { localizePath } from "@utils/i18n-routing";
 
 export const EMBED_THEME_MODES: readonly EmbedThemeMode[] = [
   "auto",
@@ -171,6 +172,7 @@ export function parseEmbedSearchParams(
     showImages: parseBoolParam(searchParams.get("images"), true),
     showCategory: parseBoolParam(searchParams.get("categories"), true),
     showHeader: parseBoolParam(searchParams.get("header"), true),
+    showFooter: parseBoolParam(searchParams.get("footer"), true),
     utmSource: sanitizeUtmSource(searchParams.get("host")),
   };
 }
@@ -198,14 +200,13 @@ export function createDefaultEmbedConfig(
     showImages: true,
     showCategory: true,
     showHeader: true,
+    showFooter: true,
     utmSource: null,
   };
 }
 
 export function buildEmbedWidgetUrl(origin: string, config: EmbedConfig): string {
   const normalizedOrigin = origin.replace(/\/+$/, "");
-  const localePrefix =
-    config.locale === DEFAULT_LOCALE ? "" : `/${config.locale}`;
   const place = sanitizeEmbedSlug(config.place, "catalunya");
   const params = new URLSearchParams();
 
@@ -237,10 +238,11 @@ export function buildEmbedWidgetUrl(origin: string, config: EmbedConfig): string
   if (!config.showImages) params.set("images", "0");
   if (!config.showCategory) params.set("categories", "0");
   if (!config.showHeader) params.set("header", "0");
+  if (!config.showFooter) params.set("footer", "0");
   const utmSource = sanitizeUtmSource(config.utmSource);
   if (utmSource) params.set("host", utmSource);
 
   const query = params.toString();
-  const basePath = `${normalizedOrigin}${localePrefix}/embed/${place}`;
+  const basePath = `${normalizedOrigin}${localizePath(`/embed/${place}`, config.locale)}`;
   return query ? `${basePath}?${query}` : basePath;
 }
