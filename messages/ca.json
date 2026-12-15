@@ -166,11 +166,11 @@
           },
           "colors": {
             "question": "Com funciona l'adaptació automàtica als colors del meu web?",
-            "answer": "Quan enganxes l'adreça del teu web al configurador o deixes el tema en mode automàtic, el widget detecta el color principal, el fons, la tipografia i el radi de les cantonades del teu disseny, i ajusta el contrast perquè el text es llegeixi sempre bé."
+            "answer": "Quan enganxes l'adreça del teu web al configurador o deixes el tema en mode automàtic a l'script intel·ligent, el widget detecta el color principal, el fons, la tipografia i el radi de les cantonades del teu disseny, i ajusta el contrast perquè el text es llegeixi sempre bé. L'iframe HTML pur fa servir els estils que hagis triat o detectat prèviament al configurador."
           },
           "updates": {
-            "question": "Cada quant s'actualitzen les activitats? Què passa si al meu poble n'hi ha poques?",
-            "answer": "El widget mostra sempre l'agenda viva d'Esdeveniments.cat sense que hagis de tocar res. Si un municipi petit no té prou actes previstos, completa automàticament la llista amb propostes properes de la comarca."
+            "question": "Cada quant s'actualitzen les activitats? Què passa si el meu poble no en té?",
+            "answer": "El widget mostra sempre l'agenda viva d'Esdeveniments.cat sense que hagis de tocar res. Si un municipi no té cap acte previst, mostra automàticament propostes de la seva comarca; i si tampoc n'hi ha, d'arreu de Catalunya."
           }
         }
       }

@@ -166,11 +166,11 @@
           },
           "colors": {
             "question": "How does automatic color and style matching work?",
-            "answer": "When you paste your website URL in the builder or leave theme set to Auto, the widget detects your primary accent color, background, font family and corner radius, then enforces WCAG AA contrast so text stays readable."
+            "answer": "When you paste your website URL in the builder or leave theme set to Auto in the smart script, the widget detects your primary accent color, background, font family and corner radius, then enforces WCAG AA contrast so text stays readable. The pure HTML iframe uses the styles you configured or previously detected from your URL."
           },
           "updates": {
-            "question": "How often do events update, and what if my town has few events?",
-            "answer": "The widget pulls live updates from Esdeveniments.cat automatically with zero maintenance. If a small town has few upcoming events, nearby plans from the same comarca fill in automatically."
+            "question": "How often do events update, and what if my town has none?",
+            "answer": "The widget pulls live updates from Esdeveniments.cat automatically with zero maintenance. If a town has no upcoming events, the widget automatically falls back to nearby comarca events, and to events across Catalonia if the comarca is also empty."
           }
         }
       }

@@ -62,7 +62,7 @@ describe("EmbedBuilderClient deep-linking & GA4 funnel analytics", () => {
     );
   });
 
-  it("ignores unknown ?place= slugs and keeps catalunya default", () => {
+  it("ignores unknown ?place= slugs when places catalogue is loaded", () => {
     window.history.replaceState({}, "", "/embed?place=not-a-town");
 
     const { getByTestId } = render(
@@ -76,6 +76,26 @@ describe("EmbedBuilderClient deep-linking & GA4 funnel analytics", () => {
 
     expect(getByTestId("embed-code-output").textContent).toContain(
       'data-place="catalunya"'
+    );
+  });
+
+  it("preserves sanitized ?place= deep-link when places catalogue fails to load", () => {
+    window.history.replaceState({}, "", "/embed?place=cardedeu");
+
+    const { getByTestId } = render(
+      <EmbedBuilderClient
+        places={[]}
+        categories={[]}
+        siteOrigin="https://www.esdeveniments.cat"
+        initialLocale="ca"
+      />
+    );
+
+    expect(getByTestId("embed-code-output").textContent).toContain(
+      'data-place="cardedeu"'
+    );
+    expect(getByTestId("embed-preview-iframe").getAttribute("src")).toContain(
+      "/embed/cardedeu"
     );
   });
 

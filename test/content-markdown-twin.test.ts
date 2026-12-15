@@ -35,6 +35,8 @@ describe("/content.md", () => {
     const body = await response.text();
     expect(body).toContain("# Free Cultural Agenda Widget for Websites");
     expect(body).toContain("/embed.js");
+    expect(body).toContain("`data-place`");
+    expect(body).toContain("`data-lang`");
   });
 
   it.each(["/ca/developers", "/es/developers", "/en/developers"])(

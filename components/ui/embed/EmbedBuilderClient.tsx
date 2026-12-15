@@ -42,10 +42,11 @@ export default function EmbedBuilderClient({
 
   const [config, setConfig] = useState<EmbedConfig>(() => {
     const slug = sanitizeEmbedSlug(searchParams.get("place"), "");
-    const initialPlace =
-      slug && (slug === "catalunya" || places.some((p) => p.slug === slug))
-        ? slug
-        : "catalunya";
+    const isKnownPlace =
+      slug === "catalunya" ||
+      places.length === 0 ||
+      places.some((p) => p.slug === slug);
+    const initialPlace = slug && isKnownPlace ? slug : "catalunya";
     return createDefaultEmbedConfig(initialLocale, initialPlace);
   });
   const [accentInput, setAccentInput] = useState<string>("");

@@ -251,7 +251,30 @@ describe("POST /api/embed/ping & GET /api/embed/stats", () => {
     expect(mockEval).not.toHaveBeenCalled();
   });
 
-  it("rejects malformed JSON, oversized payloads, and invalid place slugs", async () => {
+  it("normalizes mixed-case or unknown layout/theme attributes instead of dropping impressions", async () => {
+    const req = new NextRequest("https://www.esdeveniments.cat/api/embed/ping", {
+      method: "POST",
+      headers: {
+        origin: "https://hotelmolicardedeu.com",
+        "x-forwarded-for": "198.51.100.19",
+      },
+      body: JSON.stringify({
+        place: "cardedeu",
+        layout: " Cards ",
+        theme: "sepia",
+        locale: "ES",
+        mode: "SCRIPT",
+      }),
+    });
+
+    const res = await pingPost(req);
+    expect(res.status).toBe(204);
+    expect(mockEval).toHaveBeenCalledTimes(1);
+    expect(mockEval.mock.calls[0][1].arguments[0]).toBe("hotelmolicardedeu.com");
+    expect(mockEval.mock.calls[0][1].arguments[1]).toBe("cardedeu");
+  });
+
+  it("returns JSON errors for malformed JSON, streamed oversized payloads, and invalid place slugs", async () => {
     const badJson = new NextRequest(
       "https://www.esdeveniments.cat/api/embed/ping",
       {
@@ -260,17 +283,33 @@ describe("POST /api/embed/ping & GET /api/embed/stats", () => {
         body: "{not-json",
       }
     );
-    expect((await pingPost(badJson)).status).toBe(400);
+    const badJsonRes = await pingPost(badJson);
+    expect(badJsonRes.status).toBe(400);
+    expect(await badJsonRes.json()).toEqual({ error: "Malformed JSON" });
 
-    const tooBig = new NextRequest(
+    let chunksPulled = 0;
+    const chunkedStream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksPulled += 1;
+        if (chunksPulled > 10) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(new TextEncoder().encode("x".repeat(600)));
+      },
+    });
+    const tooBigStream = new NextRequest(
       "https://www.esdeveniments.cat/api/embed/ping",
       {
         method: "POST",
         headers: { "x-forwarded-for": "198.51.100.14" },
-        body: "x".repeat(1200),
+        body: chunkedStream,
       }
     );
-    expect((await pingPost(tooBig)).status).toBe(413);
+    const tooBigRes = await pingPost(tooBigStream);
+    expect(tooBigRes.status).toBe(413);
+    expect(await tooBigRes.json()).toEqual({ error: "Payload too large" });
+    expect(chunksPulled).toBeLessThanOrEqual(3);
 
     const badPlace = new NextRequest(
       "https://www.esdeveniments.cat/api/embed/ping",
@@ -283,7 +322,9 @@ describe("POST /api/embed/ping & GET /api/embed/stats", () => {
         body: JSON.stringify({ place: "../../etc/passwd" }),
       }
     );
-    expect((await pingPost(badPlace)).status).toBe(400);
+    const badPlaceRes = await pingPost(badPlace);
+    expect(badPlaceRes.status).toBe(400);
+    expect(await badPlaceRes.json()).toEqual({ error: "Invalid place slug" });
   });
 
   it("requires valid secret header on GET /api/embed/stats and never caches", async () => {

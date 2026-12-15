@@ -304,11 +304,21 @@
       origin,
       hostAttr,
       place,
-      anchorEl.getAttribute("data-layout") || "list",
-      theme,
+      normalizeEnum(
+        anchorEl.getAttribute("data-layout"),
+        ["list", "cards", "compact"],
+        "list"
+      ),
+      normalizeEnum(theme, ["auto", "light", "dark"], "auto"),
       lang,
       isScriptTag
     );
+  }
+
+  function normalizeEnum(raw, allowed, fallback) {
+    if (!raw) return fallback;
+    var candidate = String(raw).trim().toLowerCase();
+    return allowed.indexOf(candidate) !== -1 ? candidate : fallback;
   }
 
   function sendTelemetryPing(
@@ -350,13 +360,6 @@
         mode: isScriptTag ? "script" : "container",
       });
 
-      if (navigator && typeof navigator.sendBeacon === "function") {
-        var sent = navigator.sendBeacon(
-          pingUrl,
-          new Blob([body], { type: "text/plain;charset=UTF-8" })
-        );
-        if (sent) return;
-      }
       if (typeof fetch === "function") {
         fetch(pingUrl, {
           method: "POST",

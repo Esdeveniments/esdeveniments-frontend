@@ -46,6 +46,7 @@ export default async function PlaceEmbedCta({
         <LocalizedPressableAnchor
           locale={locale}
           href={href}
+          rel="nofollow"
           prefetch={false}
           variant="inline"
           className="btn-outline w-fit shrink-0 transition-interactive"

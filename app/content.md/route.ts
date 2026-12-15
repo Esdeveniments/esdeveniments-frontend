@@ -210,10 +210,13 @@ Embed a live, auto-updating cultural agenda for any Catalan municipality or coma
 - Resizes itself via \`ResizeObserver\` and \`postMessage\` with zero scrollbars.
 - Works on WordPress, Wix, Squarespace, Webflow, or plain HTML. A pure \`<iframe>\` snippet is also available when scripts are restricted.
 
+## Path segments and loader attributes
+
+- \`data-place\`: municipality or comarca slug, or \`catalunya\` (maps to the path segment \`/embed/<place>\`)
+- \`data-lang\`: \`ca\`, \`es\`, or \`en\` (maps to the locale prefix: \`/embed/<place>\`, \`/es/embed/<place>\`, \`/en/embed/<place>\`)
+
 ## Supported query / data-* options
 
-- \`place\`: municipality or comarca slug, or \`catalunya\`
-- \`lang\`: \`ca\`, \`es\`, or \`en\`
 - \`category\`: category slug (optional)
 - \`date\`: \`all\`, \`avui\`, \`dema\`, \`setmana\`, or \`cap-de-setmana\`
 - \`free\`: \`1\` for free events only

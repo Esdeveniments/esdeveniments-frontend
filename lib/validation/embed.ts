@@ -67,13 +67,25 @@ export const detectSiteRequestSchema = z.object({
     .max(512, "URL is too long"),
 });
 
+function normalizedEnum<T extends readonly [string, ...string[]]>(
+  values: T,
+  fallback: T[number]
+) {
+  return z
+    .preprocess(
+      (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
+      z.enum(values)
+    )
+    .catch(fallback);
+}
+
 export const embedPingRequestSchema = z.object({
   host: z.string().trim().max(160).optional(),
   place: z.string().trim().min(1).max(80),
-  layout: z.enum(["list", "cards", "compact"]).default("list"),
-  theme: z.enum(["auto", "light", "dark"]).default("auto"),
-  locale: z.enum(["ca", "es", "en"]).default("ca"),
-  mode: z.enum(["container", "script"]).default("container"),
+  layout: normalizedEnum(["list", "cards", "compact"] as const, "list"),
+  theme: normalizedEnum(["auto", "light", "dark"] as const, "auto"),
+  locale: normalizedEnum(["ca", "es", "en"] as const, "ca"),
+  mode: normalizedEnum(["container", "script"] as const, "container"),
 });
 
 export function sanitizeEmbedPartnerHost(

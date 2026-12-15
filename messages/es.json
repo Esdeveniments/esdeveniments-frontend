@@ -166,11 +166,11 @@
           },
           "colors": {
             "question": "¿Cómo funciona la adaptación automática a los colores de mi web?",
-            "answer": "Al pegar la dirección de tu web en el configurador o dejar el tema en modo automático, el widget detecta el color principal, el fondo, la tipografía y el radio de las esquinas de tu diseño, y ajusta el contraste para mantener siempre una buena lectura."
+            "answer": "Al pegar la dirección de tu web en el configurador o dejar el tema en modo automático en el script inteligente, el widget detecta el color principal, el fondo, la tipografía y el radio de las esquinas de tu diseño, y ajusta el contraste para mantener siempre una buena lectura. El iframe HTML puro usa los estilos elegidos o detectados previamente en el configurador."
           },
           "updates": {
-            "question": "¿Con qué frecuencia se actualizan los eventos? ¿Qué pasa si mi pueblo tiene pocos?",
-            "answer": "El widget muestra siempre la agenda viva de Esdeveniments.cat sin mantenimiento. Si un municipio pequeño no tiene suficientes actos previstos, completa automáticamente la lista con planes cercanos de la comarca."
+            "question": "¿Con qué frecuencia se actualizan los eventos? ¿Qué pasa si mi pueblo no tiene?",
+            "answer": "El widget muestra siempre la agenda viva de Esdeveniments.cat sin mantenimiento. Si un municipio no tiene ningún acto previsto, muestra automáticamente planes de su comarca; y si tampoco hay, de toda Cataluña."
           }
         }
       }

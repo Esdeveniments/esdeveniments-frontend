@@ -37,24 +37,33 @@ function buildServiceUnavailableResponse(): NextResponse {
   return unavailable;
 }
 
+const WIDGET_OUTAGE_REPORT_INTERVAL_MS = 30_000;
+const lastOutageReportAt = new Map<string, number>();
+
 function reportWidgetOutage(
   error: unknown,
   failure: "place_lookup" | "events_fetch",
   place: string,
   locale: string
 ): void {
+  if (process.env.NODE_ENV !== "production") return;
+  const now = Date.now();
+  const last = lastOutageReportAt.get(failure) ?? 0;
+  if (now - last < WIDGET_OUTAGE_REPORT_INTERVAL_MS) return;
+  lastOutageReportAt.set(failure, now);
+
   const errObj =
     error instanceof Error ? error : new Error(String(error ?? failure));
-  if (process.env.NODE_ENV === "production") {
-    Sentry.captureException(errObj, {
-      tags: {
-        route: "/widget/[locale]/[place]",
-        failure,
-        place,
-        locale,
-      },
-    });
-  }
+  Sentry.captureException(errObj, {
+    tags: {
+      route: "/widget/[locale]/[place]",
+      failure,
+      locale,
+    },
+    extra: {
+      place,
+    },
+  });
 }
 
 export async function GET(

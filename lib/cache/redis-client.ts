@@ -14,6 +14,21 @@ import { createClient } from "redis";
 
 /** Back off this long after a failure so a Redis outage can't trigger a connect attempt on every request. */
 const FAILURE_COOLDOWN_MS = 30_000;
+const CONNECT_WAIT_MS = 2_500;
+
+function waitBounded<T>(
+  promise: Promise<T | null>,
+  timeoutMs: number
+): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), timeoutMs);
+    timer.unref?.();
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
 
 const globalForRedis = globalThis as unknown as {
   __appRedis?: Promise<ReturnType<typeof createClient> | null>;
@@ -52,7 +67,9 @@ async function getClient(): Promise<ReturnType<typeof createClient> | null> {
     return null;
   }
 
-  if (globalForRedis.__appRedis) return globalForRedis.__appRedis;
+  if (globalForRedis.__appRedis) {
+    return waitBounded(globalForRedis.__appRedis, CONNECT_WAIT_MS);
+  }
 
   const url = getRedisUrl();
   if (!url) return null;
@@ -96,7 +113,7 @@ async function getClient(): Promise<ReturnType<typeof createClient> | null> {
     }
   })();
 
-  return globalForRedis.__appRedis;
+  return waitBounded(globalForRedis.__appRedis, CONNECT_WAIT_MS);
 }
 
 export async function getAppRedisClient(): Promise<
