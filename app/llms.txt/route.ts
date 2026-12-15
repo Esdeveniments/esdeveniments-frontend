@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCacheControlHeader } from "@utils/cache";
 import { githubRepoUrl, siteUrl, socialLinks } from "@config/index";
-import { MCP_RATE_LIMIT_TEXT, PUBLIC_RATE_LIMIT_TEXT } from "@utils/constants";
+import {
+  MCP_RATE_LIMIT_TEXT,
+  MCP_REGISTRY_URL,
+  PUBLIC_API_VERSION,
+  PUBLIC_RATE_LIMIT_TEXT,
+} from "@utils/constants";
 import {
   isNegotiatedMarkdown,
   NEGOTIATED_MARKDOWN_HEADERS,
@@ -86,6 +91,7 @@ export async function GET(request: NextRequest) {
     "  - GET /api/cities — All cities",
     "- Pagination: Responses include { content[], currentPage, pageSize, totalElements, totalPages, last }",
     "- Use `last: true` to detect the final page.",
+    `- Every API response carries \`X-API-Version: ${PUBLIC_API_VERSION}\`.`,
     "",
     "## Authentication",
     "- Public read endpoints (listed above): No authentication required.",
@@ -127,6 +133,8 @@ export async function GET(request: NextRequest) {
     `- Agent Skills: ${siteUrl}/.well-known/agent-skills/index.json`,
     `- Agentic Resource Discovery (ARD): ${siteUrl}/.well-known/ard.json`,
     `- API-specific llms.txt: ${siteUrl}/api/llms.txt`,
+    `- Markdown twins: a page's .md URL serves markdown. ${siteUrl}/index.md, ${siteUrl}/developers.md, ${siteUrl}/developers/mcp.md, ${siteUrl}/sitemap.md`,
+    `- MCP Registry: cat.esdeveniments/esdeveniments (${MCP_REGISTRY_URL})`,
     "",
     "## Crawling & policies",
     `- robots.txt: ${siteUrl}/robots.txt (crawler-specific rules)`,

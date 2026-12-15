@@ -2,12 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PROXY_LIST_TTL_MS } from "@lib/api/proxy-list";
 import { PROFILE_EXISTS_TTL_MS } from "@lib/api/profiles-proxy";
 import { NEWS_PAGE_SNAPSHOT_HEADER } from "@lib/api/news-page";
-import { gateApiRequest } from "@utils/api-gate";
+import { gateApiRequest, withApiVersion } from "@utils/api-gate";
 import { stripLocalePrefix } from "@utils/i18n-routing";
 import { handleCanonicalRedirects } from "@utils/middleware-redirects";
 import {
   getAgentRewrite,
   getMarkdownResponse,
+  getMarkdownTwinRewrite,
   wantsMarkdown,
 } from "@utils/proxy-agent";
 import { applyCsp } from "@utils/proxy-csp";
@@ -47,7 +48,9 @@ export default async function proxy(request: NextRequest) {
 
   // Multipart allowlist, public-route classification, Origin/CSRF check and
   // backend-key/HMAC verification. See utils/api-gate.ts.
-  if (pathname.startsWith("/api/")) return gateApiRequest(request);
+  if (pathname.startsWith("/api/")) {
+    return withApiVersion(request, await gateApiRequest(request));
+  }
 
   if (pathname === "/sw.js") {
     const response = NextResponse.next();
@@ -62,6 +65,9 @@ export default async function proxy(request: NextRequest) {
 
   const agentRewrite = getAgentRewrite(request);
   if (agentRewrite) return agentRewrite;
+
+  const markdownTwin = getMarkdownTwinRewrite(request);
+  if (markdownTwin) return markdownTwin;
 
   const { locale: localeFromPath, pathnameWithoutLocale } =
     stripLocalePrefix(pathname);
@@ -233,6 +239,6 @@ export default async function proxy(request: NextRequest) {
 // against the matcher.
 export const config = {
   matcher: [
-    "/((?!_next/|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|sitemap-(?:events|places)/|server-(?:festa-major-|google-news-|news-|place-|profile-|static-)?sitemap\\.xml$|rss\\.xml$|llms\\.txt$|agent\\.txt$|pricing\\.md$|ads\\.txt$|f47260be292a3281b5da5b89815e6ed4\\.txt$|static/|\\.well-known/|manifest\\.webmanifest$|mcp$|agent-view$|monitoring$|ask$|openapi(?:\\.json)?$|index\\.md$|docs/llms\\.txt$|webmcp\\.js$).*)",
+    "/((?!_next/|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|sitemap-(?:events|places)/|server-(?:festa-major-|google-news-|news-|place-|profile-|static-)?sitemap\\.xml$|rss\\.xml$|llms\\.txt$|agent\\.txt$|pricing\\.md$|ads\\.txt$|f47260be292a3281b5da5b89815e6ed4\\.txt$|static/|\\.well-known/|manifest\\.webmanifest$|mcp$|agent-view$|monitoring$|ask$|openapi(?:\\.json)?$|index\\.md$|content\\.md$|docs/llms\\.txt$|webmcp\\.js$).*)",
   ],
 };

@@ -37,6 +37,9 @@ pipeline.
   deploy a prebuilt image to Coolify.
 - [`self-hosted-resource-limits.md`](./self-hosted-resource-limits.md) —
   Coolify/Hetzner box resource limits.
+- [`mcp-registry.md`](./mcp-registry.md): publish the remote MCP server to the
+  official MCP Registry under the domain namespace (`server.domain.json`, DNS
+  verification, update steps).
 
 ## Growth
 

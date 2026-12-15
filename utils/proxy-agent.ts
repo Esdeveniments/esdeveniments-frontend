@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { stripLocalePrefix } from "@utils/i18n-routing";
 
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 const NEGOTIATION_HEADER = "x-markdown-negotiation";
+const TWIN_PATH_HEADER = "x-markdown-path";
 
 // Markdown served on a page URL shares the URL with the HTML. Cloudflare keys
 // on the URL only and ignores Vary, so it must never be stored there.
@@ -25,6 +27,35 @@ export function getAgentRewrite(request: NextRequest): NextResponse | null {
     return NextResponse.rewrite(rewriteUrl);
   }
   return null;
+}
+
+const MARKDOWN_TWIN_PATHS = new Set([
+  "/developers.md",
+  "/developers/mcp.md",
+  "/sitemap.md",
+]);
+
+export function getMarkdownTwinPath(request: Request): string | null {
+  return request.headers.get(TWIN_PATH_HEADER);
+}
+
+/** A page's `.md` URL serves that page as markdown, from /content.md. */
+export function getMarkdownTwinRewrite(
+  request: NextRequest,
+): NextResponse | null {
+  const { pathname } = request.nextUrl;
+  if (!pathname.endsWith(".md")) return null;
+
+  const { pathnameWithoutLocale } = stripLocalePrefix(pathname);
+  if (!MARKDOWN_TWIN_PATHS.has(pathnameWithoutLocale)) return null;
+
+  const rewriteUrl = request.nextUrl.clone();
+  rewriteUrl.pathname = "/content.md";
+  // The route handler's request.url keeps the original query string, so the
+  // page path travels in a request header.
+  const headers = new Headers(request.headers);
+  headers.set(TWIN_PATH_HEADER, pathname.slice(0, -".md".length));
+  return NextResponse.rewrite(rewriteUrl, { request: { headers } });
 }
 
 // Proxy still runs for /_next/data even though the matcher excludes _next.

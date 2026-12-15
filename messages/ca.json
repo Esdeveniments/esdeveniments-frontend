@@ -156,6 +156,7 @@
       "rateLimitBody": "Fins a {perIp} peticions per minut per IP i {total} peticions per minut en total. Si se supera algun límit, /mcp respon amb HTTP 429 i la capçalera Retry-After.",
       "discoveryTitle": "Descobriment",
       "discoveryBody": "La fitxa del servidor i les habilitats per a agents són a:",
+      "registry": "Registre MCP: {name}",
       "webmcpTitle": "WebMCP al navegador",
       "webmcpBody": "Cada pàgina del web també registra eines WebMCP (document.modelContext.registerTool), perquè els agents del navegador puguin cercar esdeveniments des de la mateixa pàgina.",
       "backLink": "Tota la documentació de l'API"

@@ -15,6 +15,7 @@ describe("proxy matcher", () => {
     "/openapi",
     "/openapi.json",
     "/index.md",
+    "/content.md",
     "/docs/llms.txt",
     "/.well-known/mcp",
     "/mcp",
@@ -65,6 +66,11 @@ describe("proxy matcher", () => {
     "/docs/llms.txt.bak",
     "/webmcp.js-guide",
     "/developers",
+    // A page's .md URL is rewritten to /content.md by Proxy.
+    "/developers.md",
+    "/en/developers/mcp.md",
+    "/en/sitemap.md",
+    "/content.md.bak",
     "/barcelona.txt",
     // Nothing routes these, so a bare-prefix exclusion sent them to
     // app/[locale] with the text as the locale. Next caches that 404 for a

@@ -144,6 +144,12 @@ export default function WebsiteSchema({
     },
     knowsAbout: localized.knowsAbout,
     sameAs: socialLinksSameAs,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Barcelona",
+      addressRegion: "Catalunya",
+      addressCountry: "ES",
+    },
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",

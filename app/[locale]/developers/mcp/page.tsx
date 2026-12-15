@@ -4,6 +4,7 @@ import { locale as rootLocale } from "next/root-params";
 import { Link } from "@i18n/routing";
 import { siteUrl } from "@config/index";
 import { MCP_TOOLS } from "@config/mcp-tools";
+import { MCP_REGISTRY_URL } from "@utils/constants";
 import { buildPageMeta } from "@components/partials/seo-meta";
 import JsonLdServer from "@components/partials/JsonLdServer";
 import {
@@ -170,6 +171,11 @@ const DevelopersMcpPage: NextPage = async () => {
                 </li>
               ))}
             </ul>
+            <p className="body-normal text-foreground/80">
+              <DocsLink href={MCP_REGISTRY_URL}>
+                {t("registry", { name: "cat.esdeveniments/esdeveniments" })}
+              </DocsLink>
+            </p>
           </section>
 
           <Link

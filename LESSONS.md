@@ -1395,3 +1395,18 @@ The MCP dated-search cache used the serialized query as its key, so the search t
 ## `buildOptimizedImageUrl`'s second argument is a cache-busting key
 
 `lib/mcp/events.ts` passed `event.id`, so a replaced poster kept its old URL and the image proxy kept serving the old image from its cache. Pass `event.hash || event.updatedAt`, as `enhanceEventImage` does.
+
+## A route handler's `request.url` keeps the client's query after a Proxy rewrite
+
+`NextResponse.rewrite` in `proxy.ts` changes the path the route handler runs,
+but `new URL(request.url).searchParams` in that handler still reads the query
+of the URL the client asked for. Setting `searchParams` on the rewrite target
+does nothing: `/developers.md` was rewritten to `/content.md?path=/developers`,
+the handler saw no `path` and answered 404. The unit test passed because it
+only checked the rewrite header.
+
+Pass the value in a request header instead
+(`NextResponse.rewrite(url, { request: { headers } })`, like
+`x-markdown-negotiation`): `x-markdown-path` in `utils/proxy-agent.ts`. Only a
+`curl` of the real URL on `yarn start` shows this, not `next build`, lint or
+the type check.

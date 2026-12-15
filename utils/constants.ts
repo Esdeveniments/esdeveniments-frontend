@@ -486,6 +486,12 @@ export const SIGNED_IN_HINT_SCRIPT = `try{if(localStorage.getItem("${SIGNED_IN_H
 export const NEWS_RETRY_AFTER_SECONDS = 30;
 export const NO_STORE_CACHE_CONTROL = "private, no-store";
 
+export const PUBLIC_API_VERSION = "1";
+
+// Our entry in the official MCP Registry (cat.esdeveniments/esdeveniments).
+export const MCP_REGISTRY_URL =
+  "https://registry.modelcontextprotocol.io/v0.1/servers?search=cat.esdeveniments%2Fesdeveniments";
+
 // Fair-use read limit we publish for the public API. /mcp enforces its own limit, below.
 export const PUBLIC_RATE_LIMIT_PER_MINUTE = 60;
 export const PUBLIC_RATE_LIMIT_TEXT = `Fair use: stay under ${PUBLIC_RATE_LIMIT_PER_MINUTE} requests per minute per IP on the public API.`;
