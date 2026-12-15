@@ -56,6 +56,11 @@ const PlaceFestesLinks = dynamic(
   { loading: () => null }
 );
 
+const PlaceEmbedCta = dynamic(
+  () => import("@components/ui/embed/PlaceEmbedCta"),
+  { loading: () => null }
+);
+
 // Town-page test, group B only (config/town-seo-test.ts)
 const TownGuide = dynamic(
   () => import("@components/ui/townGuide/TownGuide"),
@@ -419,6 +424,14 @@ async function PlacePageContent({
       {/* Festa major and Nadal hubs - SEO links to the festivity pages */}
       <Suspense fallback={null}>
         <PlaceFestesLinks
+          place={place}
+          placeType={placeTypeLabel.type}
+          placeLabel={placeTypeLabel.label || place}
+        />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <PlaceEmbedCta
           place={place}
           placeType={placeTypeLabel.type}
           placeLabel={placeTypeLabel.label || place}

@@ -32,6 +32,7 @@ export function getAgentRewrite(request: NextRequest): NextResponse | null {
 const MARKDOWN_TWIN_PATHS = new Set([
   "/developers.md",
   "/developers/mcp.md",
+  "/embed.md",
   "/sitemap.md",
 ]);
 

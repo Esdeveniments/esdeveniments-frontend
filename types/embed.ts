@@ -137,8 +137,15 @@ export type EmbedDetectErrorCode =
   | "fetch_failed"
   | "rate_limited";
 
+export interface DetectSiteOptions {
+  isExample?: boolean;
+}
+
 export interface UseDetectSiteBrandResult {
-  detectSite: (url: string) => Promise<DetectedSiteBrand | null>;
+  detectSite: (
+    url: string,
+    options?: DetectSiteOptions
+  ) => Promise<DetectedSiteBrand | null>;
   isDetecting: boolean;
   detectedBrand: DetectedSiteBrand | null;
   errorCode: EmbedDetectErrorCode | null;
@@ -150,7 +157,7 @@ export interface EmbedSiteDetectorProps {
   detectedBrand: DetectedSiteBrand | null;
   errorCode: EmbedDetectErrorCode | null;
   selectedAccent: string | null;
-  onDetect: (url: string) => Promise<void>;
+  onDetect: (url: string, options?: DetectSiteOptions) => Promise<void>;
   onSelectSwatch: (hex: string) => void;
   onReset: () => void;
 }
@@ -167,4 +174,49 @@ export interface EmbedPreviewPanelProps {
   siteOrigin: string;
   iframeTitle: string;
   detectedHostname: string | null;
+}
+
+export type EmbedMountMode = "container" | "script";
+
+export interface EmbedPingPayload {
+  host: string;
+  place: string;
+  layout: EmbedLayout;
+  theme: EmbedThemeMode;
+  locale: AppLocale;
+  mode: EmbedMountMode;
+}
+
+export interface EmbedHostUsage {
+  host: string;
+  impressions: number;
+  places: string[];
+  lastSeen: string;
+}
+
+export interface EmbedPlaceUsage {
+  place: string;
+  impressions: number;
+}
+
+export interface EmbedDailyUsage {
+  date: string;
+  impressions: number;
+  uniqueHosts: number;
+}
+
+export interface EmbedStatsResponse {
+  windowDays: number;
+  totalImpressions: number;
+  uniqueHosts: number;
+  hosts: EmbedHostUsage[];
+  topPlaces: EmbedPlaceUsage[];
+  daily: EmbedDailyUsage[];
+  redisAvailable: boolean;
+}
+
+export interface PlaceEmbedCtaProps {
+  place: string;
+  placeType: "region" | "town" | "";
+  placeLabel: string;
 }

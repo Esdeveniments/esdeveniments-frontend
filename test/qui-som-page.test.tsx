@@ -76,9 +76,10 @@ describe("app/[locale]/qui-som/page", () => {
       screen.getByRole("link", { name: /Gerard Rovellat Carbó/i }),
     ).toHaveAttribute("href", "https://www.linkedin.com/in/gerardrovellatcarbo/");
 
-    // Single filled primary CTA (Contact); LinkedIn buttons use outline style
+    // Single filled primary CTA (Contact); widget CTA + LinkedIn buttons use outline style
     expect(container.querySelectorAll(".btn-primary")).toHaveLength(1);
-    expect(container.querySelectorAll(".btn-outline")).toHaveLength(2);
+    expect(container.querySelectorAll(".btn-outline")).toHaveLength(3);
+    expect(container.querySelector('a[href="/embed"]')).not.toBeNull();
 
     // AboutPage JSON-LD links to #organization with logo, SUPPORTED_LOCALES, and 2 members
     const aboutScript = container.querySelector("#about-page-schema");

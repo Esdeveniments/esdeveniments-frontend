@@ -25,6 +25,18 @@ describe("/content.md", () => {
     expect(await response.text()).toMatch(/^# Esdeveniments\.cat MCP server/);
   });
 
+  it("serves the /embed markdown twin with canonical Link header", async () => {
+    const response = await get("/en/embed");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Link")).toBe(
+      '<https://www.esdeveniments.cat/embed>; rel="canonical"',
+    );
+    const body = await response.text();
+    expect(body).toContain("# Free Cultural Agenda Widget for Websites");
+    expect(body).toContain("/embed.js");
+  });
+
   it.each(["/ca/developers", "/es/developers", "/en/developers"])(
     "points the canonical of %s at the unprefixed page",
     async (path) => {

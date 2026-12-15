@@ -186,14 +186,67 @@ The HTML page lists every county and the main towns. These endpoints return the 
 `;
 }
 
+function embedMarkdown(url: string): string {
+  return `# Free Cultural Agenda Widget for Websites
+
+Embed a live, auto-updating cultural agenda for any Catalan municipality or comarca on hotels, campsites, local blogs, media portals, or town websites. Free, cookie-free, and zero ads.
+
+## Configure and preview
+
+- Visual builder: [${url}/embed](${url}/embed)
+- Pre-select a town or comarca: \`${url}/embed?place=<place-slug>\` (for example \`${url}/embed?place=cardedeu\`)
+- Direct SSR widget route: \`${url}/embed/<place-slug>\` (supports \`/es/embed/<place>\` and \`/en/embed/<place>\`)
+
+## Smart script (auto-adapts to your site colors)
+
+\`\`\`html
+<div class="esdeveniments-widget" data-place="cardedeu" data-theme="auto">
+  <a href="${url}/cardedeu" target="_blank" rel="noopener">Agenda cultural de Cardedeu a Esdeveniments.cat</a>
+</div>
+<script src="${url}/embed.js" async></script>
+\`\`\`
+
+- Automatically detects the host page's accent color, background, text color, corner radius, and font family, then enforces readable WCAG AA contrast.
+- Resizes itself via \`ResizeObserver\` and \`postMessage\` with zero scrollbars.
+- Works on WordPress, Wix, Squarespace, Webflow, or plain HTML. A pure \`<iframe>\` snippet is also available when scripts are restricted.
+
+## Supported query / data-* options
+
+- \`place\`: municipality or comarca slug, or \`catalunya\`
+- \`lang\`: \`ca\`, \`es\`, or \`en\`
+- \`category\`: category slug (optional)
+- \`date\`: \`all\`, \`avui\`, \`dema\`, \`setmana\`, or \`cap-de-setmana\`
+- \`free\`: \`1\` for free events only
+- \`limit\`: \`1\` to \`12\` (default \`5\`)
+- \`layout\`: \`list\`, \`cards\`, or \`compact\`
+- \`theme\`: \`auto\`, \`light\`, or \`dark\`
+- \`accent\`, \`bg\`, \`text\`: 6-digit hex color overrides
+- \`radius\`: \`none\`, \`sm\`, \`md\`, or \`lg\`
+- \`font\`: \`sans\`, \`serif\`, or \`mono\`
+
+## Privacy and SEO
+
+- Zero third-party cookies, zero ads inside the widget.
+- Widget routes send \`X-Robots-Tag: noindex, follow\` and canonical headers pointing to the main agenda page.
+- Partner links stay clean in the host DOM without tracking parameters.
+
+## Related documentation
+
+- [API documentation](${url}/developers)
+- [MCP server](${url}/developers/mcp)
+- Email: ${contactEmail}
+`;
+}
+
 const MARKDOWN_TWINS = new Map<string, (url: string) => string>([
   ["/developers", developersMarkdown],
   ["/developers/mcp", developersMcpMarkdown],
+  ["/embed", embedMarkdown],
   ["/sitemap", sitemapMarkdown],
 ]);
 
 /**
- * /content.md — markdown twins of /developers, /developers/mcp and /sitemap.
+ * /content.md — markdown twins of /developers, /developers/mcp, /embed and /sitemap.
  * proxy.ts rewrites a page's `.md` URL here with the page path in a header.
  */
 export async function GET(request: Request) {
