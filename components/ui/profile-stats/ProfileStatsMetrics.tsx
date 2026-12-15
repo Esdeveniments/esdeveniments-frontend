@@ -69,7 +69,7 @@ function MetricValue({
   if (compact) {
     const isPartial = metric.status === "partial";
     const countClass = isZero
-      ? "body-small font-medium text-foreground whitespace-nowrap"
+      ? "body-small font-medium text-foreground"
       : isPartial
         ? "body-normal font-medium text-foreground tabular-nums"
         : "heading-4 font-semibold text-foreground-strong tabular-nums";

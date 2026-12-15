@@ -24,7 +24,7 @@ import type { ProfileStatsOverviewProps } from "types/props";
 const FILTERS: readonly ProfileStatsFilter[] = ["all", "upcoming", "past"];
 const SURFACE = "card-bordered border-border/50 overflow-hidden";
 const TABLE_GRID =
-  "lg:grid lg:grid-cols-[minmax(0,1fr)_7.5rem_19.5rem_1.25rem] xl:grid-cols-[minmax(0,1fr)_9rem_22.5rem_1.25rem] lg:items-center lg:gap-x-4";
+  "lg:grid lg:grid-cols-[minmax(0,1fr)_7.5rem_21rem_1.25rem] xl:grid-cols-[minmax(0,1fr)_9rem_23rem_1.25rem] lg:items-center lg:gap-x-4";
 
 export default function ProfileStatsOverview({
   overview,

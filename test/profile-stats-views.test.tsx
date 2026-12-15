@@ -637,7 +637,7 @@ describe("ProfileStatsSidebar", () => {
     expect(screen.queryByTestId("profile-stats-sidebar")).not.toBeInTheDocument();
   });
 
-  it("shows organizer identity and account links with Estadístiques active", () => {
+  it("shows organizer identity link and account sections with Estadístiques active", () => {
     auth = {
       isAuthenticated: true,
       isLoading: false,
@@ -645,30 +645,26 @@ describe("ProfileStatsSidebar", () => {
     };
     render(<ProfileStatsSidebar />);
     const sidebar = screen.getByTestId("profile-stats-sidebar");
-    expect(within(sidebar).getByText("Sala Apolo")).toBeInTheDocument();
+    expect(within(sidebar).getByRole("link", { name: /Sala Apolo/ })).toHaveAttribute(
+      "href",
+      "/perfil/sala-apolo",
+    );
     expect(within(sidebar).getByText("@sala-apolo")).toBeInTheDocument();
     const statsLink = within(sidebar).getByRole("link", { name: "Estadístiques" });
     expect(statsLink).toHaveAttribute("aria-current", "page");
     expect(statsLink).toHaveAttribute("href", "/perfil/me/estadistiques");
-    expect(within(sidebar).getByRole("link", { name: "El meu perfil" })).toHaveAttribute(
-      "href",
-      "/perfil/sala-apolo",
-    );
     expect(within(sidebar).getByRole("link", { name: "Preferits" })).toHaveAttribute(
       "href",
       "/preferits",
-    );
-    expect(within(sidebar).getByRole("link", { name: "Publica un acte" })).toHaveAttribute(
-      "href",
-      "/publica",
     );
     expect(within(sidebar).getByRole("link", { name: "Edita el perfil" })).toHaveAttribute(
       "href",
       "/perfil/edita",
     );
+    expect(within(sidebar).getAllByRole("link")).toHaveLength(4);
   });
 
-  it("omits the public profile link while onboarding is incomplete", () => {
+  it("sends the identity link to profile edit while onboarding is incomplete", () => {
     auth = {
       isAuthenticated: true,
       isLoading: false,
@@ -676,7 +672,6 @@ describe("ProfileStatsSidebar", () => {
     };
     render(<ProfileStatsSidebar />);
     const sidebar = screen.getByTestId("profile-stats-sidebar");
-    expect(within(sidebar).queryByRole("link", { name: "El meu perfil" })).not.toBeInTheDocument();
     expect(within(sidebar).getByRole("link", { name: /Nova Sala/ })).toHaveAttribute(
       "href",
       "/perfil/edita",

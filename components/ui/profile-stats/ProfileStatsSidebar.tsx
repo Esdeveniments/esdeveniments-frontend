@@ -5,8 +5,6 @@ import {
   ChartBarIcon,
   Cog6ToothIcon,
   HeartIcon,
-  PlusCircleIcon,
-  UserCircleIcon,
 } from "@heroicons/react/24/outline";
 import { Link } from "@i18n/routing";
 import ProfileAvatar from "@components/ui/profile/ProfileAvatar";
@@ -20,7 +18,7 @@ const SIDEBAR_CLASS =
   "w-52 xl:w-56 shrink-0 flex-col bg-background border-r border-border/50";
 const SIDEBAR_INNER_CLASS = "sticky top-14 flex flex-col gap-5 px-3 py-6";
 const SKELETON_BLOCK = "bg-border/40 animate-pulse";
-const SKELETON_NAV_KEYS = ["a", "b", "c", "d"] as const;
+const SKELETON_NAV_KEYS = ["a", "b", "c"] as const;
 
 export default function ProfileStatsSidebar() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -90,16 +88,6 @@ export default function ProfileStatsSidebar() {
     icon: typeof ChartBarIcon;
     active?: boolean;
   }[] = [
-    ...(publicProfileHref
-      ? [
-          {
-            id: "profile",
-            label: t("sidebarProfile"),
-            href: publicProfileHref,
-            icon: UserCircleIcon,
-          },
-        ]
-      : []),
     {
       id: "stats",
       label: t("title"),
@@ -112,12 +100,6 @@ export default function ProfileStatsSidebar() {
       label: t("sidebarFavorites"),
       href: "/preferits",
       icon: HeartIcon,
-    },
-    {
-      id: "publish",
-      label: t("sidebarPublish"),
-      href: "/publica",
-      icon: PlusCircleIcon,
     },
     {
       id: "edit",
