@@ -80,6 +80,12 @@ html[data-signed-in] .auth-slot-skeleton {
   display: flex;
 }
 
+@media (min-width: 1024px) {
+  html[data-signed-in] .stats-sidebar-skeleton {
+    display: flex;
+  }
+}
+
 .mobile-nav-content-safe-area {
   padding-bottom: var(--mobile-nav-clearance);
 }

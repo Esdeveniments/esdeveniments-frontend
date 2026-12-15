@@ -1717,6 +1717,12 @@ export interface ProfileStatsMetricsProps {
 export interface ProfileStatsMetricValueProps {
   metric: import("types/api/profile-stats").ProfileStatsMetric;
   compact: boolean;
+  icon: import("react").ReactNode;
+}
+
+export interface ProfileStatsEventMetaProps {
+  event: import("types/api/profile-stats").ProfileStatsEvent;
+  showDate?: boolean;
 }
 
 export interface ProfileStatsSkeletonProps {
