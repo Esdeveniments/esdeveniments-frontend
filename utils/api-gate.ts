@@ -121,6 +121,8 @@ export const PUBLIC_API_EXACT_PATHS = [
   // AI poster autofill on /publica (GET availability + POST multipart;
   // authenticated via HttpOnly Logto cookies + Origin CSRF check).
   "/api/events/extract-poster",
+  // Embed widget builder website brand extractor (POST JSON; Origin CSRF + rate limit + SSRF check).
+  "/api/embed/detect-site",
 ];
 
 // GET-only public exact paths. Gated to GET in isPublicApiRequest so a future

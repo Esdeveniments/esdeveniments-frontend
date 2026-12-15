@@ -1,0 +1,154 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getTranslations } from "next-intl/server";
+import { getSiteUrl } from "@config/index";
+import { fetchPlaceBySlug } from "@lib/api/places";
+import { fetchEventsCached } from "@lib/api/events";
+import {
+  fetchEventsWithFallback,
+  twoWeeksDefaultCached,
+} from "@lib/helpers/event-fallback";
+import { getDateRangeFromByDate } from "@lib/dates";
+import { toLocalDateString } from "@utils/helpers";
+import { formatPlacePhrases } from "@utils/string-helpers";
+import { getCategoryLabel } from "@utils/category-helpers";
+import { DEFAULT_FILTER_VALUE } from "@utils/constants";
+import {
+  normalizeEmbedLocale,
+  parseEmbedSearchParams,
+} from "@lib/validation/embed";
+import { renderEmbedWidgetHtml } from "@lib/embed/render-widget";
+import { applyEmbedCsp } from "@utils/proxy-csp";
+import { cdnTag, getCdnHost } from "@lib/cdn/cache-tags";
+import type { FetchEventsParams } from "types/event";
+import type { PlacePhraseType } from "types/common";
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ locale: string; place: string }> }
+): Promise<NextResponse> {
+  const { locale: rawLocale, place: rawPlace } = await context.params;
+  const locale = normalizeEmbedLocale(rawLocale);
+  const config = parseEmbedSearchParams(
+    request.nextUrl.searchParams,
+    rawPlace,
+    locale
+  );
+
+  const isCatalunya = config.place === "catalunya";
+  const [placeDto, tWidget, tCategories] = await Promise.all([
+    isCatalunya
+      ? Promise.resolve(null)
+      : fetchPlaceBySlug(config.place).catch(() => null),
+    getTranslations({ locale, namespace: "Components.EmbedWidget" }),
+    getTranslations({ locale, namespace: "Config.Categories" }),
+  ]);
+
+  if (!isCatalunya && !placeDto) {
+    const notFoundResponse = new NextResponse("Place not found", {
+      status: 404,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "public, max-age=60, s-maxage=300",
+      },
+    });
+    applyEmbedCsp(notFoundResponse);
+    return notFoundResponse;
+  }
+
+  const placeName = placeDto?.name ?? tWidget("cataloniaName");
+  const placeType: PlacePhraseType =
+    placeDto?.type === "CITY" ? "town" : "region";
+  const { placeIn } = formatPlacePhrases(placeName, placeType, locale);
+
+  const initialParams: FetchEventsParams = {
+    page: 0,
+    size: config.limit,
+    place: isCatalunya ? undefined : config.place,
+    category:
+      config.category !== DEFAULT_FILTER_VALUE ? config.category : undefined,
+    free: config.freeOnly ? true : undefined,
+  };
+
+  if (config.byDate !== "all") {
+    const dateRange = getDateRangeFromByDate(config.byDate);
+    if (dateRange) {
+      initialParams.from = toLocalDateString(dateRange.from);
+      initialParams.to = toLocalDateString(dateRange.until);
+    }
+  }
+
+  const result = await fetchEventsWithFallback({
+    initialParams,
+    place: config.place,
+    fetcher: fetchEventsCached,
+    regionFallback: {
+      enabled: !isCatalunya,
+      size: config.limit,
+      includeCategory: config.category !== DEFAULT_FILTER_VALUE,
+      includeDateRange: false,
+    },
+    finalFallback: {
+      enabled: true,
+      place: undefined,
+      size: config.limit,
+      includeCategory: false,
+      includeDateRange: true,
+      dateRangeFactory: twoWeeksDefaultCached,
+    },
+  });
+
+  const siteOrigin = getSiteUrl().replace(/\/+$/, "");
+  const events = result.events.slice(0, config.limit);
+  const placeUrlPath = isCatalunya ? "/catalunya" : `/${config.place}`;
+
+  const html = renderEmbedWidgetHtml({
+    config,
+    events,
+    siteOrigin,
+    placeUrlPath,
+    usedFallback: result.noEventsFound && events.length > 0,
+    resolveCategoryLabel: (event) => {
+      const primary = event.categories?.[0];
+      if (!primary) return null;
+      return getCategoryLabel(primary.slug, primary.name, (key) =>
+        tCategories(key)
+      );
+    },
+    copy: {
+      defaultTitle: tWidget("defaultTitle", { placeIn }),
+      subtitleCount:
+        events.length > 0
+          ? tWidget("subtitleUpcoming", { count: events.length, placeIn })
+          : "",
+      fallbackSubtitle: tWidget("fallbackSubtitle", { placeIn }),
+      viewAllLabel: tWidget("viewAll"),
+      emptyTitle: tWidget("emptyTitle", { placeIn }),
+      emptySubtitle: tWidget("emptySubtitle"),
+      poweredByPrefix: tWidget("poweredBy"),
+    },
+  });
+
+  const response = new NextResponse(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Robots-Tag": "noindex, follow",
+      "Cache-Control":
+        "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600",
+    },
+  });
+
+  const cdnHost = getCdnHost();
+  if (cdnHost) {
+    response.headers.set(
+      "Cache-Tag",
+      [cdnTag(cdnHost, "html"), cdnTag(cdnHost, "place", config.place)].join(
+        ","
+      )
+    );
+  }
+
+  applyEmbedCsp(response);
+  return response;
+}

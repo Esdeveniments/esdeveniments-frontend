@@ -83,6 +83,21 @@ const CSP_HEADER =
     ? "Content-Security-Policy-Report-Only"
     : "Content-Security-Policy";
 
+const EMBED_CSP_VALUE = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "script-src 'unsafe-inline'",
+  `img-src 'self' https: data:${isDev ? " http:" : ""}`,
+  "font-src 'self' data:",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors *",
+].join("; ");
+
 export function applyCsp(response: NextResponse): void {
   response.headers.set(CSP_HEADER, CSP_VALUE);
+}
+
+export function applyEmbedCsp(response: NextResponse): void {
+  response.headers.set("Content-Security-Policy", EMBED_CSP_VALUE);
 }

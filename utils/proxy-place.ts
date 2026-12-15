@@ -107,6 +107,18 @@ export async function checkPlace(
     ]);
   }
 
+  if (segments[0] === "embed") {
+    if (segments.length === 1) return null;
+    if (segments.length > 2) return { kind: "missing", direct404: true };
+    const placeSlug = segments[1];
+    if (placeSlug === "catalunya") return null;
+    return resolveAndRedirect(
+      placeSlug,
+      (resolved) => ["embed", resolved],
+      { missing: { kind: "missing", direct404: true } },
+    );
+  }
+
   // News routes: /noticies/<place>, /noticies/<place>/rss.xml, /noticies/<place>/<article>.
   // 3-segment article paths keep missing-place pass-through so the article page can
   // permanent-redirect a wrong-place URL to the article's canonical place.

@@ -11,7 +11,7 @@ import {
   getMarkdownTwinRewrite,
   wantsMarkdown,
 } from "@utils/proxy-agent";
-import { applyCsp } from "@utils/proxy-csp";
+import { applyCsp, applyEmbedCsp } from "@utils/proxy-csp";
 import {
   getLocaleFromCookie,
   getLocaleRedirect,
@@ -71,6 +71,38 @@ export default async function proxy(request: NextRequest) {
 
   const { locale: localeFromPath, pathnameWithoutLocale } =
     stripLocalePrefix(pathname);
+  const pathSegments = pathnameWithoutLocale.split("/").filter(Boolean);
+  if (pathSegments[0] === "embed" && pathSegments.length >= 2) {
+    const embedLocale = localeFromPath ?? DEFAULT_LOCALE;
+    const embedPlaceCheck = await checkPlace(
+      request,
+      pathnameWithoutLocale,
+      localeFromPath,
+    );
+    if (embedPlaceCheck?.kind === "alias") {
+      const response = NextResponse.redirect(embedPlaceCheck.url, 301);
+      response.headers.set(
+        "Cache-Control",
+        `public, max-age=${PROXY_LIST_TTL_MS / 1000}`,
+      );
+      return response;
+    }
+    if (embedPlaceCheck?.kind === "missing") {
+      return new NextResponse("Not Found", {
+        status: 404,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
+    const widgetUrl = request.nextUrl.clone();
+    widgetUrl.pathname = `/widget/${embedLocale}/${pathSegments[1]}`;
+    const embedResponse = NextResponse.rewrite(widgetUrl);
+    applyEmbedCsp(embedResponse);
+    return embedResponse;
+  }
+
   const localeFromCookie = getLocaleFromCookie(request);
 
   const localeRedirect = getLocaleRedirect(
@@ -239,6 +271,6 @@ export default async function proxy(request: NextRequest) {
 // against the matcher.
 export const config = {
   matcher: [
-    "/((?!_next/|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|sitemap-(?:events|places)/|server-(?:festa-major-|google-news-|news-|place-|profile-|static-)?sitemap\\.xml$|rss\\.xml$|llms\\.txt$|agent\\.txt$|pricing\\.md$|ads\\.txt$|f47260be292a3281b5da5b89815e6ed4\\.txt$|static/|\\.well-known/|manifest\\.webmanifest$|mcp$|agent-view$|monitoring$|ask$|openapi(?:\\.json)?$|index\\.md$|content\\.md$|docs/llms\\.txt$|webmcp\\.js$).*)",
+    "/((?!_next/|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|sitemap-(?:events|places)/|server-(?:festa-major-|google-news-|news-|place-|profile-|static-)?sitemap\\.xml$|rss\\.xml$|llms\\.txt$|agent\\.txt$|pricing\\.md$|ads\\.txt$|f47260be292a3281b5da5b89815e6ed4\\.txt$|static/|\\.well-known/|manifest\\.webmanifest$|mcp$|agent-view$|monitoring$|ask$|openapi(?:\\.json)?$|index\\.md$|content\\.md$|docs/llms\\.txt$|webmcp\\.js$|embed\\.js$).*)",
   ],
 };
