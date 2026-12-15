@@ -33,8 +33,21 @@ describe("embed-colors", () => {
     expect(parseCssColorToHex("rgb(59 130 246 / 0.5)")).toBeNull();
     expect(parseCssColorToHex("rgba(153, 167, 151, 0.2)")).toBeNull();
     expect(parseCssColorToHex("hsl(113, 9%, 62%)")).toBe("97A795");
+    expect(parseCssColorToHex("hsl(113 9% 62% / 95%)")).toBe("97A795");
+    expect(parseCssColorToHex("hsl(113 9% 62% / 0.2)")).toBeNull();
+    expect(parseCssColorToHex("hsl(113 9% 62% / var(--tw-bg-opacity))")).toBe(
+      "97A795"
+    );
+    expect(parseCssColorToHex("#99A79733")).toBeNull();
+    expect(parseCssColorToHex("#99A797FF")).toBe("99A797");
     expect(parseCssColorToHex("transparent")).toBeNull();
     expect(parseCssColorToHex("white")).toBe("FFFFFF");
+    expect(parseCssColorToHex("black")).toBe("000000");
+
+    const start = performance.now();
+    expect(parseCssColorToHex(`rgb(1${" ".repeat(32000)})`)).toBeNull();
+    expect(parseCssColorToHex(`hsl(113${" ".repeat(32000)})`)).toBeNull();
+    expect(performance.now() - start).toBeLessThan(50);
   });
 
   it("enforces WCAG AA (>= 4.5:1) contrast for Hotel Moli Cardedeu sage #99A797 on white", () => {

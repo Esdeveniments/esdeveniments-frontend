@@ -63,6 +63,49 @@ export function normalizeSiteUrlInput(raw: string): URL | null {
   }
 }
 
+async function resolveSafetyWithinDeadline(
+  url: string,
+  timeoutMs: number
+): Promise<
+  | { timedOut: true }
+  | { timedOut: false; result: Awaited<ReturnType<typeof getPublicFetchSafety>> }
+> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lookup = getPublicFetchSafety(url, false);
+  lookup.catch(() => {});
+  try {
+    return await Promise.race([
+      lookup.then((result) => ({ timedOut: false as const, result })),
+      new Promise<{ timedOut: true }>((resolve) => {
+        timer = setTimeout(() => resolve({ timedOut: true }), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+async function closeDispatcherBounded(
+  dispatcher: NonNullable<ReturnType<typeof buildPinnedDnsDispatcher>>,
+  remainingMs: number
+): Promise<void> {
+  const waitMs = Math.max(50, Math.min(remainingMs, 250));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      dispatcher.close().catch(() => {}),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          void dispatcher.destroy().catch(() => {});
+          resolve();
+        }, waitMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 async function fetchSafeTextResource(input: {
   startUrl: string;
   accept: string;
@@ -77,14 +120,26 @@ async function fetchSafeTextResource(input: {
   const deadline = Date.now() + input.timeoutMs;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const remainingMs = deadline - Date.now();
-    if (remainingMs <= 100) {
+    const preDnsRemainingMs = deadline - Date.now();
+    if (preDnsRemainingMs <= 100) {
       return { ok: false, reason: "fetch_failed" };
     }
 
-    const safety = await getPublicFetchSafety(currentUrl, false);
+    const safetyCheck = await resolveSafetyWithinDeadline(
+      currentUrl,
+      preDnsRemainingMs
+    );
+    if (safetyCheck.timedOut) {
+      return { ok: false, reason: "fetch_failed" };
+    }
+    const safety = safetyCheck.result;
     if (!safety.isSafe) {
       return { ok: false, reason: "blocked_host" };
+    }
+
+    const httpRemainingMs = deadline - Date.now();
+    if (httpRemainingMs <= 100) {
+      return { ok: false, reason: "fetch_failed" };
     }
 
     const dispatcher = safety.dnsRecords?.length
@@ -95,7 +150,7 @@ async function fetchSafeTextResource(input: {
         method: "GET",
         redirect: "manual",
         ...(dispatcher ? { dispatcher } : {}),
-        signal: AbortSignal.timeout(remainingMs),
+        signal: AbortSignal.timeout(httpRemainingMs),
         headers: {
           "User-Agent": USER_AGENT,
           Accept: input.accept,
@@ -151,7 +206,7 @@ async function fetchSafeTextResource(input: {
       return { ok: false, reason: "fetch_failed" };
     } finally {
       if (dispatcher) {
-        await dispatcher.close().catch(() => {});
+        await closeDispatcherBounded(dispatcher, deadline - Date.now());
       }
     }
   }

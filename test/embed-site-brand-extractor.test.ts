@@ -102,4 +102,49 @@ describe("site-brand-extractor", () => {
     expect(brand.radius).toBe("sm");
     expect(brand.detectedPlace).toEqual({ slug: "sitges", name: "Sitges" });
   });
+
+  it("ignores unsafe stylesheet hrefs and handles single-quoted or unquoted HTML attributes", () => {
+    const html = `<!DOCTYPE html>
+      <html lang=en>
+      <head>
+        <link rel='stylesheet' href='/styles/main.css'>
+        <link rel="stylesheet" href="javascript:alert(1)">
+        <link rel="stylesheet" href="data:text/css,body{color:red}">
+        <link rel="stylesheet" href="https://evil.example/a.css">
+        <meta property='theme-color' content='#2B6CB0'>
+      </head>
+      <body><h1>Girona Arts</h1></body>
+      </html>`;
+
+    expect(extractStylesheetUrls(html, "https://arts.example/page")).toEqual([
+      "https://arts.example/styles/main.css",
+    ]);
+
+    const brand = extractSiteBrand({
+      siteUrl: "https://arts.example/page",
+      hostname: "arts.example",
+      html,
+      cssTexts: [],
+      places: PLACES_FIXTURE,
+    });
+    expect(brand.locale).toBe("en");
+    expect(brand.accent).toBe("2B6CB0");
+    expect(brand.detectedPlace).toEqual({ slug: "girona", name: "Girona" });
+  });
+
+  it("handles pathological incomplete HTML and CSS in linear time without stalling", () => {
+    const malformedHtml = `${"<link ".repeat(4000)}<meta name="theme-color" content="#99A797"><style>body{color:red`;
+    const malformedCss = `${".broken-rule { color: #123456; ".repeat(4000)}@media (min-width: 768px) { .bg-primary { background-color: #99A797; } }`;
+
+    const start = performance.now();
+    const brand = extractSiteBrand({
+      siteUrl: "https://malformed.example/",
+      hostname: "malformed.example",
+      html: malformedHtml,
+      cssTexts: [malformedCss],
+      places: PLACES_FIXTURE,
+    });
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(brand.accent).toBe("99A797");
+  });
 });

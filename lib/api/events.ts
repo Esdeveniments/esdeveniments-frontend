@@ -159,6 +159,22 @@ export async function fetchEventsCached(
   }
 }
 
+export async function fetchEventsCachedStrict(
+  params: FetchEventsParams,
+): Promise<PagedResponseDTO<EventSummaryResponseDTO>> {
+  const startedAt = performance.now();
+  try {
+    return await getCachedEventsPage(buildEventsQuery(params).toString());
+  } catch (err) {
+    if (performance.now() - startedAt >= CACHED_EVENTS_TIMEOUT_MS) {
+      throw err;
+    }
+    const { data, error } = await fetchEventsExternalResult(params);
+    if (data) return data;
+    throw error ?? new Error("fetchEventsCachedStrict: events fetch failed");
+  }
+}
+
 export async function fetchEventBySlug(
   fullSlug: string,
   options: ServerReaderOptions = {},

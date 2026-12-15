@@ -27,6 +27,7 @@ vi.mock("../lib/api/places", () => ({
 
 import proxy from "../proxy";
 import { resolvePlaceForProxy } from "../lib/api/places-proxy";
+import { fetchPlaces } from "../lib/api/places";
 import { POST as detectSitePost } from "../app/api/embed/detect-site/route";
 import { normalizeSiteUrlInput } from "../lib/embed/fetch-site-html";
 
@@ -89,6 +90,13 @@ describe("embed proxy routing & CSP", () => {
 
     expect(res.status).toBe(404);
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+
+    const deepReq = new NextRequest(
+      "https://www.esdeveniments.cat/embed/cardedeu/extra"
+    );
+    const deepRes = await proxy(deepReq);
+    expect(deepRes.status).toBe(404);
+    expect(deepRes.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
   it("keeps frame-ancestors 'self' on /embed builder page", async () => {
@@ -130,8 +138,54 @@ describe("POST /api/embed/detect-site SSRF & input validation", () => {
       });
       const res = await detectSitePost(req);
       expect(res.status).toBe(400);
+      expect(res.headers.get("cache-control")).toContain("no-store");
       const json = await res.json();
       expect(json.code).toBe("blocked_host");
     }
+  });
+
+  it("rejects malformed JSON and invalid URL payloads with 400 invalid_url", async () => {
+    const badJsonReq = new NextRequest("http://localhost:3000/api/embed/detect-site", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-real-ip": "198.51.100.50",
+      },
+      body: "{not-json",
+    });
+    const badJsonRes = await detectSitePost(badJsonReq);
+    expect(badJsonRes.status).toBe(400);
+    expect((await badJsonRes.json()).code).toBe("invalid_url");
+
+    const emptyUrlReq = new NextRequest("http://localhost:3000/api/embed/detect-site", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-real-ip": "198.51.100.51",
+      },
+      body: JSON.stringify({ url: "   " }),
+    });
+    const emptyUrlRes = await detectSitePost(emptyUrlReq);
+    expect(emptyUrlRes.status).toBe(400);
+    expect((await emptyUrlRes.json()).code).toBe("invalid_url");
+  });
+
+  it("returns site validation errors immediately without waiting for a stalled places lookup", async () => {
+    vi.mocked(fetchPlaces).mockImplementationOnce(
+      () => new Promise(() => {})
+    );
+    const start = performance.now();
+    const req = new NextRequest("http://localhost:3000/api/embed/detect-site", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-real-ip": "198.51.100.52",
+      },
+      body: JSON.stringify({ url: "localhost" }),
+    });
+    const res = await detectSitePost(req);
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe("invalid_url");
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });

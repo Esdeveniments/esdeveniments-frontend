@@ -15,6 +15,26 @@ const NO_STORE_HEADERS = {
   "Cache-Control": "private, no-store",
 };
 
+const PLACES_WAIT_MS = 1500;
+
+async function awaitWithTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  fallback: T
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const limited = detectSiteLimiter.check(request);
   if (limited) {
@@ -40,10 +60,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const [siteResult, places] = await Promise.all([
-    fetchSiteDocumentAndCss(parsed.data.url),
-    fetchPlaces().catch(() => []),
-  ]);
+  const placesPromise = fetchPlaces().catch(() => []);
+  const siteResult = await fetchSiteDocumentAndCss(parsed.data.url);
 
   if (!siteResult.ok) {
     const status =
@@ -61,6 +79,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { status, headers: NO_STORE_HEADERS }
     );
   }
+
+  const places = await awaitWithTimeout(placesPromise, PLACES_WAIT_MS, []);
 
   const brand = extractSiteBrand({
     siteUrl: siteResult.finalUrl,

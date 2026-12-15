@@ -65,11 +65,25 @@ export function rgbToHex(rgb: EmbedRgb): string {
     .toUpperCase();
 }
 
+function isOpaqueEnough(
+  rawAlpha: string | undefined,
+  minAlpha: number
+): boolean {
+  if (rawAlpha === undefined || rawAlpha.startsWith("var(")) return true;
+  const alpha = rawAlpha.endsWith("%")
+    ? Number.parseFloat(rawAlpha) / 100
+    : Number.parseFloat(rawAlpha);
+  return !Number.isNaN(alpha) && alpha >= minAlpha;
+}
+
+const MAX_CSS_COLOR_TOKEN_LENGTH = 128;
+
 export function parseCssColorToHex(
   raw: string,
   minAlpha = 0.8
 ): string | null {
-  const value = raw.trim().toLowerCase();
+  if (raw.length > MAX_CSS_COLOR_TOKEN_LENGTH) return null;
+  const value = raw.trim().toLowerCase().replace(/\s+/g, " ");
   if (!value || value === "transparent" || value === "inherit" || value === "initial" || value === "currentcolor") {
     return null;
   }
@@ -90,20 +104,14 @@ export function parseCssColorToHex(
   }
 
   const rgbMatch = value.match(
-    /^rgba?\(\s*(\d+(?:\.\d+)?%?)\s*[,\s]\s*(\d+(?:\.\d+)?%?)\s*[,\s]\s*(\d+(?:\.\d+)?%?)(?:\s*[,/]\s*(var\([^)]+\)|\d*(?:\.\d+)?%?))?\s*\)$/
+    /^rgba?\(\s?(\d+(?:\.\d+)?%?)(?: ?,\s?| )(\d+(?:\.\d+)?%?)(?: ?,\s?| )(\d+(?:\.\d+)?%?)(?: ?[,/] ?(var\([^)]+\)|\d*(?:\.\d+)?%?))?\s?\)$/
   );
   if (rgbMatch) {
+    if (!isOpaqueEnough(rgbMatch[4], minAlpha)) return null;
     const parseChannel = (part: string) =>
       part.endsWith("%")
         ? (Number.parseFloat(part) / 100) * 255
         : Number.parseFloat(part);
-    if (rgbMatch[4] !== undefined && !rgbMatch[4].startsWith("var(")) {
-      const rawAlpha = rgbMatch[4];
-      const alpha = rawAlpha.endsWith("%")
-        ? Number.parseFloat(rawAlpha) / 100
-        : Number.parseFloat(rawAlpha);
-      if (Number.isNaN(alpha) || alpha < minAlpha) return null;
-    }
     return rgbToHex({
       r: parseChannel(rgbMatch[1]),
       g: parseChannel(rgbMatch[2]),
@@ -112,16 +120,10 @@ export function parseCssColorToHex(
   }
 
   const hslMatch = value.match(
-    /^hsla?\(\s*(-?\d+(?:\.\d+)?)(?:deg)?\s*[,\s]\s*(\d+(?:\.\d+)?)%\s*[,\s]\s*(\d+(?:\.\d+)?)%(?:\s*[,/]\s*(var\([^)]+\)|\d*(?:\.\d+)?%?))?\s*\)$/
+    /^hsla?\(\s?(-?\d+(?:\.\d+)?)(?:deg)?(?: ?,\s?| )(\d+(?:\.\d+)?)%(?: ?,\s?| )(\d+(?:\.\d+)?)%(?: ?[,/] ?(var\([^)]+\)|\d*(?:\.\d+)?%?))?\s?\)$/
   );
   if (hslMatch) {
-    if (hslMatch[4] !== undefined && !hslMatch[4].startsWith("var(")) {
-      const rawAlpha = hslMatch[4];
-      const alpha = rawAlpha.endsWith("%")
-        ? Number.parseFloat(rawAlpha) / 100
-        : Number.parseFloat(rawAlpha);
-      if (Number.isNaN(alpha) || alpha < minAlpha) return null;
-    }
+    if (!isOpaqueEnough(hslMatch[4], minAlpha)) return null;
     return hslToHex(
       Number.parseFloat(hslMatch[1]),
       Number.parseFloat(hslMatch[2]) / 100,

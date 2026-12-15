@@ -6,7 +6,7 @@ test.describe("Embeddable Agenda Widget", () => {
   test("builder page renders, updates snippets, and loads live preview iframe", async ({
     page,
   }) => {
-    const res = await page.goto("/embed", { waitUntil: "domcontentloaded" });
+    const res = await page.goto("/embed", { waitUntil: "load" });
     expect(res?.status()).toBe(200);
 
     const headers = await res!.allHeaders();
@@ -25,21 +25,35 @@ test.describe("Embeddable Agenda Widget", () => {
       timeout: 15000,
     });
 
-    await page.getByTestId("embed-layout-cards").click();
+    const cardsBtn = page.getByTestId("embed-layout-cards");
+    await cardsBtn.click();
+    await expect(cardsBtn).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("embed-accent-input").fill("#99A797");
+
+    const placeInput = page.getByTestId("embed-place-input");
+    await placeInput.focus();
+    await placeInput.fill("Cardedeu");
+    await placeInput.press("Enter");
 
     const codeOut = page.getByTestId("embed-code-output");
     await expect(codeOut).toContainText("embed.js");
+    await expect(codeOut).toContainText('class="esdeveniments-widget"');
+    await expect(codeOut).toContainText('data-place="cardedeu"');
     await expect(codeOut).toContainText('data-layout="cards"');
     await expect(codeOut).toContainText('data-accent="#99A797"');
+    await expect(codeOut).toContainText('data-radius="md"');
+    await expect(codeOut).toContainText('data-font="sans"');
+    await expect(codeOut).toContainText('rel="noopener"');
 
     await page.getByTestId("embed-tab-iframe").click();
     await expect(codeOut).toContainText("<iframe");
     await expect(codeOut).toContainText("layout=cards");
     await expect(codeOut).toContainText("accent=99A797");
+    await expect(codeOut).toContainText("footer=0");
+    await expect(codeOut).toContainText("<a href=");
   });
 
-  test("widget route sets frame-ancestors *, omits X-Frame-Options, and localizes ca/es/en", async ({
+  test("widget route sets frame-ancestors *, omits X-Frame-Options, sends canonical Link header, and localizes ca/es/en", async ({
     request,
   }) => {
     const homeRes = await request.get("/");
@@ -47,10 +61,22 @@ test.describe("Embeddable Agenda Widget", () => {
       "SAMEORIGIN"
     );
 
-    for (const { path, lang } of [
-      { path: "/embed/catalunya?accent=99A797&limit=3", lang: "ca" },
-      { path: "/es/embed/catalunya?layout=compact&limit=3", lang: "es" },
-      { path: "/en/embed/catalunya?theme=dark&limit=3", lang: "en" },
+    for (const { path, lang, canonicalPath } of [
+      {
+        path: "/embed/catalunya?accent=99A797&limit=3",
+        lang: "ca",
+        canonicalPath: "/catalunya",
+      },
+      {
+        path: "/es/embed/catalunya?layout=compact&limit=3",
+        lang: "es",
+        canonicalPath: "/es/catalunya",
+      },
+      {
+        path: "/en/embed/catalunya?theme=dark&limit=3",
+        lang: "en",
+        canonicalPath: "/en/catalunya",
+      },
     ]) {
       const res = await request.get(path);
       expect(res.status()).toBe(200);
@@ -59,14 +85,16 @@ test.describe("Embeddable Agenda Widget", () => {
         "frame-ancestors *"
       );
       expect(res.headers()["x-robots-tag"]).toBe("noindex, follow");
+      expect(res.headers()["link"]).toContain(`${canonicalPath}>; rel="canonical"`);
       expect(res.headers()["set-cookie"]).toBeUndefined();
       const body = await res.text();
       expect(body).toContain(`lang="${lang}"`);
+      expect(body).toContain('rel="canonical"');
       expect(body).toContain("esdeveniments.cat");
     }
   });
 
-  test("embed.js renders cross-origin, auto-adapts to host brand colors, and auto-resizes", async ({
+  test("embed.js renders cross-origin, preserves host-DOM canonical SEO link, auto-adapts colors, and auto-resizes", async ({
     page,
     baseURL,
   }) => {
@@ -84,7 +112,8 @@ test.describe("Embeddable Agenda Widget", () => {
         <body>
           <h1>Hotel Molí Cardedeu</h1>
           <a class="btn-primary">Reserva</a>
-          <script src="${origin}/embed.js" data-place="catalunya" data-limit="3"></script>
+          <div class="esdeveniments-widget" data-place="catalunya" data-limit="3"><a href="${origin}/catalunya" target="_blank" rel="noopener">Agenda cultural de Catalunya a Esdeveniments.cat</a></div>
+          <script src="${origin}/embed.js" async></script>
         </body>
       </html>`;
 
@@ -109,14 +138,18 @@ test.describe("Embeddable Agenda Widget", () => {
       expect(src).toContain("bg=FFFFFF");
       expect(src).toContain("font=sans");
       expect(src).toContain("radius=md");
+      expect(src).toContain("footer=0");
+
+      const hostBacklink = page.locator(".esdeveniments-widget > a");
+      await expect(hostBacklink).toBeVisible();
+      await expect(hostBacklink).toHaveAttribute("href", `${origin}/catalunya`);
+      await expect(hostBacklink).toHaveAttribute("rel", "noopener");
 
       const frame = page.frameLocator('iframe[src*="/embed/catalunya"]');
       await expect(frame.locator("#esd-widget")).toBeVisible({
         timeout: 15000,
       });
-      await expect(frame.locator(".esd-brand-link").first()).toContainText(
-        "esdeveniments.cat"
-      );
+      await expect(frame.locator(".esd-footer")).toHaveCount(0);
     } finally {
       await new Promise<void>((resolve) => hostServer.close(() => resolve()));
     }
