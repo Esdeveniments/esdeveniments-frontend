@@ -5,6 +5,7 @@ import {
   getUserByUsernameExternal,
   getUserByUsernameExternalResult,
   getUserEventsExternal,
+  getUserEventsExternalResult,
 } from "./users-external";
 import { userTag } from "@lib/cache/tags";
 import type { ServerReaderOptions } from "types/api/internal";
@@ -71,3 +72,4 @@ export async function getUserByUsernameCached(
 // Request-level dedupe facade so components fetch a user's events through
 // lib/api rather than importing the *-external helper directly.
 export const fetchUserEvents = cache(getUserEventsExternal);
+export const fetchUserEventsResult = cache(getUserEventsExternalResult);

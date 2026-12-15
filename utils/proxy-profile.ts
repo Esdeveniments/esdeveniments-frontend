@@ -39,8 +39,13 @@ export async function isMissingProfilePath(
 ): Promise<boolean> {
   if (request.method !== "GET" && request.method !== "HEAD") return false;
   const match = PROFILE_PATH_RE.exec(pathnameWithoutLocale);
-  // /perfil/edita is the owner's form, not a profile.
-  if (!match || match[1] === "edita" || !MATCH_USERNAME_RE.test(match[1])) {
+  // /perfil/edita and /perfil/me are owner routes, not public profiles.
+  if (
+    !match ||
+    match[1] === "edita" ||
+    match[1] === "me" ||
+    !MATCH_USERNAME_RE.test(match[1])
+  ) {
     return false;
   }
   return isProfileMissingForProxy(match[1]);
