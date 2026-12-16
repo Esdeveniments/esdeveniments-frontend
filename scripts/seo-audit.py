@@ -96,6 +96,9 @@ AI_PLATFORMS = ["chatgpt", "perplexity", "copilot", "gemini", "claude", "bing.co
 # Event pages are noindexed this many days after the event ends. Keep in sync
 # with EXPIRED_EVENT_NOINDEX_DAYS in utils/constants.ts (a test checks it).
 EXPIRED_EVENT_NOINDEX_DAYS = 60
+# Only recent impressions count: a 90-day total is mostly earned while the
+# event was still live.
+EXPIRED_EVENT_RECENT_DAYS = 14
 EXPIRED_EVENT_DATE_RE = re.compile(r"(\d{1,2})-de-(\w+)-del-(\d{4})")
 CATALAN_MONTHS = {
     "gener": 1, "febrer": 2, "marc": 3, "abril": 4, "maig": 5, "juny": 6,
@@ -138,6 +141,7 @@ TODAY = datetime.now(timezone.utc)
 END = (TODAY - timedelta(days=3)).strftime("%Y-%m-%d")
 START_90 = (TODAY - timedelta(days=93)).strftime("%Y-%m-%d")
 START_30 = (TODAY - timedelta(days=33)).strftime("%Y-%m-%d")
+START_RECENT = (TODAY - timedelta(days=EXPIRED_EVENT_RECENT_DAYS + 2)).strftime("%Y-%m-%d")
 END_PREV = (TODAY - timedelta(days=34)).strftime("%Y-%m-%d")
 START_PREV = (TODAY - timedelta(days=63)).strftime("%Y-%m-%d")
 
@@ -231,6 +235,70 @@ def place_of(url):
     if not first or first in NON_PLACE_SEGMENTS or "." in first:
         return None
     return first
+
+
+def locale_neutral_path(url):
+    """The URL's path without its /es or /en prefix, so the locales of one page match."""
+    segments = [s for s in urlparse(url).path.split("/") if s]
+    if segments[:1] in (["es"], ["en"]):
+        segments = segments[1:]
+    return "/" + "/".join(segments)
+
+
+def find_cannibalization(rows):
+    """Queries that rank on 2+ different pages. The ca/es/en URLs of one page
+    count as one: that's hreflang, reported in the i18n section."""
+    q_pages = defaultdict(list)
+    for r in rows:
+        q_pages[r["keys"][0]].append(
+            {
+                "page": r["keys"][1],
+                "position": round(r["position"], 1),
+                "clicks": r["clicks"],
+                "impressions": r["impressions"],
+            }
+        )
+    return sorted(
+        [
+            {"query": q, "total_impressions": sum(p["impressions"] for p in pages), "pages": pages}
+            for q, pages in q_pages.items()
+            if len({locale_neutral_path(p["page"]) for p in pages}) >= 2
+        ],
+        key=lambda x: x["total_impressions"],
+        reverse=True,
+    )[:20]
+
+
+def find_expired_events(rows, window_start):
+    """Event pages with impressions in a window that starts on `window_start`
+    (a date) whose slug date is more than EXPIRED_EVENT_NOINDEX_DAYS before it.
+    The slug carries the start date, so a long multi-day event can still show up."""
+    cutoff = window_start - timedelta(days=EXPIRED_EVENT_NOINDEX_DAYS)
+    expired_events = []
+    for r in rows:
+        url = r["keys"][0]
+        if "/e/" not in url:
+            continue
+        match = EXPIRED_EVENT_DATE_RE.search(url)
+        if not match:
+            continue
+        day, month_name, year = match.groups()
+        month_num = CATALAN_MONTHS.get(month_name)
+        if not month_num:
+            continue
+        try:
+            event_date = datetime(int(year), month_num, int(day)).date()
+        except ValueError:
+            continue
+        if event_date < cutoff:
+            expired_events.append({
+                "page": url,
+                "event_date": event_date.isoformat(),
+                "impressions": r["impressions"],
+                "clicks": r["clicks"],
+                "position": round(r["position"], 1),
+            })
+    return sorted(expired_events, key=lambda r: r["impressions"], reverse=True)[:15]
 
 
 def safe_float(val, default=0.0):
@@ -375,26 +443,7 @@ def collect_gsc_data():
         reverse=True,
     )[:30]
 
-    # Cannibalization: queries ranking on 2+ pages
-    q_pages = defaultdict(list)
-    for r in rows:
-        q_pages[r["keys"][0]].append(
-            {
-                "page": r["keys"][1],
-                "position": round(r["position"], 1),
-                "clicks": r["clicks"],
-                "impressions": r["impressions"],
-            }
-        )
-    cannibal = {q: p for q, p in q_pages.items() if len(p) >= 2}
-    data["cannibalization"] = sorted(
-        [
-            {"query": q, "total_impressions": sum(p["impressions"] for p in pages), "pages": pages}
-            for q, pages in cannibal.items()
-        ],
-        key=lambda x: x["total_impressions"],
-        reverse=True,
-    )[:20]
+    data["cannibalization"] = find_cannibalization(rows)
 
     # Content gaps: impressions but 0 clicks at position 20+
     gaps_rows = gsc_query(["query"], START_90, END, 500)
@@ -613,34 +662,14 @@ def collect_gsc_data():
         reverse=True,
     )[:15]
 
-    # Expired/past events still indexed (event URLs with dates in the past)
-    expired_events = []
-    for r in all_pages_rows:
-        url = r["keys"][0]
-        if "/e/" not in url:
-            continue
-        match = EXPIRED_EVENT_DATE_RE.search(url)
-        if match:
-            day, month_name, year = match.groups()
-            month_num = CATALAN_MONTHS.get(month_name)
-            if month_num:
-                try:
-                    event_date = datetime(int(year), month_num, int(day), tzinfo=timezone.utc)
-                    if event_date < TODAY - timedelta(days=EXPIRED_EVENT_NOINDEX_DAYS):
-                        expired_events.append({
-                            "page": url,
-                            "event_date": event_date.strftime("%Y-%m-%d"),
-                            "impressions": r["impressions"],
-                            "clicks": r["clicks"],
-                            "position": round(r["position"], 1),
-                        })
-                except ValueError:
-                    pass
-    data["expired_events_indexed"] = sorted(
-        expired_events,
-        key=lambda r: r["impressions"],
-        reverse=True,
-    )[:15]
+    # Expired/past events still indexed: event pages with recent impressions
+    recent_event_rows = gsc_query(
+        ["page"], START_RECENT, END, limit=5000,
+        filters=[{"dimension": "page", "operator": "contains", "expression": "/e/"}],
+    )
+    data["expired_events_indexed"] = find_expired_events(
+        recent_event_rows, datetime.strptime(START_RECENT, "%Y-%m-%d").date()
+    )
 
     return data
 
@@ -1533,7 +1562,7 @@ def generate_markdown(data, previous=None):
     if expired:
         lines.append("## 📅 Expired Events Still Indexed")
         lines.append("")
-        lines.append(f"Events that started more than {EXPIRED_EVENT_NOINDEX_DAYS} days ago and still appear in search. Their pages should be noindexed (or 301 to a festa major hub), so each row is either Google catching up or a bug.")
+        lines.append(f"Event pages with impressions in the last {EXPIRED_EVENT_RECENT_DAYS} days although the event started more than {EXPIRED_EVENT_NOINDEX_DAYS} days before that window. Their pages should be noindexed (or 301 to a festa major hub), so each row is either Google catching up, a multi-day event whose end date is later than its slug date, or a bug.")
         lines.append("")
         lines.append("| Page | Event Date | Impressions | Clicks | Position |")
         lines.append("|------|------------|-------------|--------|----------|")
@@ -1855,7 +1884,7 @@ def generate_actions(data, previous=None):
         total_impr = sum(r["impressions"] for r in expired)
         actions.append({
             "priority": "P2",
-            "title": f"Expired events: {len(expired)} past events still indexed ({total_impr:,} impressions)",
+            "title": f"Expired events: {len(expired)} past events still indexed ({total_impr:,} impressions in {EXPIRED_EVENT_RECENT_DAYS}d)",
             "description": f"Events that ended more than {EXPIRED_EVENT_NOINDEX_DAYS} days ago are noindexed (lib/meta.ts). Check a few rows: a page still sending index, follow is a bug; otherwise Google has not recrawled it yet.",
         })
 

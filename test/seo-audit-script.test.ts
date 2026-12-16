@@ -85,4 +85,55 @@ print(json.dumps({
       "Declining: GSC Clicks (-8.3%)": "P2",
     });
   });
+
+  it("merges locale variants in cannibalization and checks expiry against the recent window", () => {
+    const scriptPath = join(process.cwd(), "scripts", "seo-audit.py");
+    const output = execFileSync(
+      "python3",
+      [
+        "-B",
+        "-c",
+        `
+import importlib.util, json, sys
+from datetime import date
+
+spec = importlib.util.spec_from_file_location("seo_audit", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+site = "https://www.esdeveniments.cat"
+def row(keys, impressions=10):
+    return {"keys": keys, "position": 5.0, "clicks": 1, "impressions": impressions}
+
+cannibal = mod.find_cannibalization([
+    row(["arcadia vilafranca 2026", site + "/e/arcadia-26-de-desembre-del-2026-abc"]),
+    row(["arcadia vilafranca 2026", site + "/es/e/arcadia-26-de-desembre-del-2026-abc"]),
+    row(["agenda maresme", site + "/maresme/cap-de-setmana"]),
+    row(["agenda maresme", site + "/maresme/avui"]),
+    row(["agenda maresme", site + "/es/maresme"]),
+])
+
+expired = mod.find_expired_events([
+    row([site + "/e/concert-oques-grasses-5-de-octubre-del-2026-2cf6"]),
+    row([site + "/e/halloween-31-de-octubre-del-2025-9fl7"]),
+    row([site + "/es/e/fira-1-de-setembre-del-2026-ff85"]),
+    row([site + "/maresme/1-de-gener-del-2020"]),
+], date(2026, 11, 30))
+
+print(json.dumps({
+    "queries": [c["query"] for c in cannibal],
+    "expired": [e["event_date"] for e in expired],
+}))
+`,
+        scriptPath,
+      ],
+      { encoding: "utf8" },
+    );
+
+    const parsed = JSON.parse(output) as { queries: string[]; expired: string[] };
+
+    expect(parsed.queries).toEqual(["agenda maresme"]);
+    // Cutoff is 2026-10-01: Oct 5 is still within 60 days of the window start.
+    expect(parsed.expired.sort()).toEqual(["2025-10-31", "2026-09-01"]);
+  });
 });
