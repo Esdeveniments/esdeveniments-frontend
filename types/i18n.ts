@@ -45,7 +45,8 @@ export type RouteMessagesScope =
   | "event"
   | "listing"
   | "profile"
-  | "sponsorship";
+  | "sponsorship"
+  | "embed";
 
 export interface RouteClientMessagesProps {
   scope: RouteMessagesScope;

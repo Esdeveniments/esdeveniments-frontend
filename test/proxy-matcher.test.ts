@@ -25,6 +25,7 @@ describe("proxy matcher", () => {
     "/pricing.md",
     "/ads.txt",
     "/webmcp.js",
+    "/embed.js",
     "/robots.txt",
     "/rss.xml",
     "/manifest.webmanifest",
@@ -65,6 +66,9 @@ describe("proxy matcher", () => {
     "/docs/barcelona",
     "/docs/llms.txt.bak",
     "/webmcp.js-guide",
+    "/embed.js-guide",
+    "/embed",
+    "/embed/cardedeu",
     "/developers",
     // A page's .md URL is rewritten to /content.md by Proxy.
     "/developers.md",

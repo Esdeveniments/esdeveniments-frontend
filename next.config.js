@@ -210,12 +210,32 @@ const nextConfig = {
             value: "max-age=63072000; includeSubDomains; preload",
           },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          // Keep in sync with frame-ancestors in utils/proxy-csp.ts
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(self)",
+          },
+        ],
+      },
+      // Keep X-Frame-Options in sync with frame-ancestors in utils/proxy-csp.ts.
+      // Embeddable widgets (/embed/<place>, /<locale>/embed/<place>, /widget/*)
+      // intentionally allow cross-origin framing via frame-ancestors *.
+      {
+        source: "/",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+      {
+        source: "/:path((?!(?:(?:ca|es|en)/)?embed/.+|widget/.+).*)",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+      {
+        source: "/embed.js",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          {
+            key: "Cache-Control",
+            value:
+              "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
           },
         ],
       },

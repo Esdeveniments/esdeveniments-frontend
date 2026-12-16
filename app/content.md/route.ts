@@ -76,6 +76,12 @@ Connect an AI agent to our MCP server, or use the WebMCP tools the site register
 
 [Esdeveniments.cat MCP server](${url}/developers/mcp)
 
+## Embeddable website widget
+
+Add an auto-updating local cultural agenda to a hotel, campsite, blog or local portal with one line of code. It detects your website's brand colors and town automatically.
+
+[Configure your website widget](${url}/embed)
+
 ## Writes and idempotency
 
 Sponsor checkout (POST /api/sponsors/checkout) accepts an Idempotency-Key header. Send a new key (a UUID) for each attempt and reuse it when you retry: only one checkout session is created.

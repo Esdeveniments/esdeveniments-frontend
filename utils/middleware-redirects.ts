@@ -91,6 +91,7 @@ export const NON_PLACE_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   "politica-privacitat",
   "termes-servei",
   "developers",
+  "embed",
   "festa-major",
   "festes-majors",
   "server-festa-major-sitemap.xml",
