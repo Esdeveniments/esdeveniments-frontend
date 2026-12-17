@@ -16,9 +16,10 @@ import TextHouseAd from "./TextHouseAd";
  *    - "text": CSS-rendered banner linking to /patrocina (no image needed)
  * 3. Empty state CTA (~30% when no paid sponsor)
  */
-async function SponsorBannerSlotContent({
+export async function SponsorBannerSlotContent({
   place,
   fallbackPlaces,
+  hideHouseAd = false,
 }: SponsorBannerSlotProps) {
   // Signal dynamic rendering for DB call (getActiveSponsorForPlace).
   // This component is wrapped in <Suspense>, so only this subtree streams dynamically.
@@ -29,11 +30,17 @@ async function SponsorBannerSlotContent({
   if (result) {
     const { businessName, imageUrl, targetUrl, geoScope } = result.sponsor;
     return (
-      <SponsorBanner
-        sponsor={{ businessName, imageUrl, targetUrl, geoScope }}
-        place={result.matchedPlace}
-      />
+      <div className={hideHouseAd ? "container py-section-y border-b border-border/40" : undefined}>
+        <SponsorBanner
+          sponsor={{ businessName, imageUrl, targetUrl, geoScope }}
+          place={result.matchedPlace}
+        />
+      </div>
     );
+  }
+
+  if (hideHouseAd) {
+    return null;
   }
 
   // No paid sponsor — try house ad
@@ -60,11 +67,16 @@ async function SponsorBannerSlotContent({
 export default function SponsorBannerSlot({
   place,
   fallbackPlaces,
+  hideHouseAd = false,
 }: SponsorBannerSlotProps) {
   return (
-    <div className="mb-4 mt-2" data-testid="sponsor-slot">
+    <div className={hideHouseAd ? undefined : "mb-4 mt-2"} data-testid="sponsor-slot">
       <Suspense fallback={null}>
-        <SponsorBannerSlotContent place={place} fallbackPlaces={fallbackPlaces} />
+        <SponsorBannerSlotContent
+          place={place}
+          fallbackPlaces={fallbackPlaces}
+          hideHouseAd={hideHouseAd}
+        />
       </Suspense>
     </div>
   );

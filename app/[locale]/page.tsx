@@ -18,9 +18,10 @@ import type { NavigationItem, PageData } from "types/common";
 import type { AppLocale } from "types/i18n";
 import { CategorizedEvents } from "types/api/event";
 import ServerEventsCategorized from "@components/ui/serverEventsCategorized";
-import type { FeaturedPlaceConfig, SeoLinkSection } from "types/props";
+import type { SeoLinkItem, SeoLinkSection } from "types/props";
 import { filterActiveEvents } from "@utils/event-helpers";
 import { buildTopAgendaLinks } from "@config/top-agenda-links";
+import { HOMEPAGE_TERRITORIES } from "@config/homepage-territories";
 import { connection } from "next/server";
 import { HERO_IMAGE } from "@config/hero-image";
 import { madridTodayYmd } from "@lib/dates";
@@ -49,8 +50,6 @@ export async function generateMetadata() {
 }
 
 // PPR static shell fallback: rendered into prerendered HTML per locale.
-// Locale-specific text ensures the static shell matches <html lang="..."> and
-// avoids a language mismatch for crawlers and SEO tools that don't execute JS.
 // Intentionally omits <h1>/<h2> so the streamed HeroSection supplies the sole <h1>
 // without producing duplicate <h1> tags or an <h2> before <h1> in raw HTML.
 const STATIC_FALLBACK_CONTENT: Record<
@@ -87,8 +86,7 @@ function HomeStaticFallback({ locale }: { locale: AppLocale }) {
   const content = STATIC_FALLBACK_CONTENT[locale] ?? STATIC_FALLBACK_CONTENT.ca;
   return (
     <>
-      {/* API doc links — visible to crawlers for agent discovery (orank public-api-docs check).
-          Uses <a> not <Link> because these are machine-readable file URLs, not navigable pages. */}
+      {/* API doc links for agent discovery; <a> is used because these are machine-readable endpoints. */}
       {/* eslint-disable @next/next/no-html-link-for-pages */}
       <nav aria-label="Developer resources" className="sr-only">
         <a href="/openapi.json">API Documentation (OpenAPI)</a>
@@ -120,9 +118,7 @@ export default async function Page({
   const heroCopy = await getHeroSkeletonCopy(appLocale);
 
   // Preload LCP hero image — one hint per <picture> source so each device
-  // preloads only its file. Using ReactDOM.preload avoids the duplicate <link>
-  // React 19 emits when a Server Component renders <link rel="preload"> JSX
-  // with both href and imageSrcSet in the initial shell.
+  // preloads only its file via ReactDOM.preload (avoids React 19 duplicate <link>).
   for (const source of [HERO_IMAGE.mobile, HERO_IMAGE.desktop]) {
     preload(source.href, {
       as: "image",
@@ -136,8 +132,6 @@ export default async function Page({
 
   return (
     <>
-      {/* HomeContent waits on connection(), so this fallback is what users
-          see on a first load and on client navigations: keep it visible. */}
       <Suspense
         fallback={
           <>
@@ -157,10 +151,9 @@ async function HomeContent({
 }: {
   locale: AppLocale;
 }): Promise<JSX.Element> {
-  const categorizedEventsPromise = getCategorizedEvents(5);
+  const categorizedEventsPromise = getCategorizedEvents(8);
   const categoriesPromise = fetchCategories();
 
-  // Parallelize independent operations to eliminate waterfall (3 calls → 1 round trip)
   // generatePagesData awaits connection(), so reading today's date below is safe.
   const [t, tTopAgenda, tFestes, tHub, tFestivity, pageData] =
     await Promise.all([
@@ -172,31 +165,24 @@ async function HomeContent({
       generatePagesData({ place: "", byDate: "", locale }),
     ]);
 
+  const seasonalLinks: SeoLinkItem[] = [
+    ...seasonalFestivityLinks(inSeasonFestivities(madridTodayYmd()), (type) =>
+      tFestivity(`types.${type.messageKey}.name`),
+    ),
+    { href: `/${FESTES_MAJORS_SEGMENT}`, label: tHub("allFestes") },
+  ];
+
+  // Indexable 1- and 2-segment hubs only (no 3-segment noindex date+category URLs).
   const homeSeoLinkSections: SeoLinkSection[] = [
-    {
-      id: "weekend",
-      title: t("seoSections.weekend.title"),
-      links: [
-        { href: "/catalunya/cap-de-setmana", label: t("seoSections.weekend.links.topPlans") },
-        {
-          href: "/catalunya/cap-de-setmana/festes-populars",
-          label: t("seoSections.weekend.links.popularFestes"),
-        },
-        {
-          href: "/catalunya/cap-de-setmana/familia-i-infants",
-          label: t("seoSections.weekend.links.family"),
-        },
-        {
-          href: "/catalunya/cap-de-setmana/musica",
-          label: t("seoSections.weekend.links.music"),
-        },
-      ],
-    },
     {
       id: "today",
       title: t("seoSections.today.title"),
       links: [
+        { href: "/catalunya/avui", label: t("seoSections.today.links.catalunya") },
         { href: "/barcelona/avui", label: t("seoSections.today.links.barcelona") },
+        { href: "/girona/avui", label: t("seoSections.today.links.girona") },
+        { href: "/tarragona/avui", label: t("seoSections.today.links.tarragona") },
+        { href: "/lleida/avui", label: t("seoSections.today.links.lleida") },
         { href: "/maresme/avui", label: t("seoSections.today.links.maresme") },
         {
           href: "/valles-oriental/avui",
@@ -209,7 +195,13 @@ async function HomeContent({
       id: "tomorrow",
       title: t("seoSections.tomorrow.title"),
       links: [
+        {
+          href: "/catalunya/cap-de-setmana",
+          label: t("seoSections.weekend.links.topPlans"),
+        },
         { href: "/barcelona/dema", label: t("seoSections.tomorrow.links.barcelona") },
+        { href: "/girona/dema", label: t("seoSections.tomorrow.links.girona") },
+        { href: "/tarragona/dema", label: t("seoSections.tomorrow.links.tarragona") },
         {
           href: "/baix-llobregat/dema",
           label: t("seoSections.tomorrow.links.baixLlobregat"),
@@ -223,56 +215,30 @@ async function HomeContent({
     {
       id: "festes",
       title: tFestes("title"),
-      links: [
-        ...seasonalFestivityLinks(inSeasonFestivities(madridTodayYmd()), (type) =>
-          tFestivity(`types.${type.messageKey}.name`),
-        ),
-        { href: `/${FESTES_MAJORS_SEGMENT}`, label: tHub("allFestes") },
-      ],
+      links: seasonalLinks,
     },
   ];
 
-  // Local agendas section — rendered lower on the page (after carousels, before CTA)
-  const localAgendasSection: SeoLinkSection = {
-    id: "local-agendas",
-    title: t("seoSections.localAgendas.title"),
-    links: buildTopAgendaLinks(
-      (placeOf) => tTopAgenda("agendaOf", { placeOf }),
-      locale
-    ),
-  };
-
-  const homeNavigationItems: NavigationItem[] = [
-    ...homeSeoLinkSections,
-    localAgendasSection,
-  ].flatMap((section) =>
-    section.links.map((link) => ({
-      name: link.label,
-      href: link.href,
-    }))
+  const topAgendaLinks = buildTopAgendaLinks(
+    (placeOf) => tTopAgenda("agendaOf", { placeOf }),
+    locale,
   );
 
-  const featuredPlaceSections: FeaturedPlaceConfig[] = [
-    {
-      title: t("featuredPlaces.barcelona.title"),
-      subtitle: t("featuredPlaces.barcelona.subtitle"),
-      placeLabel: "Barcelona",
-      slug: "barcelona",
-      filter: { city: "barcelona" },
-    },
-    {
-      title: t("featuredPlaces.maresme.title"),
-      subtitle: t("featuredPlaces.maresme.subtitle"),
-      placeLabel: "Maresme",
-      slug: "maresme",
-      filter: { region: "maresme" },
-    },
-    {
-      title: t("featuredPlaces.vallesOccidental.title"),
-      placeLabel: "Vallès Occidental",
-      slug: "valles-occidental",
-      filter: { region: "valles-occidental" },
-    },
+  const homeNavigationItems: NavigationItem[] = [
+    ...HOMEPAGE_TERRITORIES.map((territory) => ({
+      name: territory.label,
+      href: `/${territory.slug}` as `/${string}`,
+    })),
+    ...homeSeoLinkSections.flatMap((section) =>
+      section.links.map((link) => ({
+        name: link.label,
+        href: link.href,
+      })),
+    ),
+    ...topAgendaLinks.map((link) => ({
+      name: link.label,
+      href: link.href,
+    })),
   ];
 
   const siteNavigationSchema =
@@ -296,9 +262,8 @@ async function HomeContent({
         categorizedEventsPromise={categorizedEventsPromise}
         pageData={pageData}
         categoriesPromise={categoriesPromise}
-        featuredPlaces={featuredPlaceSections}
+        seasonalLinks={seasonalLinks}
         seoLinkSections={homeSeoLinkSections}
-        localAgendasSection={localAgendasSection}
       />
     </>
   );
@@ -313,16 +278,12 @@ async function HomeStructuredData({
   pageData: PageData;
   locale: AppLocale;
 }): Promise<JSX.Element> {
-  // Opt out of cacheComponents caching — the conditional JSON-LD tree below
-  // depends on event data (which changes over time). Without this, React caches
-  // one tree shape and the replay produces a different one → "Expected Fragment
-  // but got script" Sentry errors.
+  // Opt out of cacheComponents caching because the JSON-LD tree shape depends on live events.
   await connection();
 
   const categorizedEvents = await categorizedEventsPromise;
   const allEvents = filterActiveEvents(Object.values(categorizedEvents).flat());
 
-  // Deduplicate: the same event can appear in multiple categories
   const seen = new Set<string>();
   const homepageEvents = allEvents.filter((e) => {
     if (seen.has(e.id)) return false;
@@ -333,21 +294,19 @@ async function HomeStructuredData({
   const itemListSchema =
     homepageEvents.length > 0
       ? generateItemListStructuredData(
-        homepageEvents,
-        pageData.title,
-        pageData.subTitle,
-        locale,
-        pageData.canonical
-      )
+          homepageEvents,
+          pageData.title,
+          pageData.subTitle,
+          locale,
+          pageData.canonical,
+        )
       : null;
 
   const webPageSchema = generateWebPageSchema({
     title: pageData.title,
     description: pageData.metaDescription,
     url: pageData.canonical,
-    // Reference the ItemList by @id instead of inlining it: it is emitted
-    // standalone below, so inlining it here tripled the event descriptions
-    // (~130 KB of the homepage HTML, measured 2026-10-24).
+    // Reference the ItemList by @id instead of inlining it (~130 KB savings).
     mainContentOfPage: itemListSchema
       ? { "@id": itemListSchema["@id"] }
       : undefined,
@@ -358,14 +317,14 @@ async function HomeStructuredData({
   const collectionSchema =
     homepageEvents.length > 0
       ? generateCollectionPageSchema({
-        title: pageData.title,
-        description: pageData.metaDescription,
-        url: pageData.canonical,
-        mainEntity: itemListSchema
-          ? { "@id": itemListSchema["@id"] }
-          : undefined,
-        locale,
-      })
+          title: pageData.title,
+          description: pageData.metaDescription,
+          url: pageData.canonical,
+          mainEntity: itemListSchema
+            ? { "@id": itemListSchema["@id"] }
+            : undefined,
+          locale,
+        })
       : null;
 
   const structuredSchemas = [

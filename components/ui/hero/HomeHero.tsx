@@ -5,7 +5,7 @@ import type { HomeHeroProps } from "types/props";
 // LCP element, preloaded by the page) paints before the backend answers.
 export default function HomeHero({ children }: HomeHeroProps) {
   return (
-    <div className="relative overflow-hidden border-b border-border/40 pb-8 pt-4">
+    <div className="relative overflow-hidden border-b border-border/40 py-5 sm:py-7">
       {/* Hero background image — uses <img> instead of CSS background-image
           so the browser can discover it early and apply fetchpriority="high" */}
       <picture>
