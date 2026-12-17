@@ -17,7 +17,11 @@
             "barcelona": "Qué hacer hoy en Barcelona",
             "maresme": "Qué hacer hoy en el Maresme",
             "vallesOriental": "Qué hacer hoy en el Vallès Oriental",
-            "mataro": "Qué hacer hoy en Mataró"
+            "mataro": "Qué hacer hoy en Mataró",
+            "catalunya": "Qué hacer hoy en Cataluña",
+            "girona": "Qué hacer hoy en Girona",
+            "tarragona": "Qué hacer hoy en Tarragona",
+            "lleida": "Qué hacer hoy en Lleida"
           }
         },
         "tomorrow": {
@@ -25,7 +29,9 @@
           "links": {
             "barcelona": "Qué hacer mañana en Barcelona",
             "baixLlobregat": "Qué hacer mañana en el Baix Llobregat",
-            "vallesOriental": "Qué hacer mañana en el Vallès Oriental"
+            "vallesOriental": "Qué hacer mañana en el Vallès Oriental",
+            "girona": "Qué hacer mañana en Girona",
+            "tarragona": "Qué hacer mañana en Tarragona"
           }
         },
         "localAgendas": {
@@ -762,13 +768,16 @@
       "subtitleDefault": "Agenda cultural, fiestas mayores y actividades",
       "searchPlaceholder": "Busca eventos {placeIn}...",
       "clearSearch": "Limpiar búsqueda",
-      "search": "Buscar"
+      "search": "Buscar",
+      "changeLocation": "Cambiar ubicación ({place})",
+      "searchExamplesPlaceholder": "Conciertos, ferias, Girona, Mataró..."
     },
     "HeroFilters": {
       "today": "Hoy",
       "tomorrow": "Mañana",
       "weekend": "Fin de semana",
-      "active": "activo"
+      "active": "activo",
+      "allAgenda": "Toda la agenda"
     },
     "HomePageSkeleton": {
       "seeAlso": "Ver también"
@@ -781,7 +790,17 @@
       "cta": "¿No encuentras lo que buscas?",
       "ctaButton": "Ver toda la agenda",
       "quickCategoriesTitle": "Explora por intereses",
-      "popularTitle": "Popular ahora en Cataluña"
+      "popularTitle": "Popular ahora en Cataluña",
+      "interestsAriaLabel": "Explora por intereses y festividades",
+      "territoryTitle": "Explora Cataluña por territorio",
+      "territorySubtitle": "Agenda cultural de las cuatro provincias y las principales comarcas.",
+      "territoryCapital": "Capital",
+      "territoryComarca": "Comarca",
+      "consumerTitle": "¿Quieres ver toda la agenda de Cataluña?",
+      "consumerDescription": "Filtra por población, fecha, categoría o mapa entre miles de actividades culturales.",
+      "organizerTitle": "¿Organizas un evento o una fiesta?",
+      "organizerDescription": "Publícalo gratis en dos minutos y llega a personas que buscan planes cerca de ti.",
+      "organizerButton": "Publica un evento gratis"
     },
     "Filters": {
       "triggerLabel": "Filtros",
@@ -910,11 +929,6 @@
       "formatHelper": "JPG, PNG o WebP",
       "change": "Cambiar"
     },
-    "HeroCTA": {
-      "buttonBase": "Ver eventos",
-      "dateWeekend": "este fin de semana",
-      "helper": "Descubre los mejores planes cerca de ti"
-    },
     "PromotionInfoModal": {
       "title": "Promociona tu restaurante",
       "intro1": "¿Quieres que tu restaurante aparezca destacado aquí cuando la gente mire un evento cercano? Estamos preparando el sistema de promociones.",
@@ -938,10 +952,6 @@
       "empty": "Ahora mismo no podemos mostrar restaurantes cercanos.",
       "title": "Dónde puedes comer",
       "promote": "Promociona tu restaurante"
-    },
-    "FeaturedPlaceSection": {
-      "seeMore": "Ver más",
-      "aria": "Explora {title} por fecha"
     },
     "EventCategories": {
       "title": "Categorías"

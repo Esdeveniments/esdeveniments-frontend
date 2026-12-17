@@ -239,10 +239,12 @@ export const isAdFreePath = (pathname: string | null | undefined): boolean => {
   if (!pathname) return false;
   const { pathnameWithoutLocale } = stripLocalePrefix(pathname);
   return (
+    pathnameWithoutLocale === "/" ||
     AD_FREE_PREFIXES.some(
       (prefix) =>
         pathnameWithoutLocale === prefix ||
         pathnameWithoutLocale.startsWith(`${prefix}/`)
-    ) || PROMOTE_PATH_RE.test(pathnameWithoutLocale)
+    ) ||
+    PROMOTE_PATH_RE.test(pathnameWithoutLocale)
   );
 };

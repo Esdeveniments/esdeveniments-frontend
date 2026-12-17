@@ -17,7 +17,11 @@
             "barcelona": "Què fer avui a Barcelona",
             "maresme": "Què fer avui al Maresme",
             "vallesOriental": "Què fer avui al Vallès Oriental",
-            "mataro": "Què fer avui a Mataró"
+            "mataro": "Què fer avui a Mataró",
+            "catalunya": "Què fer avui a Catalunya",
+            "girona": "Què fer avui a Girona",
+            "tarragona": "Què fer avui a Tarragona",
+            "lleida": "Què fer avui a Lleida"
           }
         },
         "tomorrow": {
@@ -25,7 +29,9 @@
           "links": {
             "barcelona": "Què fer demà a Barcelona",
             "baixLlobregat": "Què fer demà al Baix Llobregat",
-            "vallesOriental": "Què fer demà al Vallès Oriental"
+            "vallesOriental": "Què fer demà al Vallès Oriental",
+            "girona": "Què fer demà a Girona",
+            "tarragona": "Què fer demà a Tarragona"
           }
         },
         "localAgendas": {
@@ -685,10 +691,10 @@
       },
       "logoAlt": "Logo Esdeveniments.cat",
       "aria": {
-        "home": "Home",
+        "home": "Inici",
         "agenda": "Agenda",
         "favorites": "Preferits",
-        "publish": "Publish",
+        "publish": "Publica",
         "news": "Notícies"
       },
       "languageLabel": "Idioma",
@@ -780,13 +786,16 @@
       "subtitleDefault": "Agenda cultural, festes majors i activitats",
       "searchPlaceholder": "Cerca esdeveniments {placeIn}...",
       "clearSearch": "Neteja la cerca",
-      "search": "Cerca"
+      "search": "Cerca",
+      "changeLocation": "Canvia la ubicació ({place})",
+      "searchExamplesPlaceholder": "Concerts, fires, Girona, Mataró..."
     },
     "HeroFilters": {
       "today": "Avui",
       "tomorrow": "Demà",
       "weekend": "Cap de setmana",
-      "active": "actiu"
+      "active": "actiu",
+      "allAgenda": "Tota l'agenda"
     },
     "HomePageSkeleton": {
       "seeAlso": "Vegeu també"
@@ -799,7 +808,17 @@
       "cta": "No trobes el que busques?",
       "ctaButton": "Veure tota l'agenda",
       "quickCategoriesTitle": "Explora per interessos",
-      "popularTitle": "Popular ara a Catalunya"
+      "popularTitle": "Popular ara a Catalunya",
+      "interestsAriaLabel": "Explora per interessos i festivitats",
+      "territoryTitle": "Explora Catalunya per territori",
+      "territorySubtitle": "Agenda cultural de les quatre demarcacions i les principals comarques.",
+      "territoryCapital": "Capital",
+      "territoryComarca": "Comarca",
+      "consumerTitle": "Vols veure tota l'agenda de Catalunya?",
+      "consumerDescription": "Filtra per població, data, categoria o mapa entre milers d'activitats culturals.",
+      "organizerTitle": "Organitzes un acte o una festa?",
+      "organizerDescription": "Publica'l gratuïtament en dos minuts i arriba a persones que busquen plans a prop teu.",
+      "organizerButton": "Publica un acte gratis"
     },
     "Filters": {
       "triggerLabel": "Filtres",
@@ -928,11 +947,6 @@
       "formatHelper": "JPG, PNG o WebP",
       "change": "Canvia"
     },
-    "HeroCTA": {
-      "buttonBase": "Veure esdeveniments",
-      "dateWeekend": "aquest cap de setmana",
-      "helper": "Descobreix els millors plans a prop teu"
-    },
     "PromotionInfoModal": {
       "title": "Promociona el teu restaurant",
       "intro1": "Vols que el teu restaurant aparegui destacat aquí quan la gent mira un esdeveniment proper? Estem preparant el sistema de promocions.",
@@ -956,10 +970,6 @@
       "loadCta": "Mostra restaurants a prop",
       "loginCta": "Inicia sessió per veure restaurants",
       "empty": "Ara mateix no podem mostrar restaurants a prop."
-    },
-    "FeaturedPlaceSection": {
-      "seeMore": "Veure més",
-      "aria": "Explora {title} per data"
     },
     "EventCategories": {
       "title": "Categories"

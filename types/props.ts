@@ -940,19 +940,6 @@ export interface PlacePageShellProps {
   webPageSchemaFactory?: (shellData: PlaceShellData) => Record<string, unknown>;
 }
 
-export interface FeaturedPlaceConfig {
-  title: string;
-  /** Place name for generated copy ("a Barcelona", "al Maresme"). */
-  placeLabel: string;
-  subtitle?: string;
-  slug: string;
-  filter: {
-    city?: string;
-    region?: string;
-    place?: string;
-  };
-}
-
 export interface SeoLinkItem {
   href: Href;
   label: string;
@@ -972,13 +959,13 @@ export interface HomeHeroProps {
 
 /** Static text of the home hero, so its skeleton has the same boxes. */
 export interface HeroSkeletonCopy {
-  titlePrefix: string;
+  heading: string;
   place: string;
   subTitle: string;
   searchPlaceholder: string;
+  searchLabel: string;
   dateLabels: string[];
-  ctaLabel: string;
-  ctaHelper: string;
+  allAgendaLabel: string;
 }
 
 export interface HeroSectionSkeletonProps {
@@ -993,15 +980,28 @@ export interface ServerEventsCategorizedProps {
   categorizedEventsPromise: Promise<Record<string, ListEvent[]>>;
   pageData?: PageData;
   categoriesPromise?: Promise<CategorySummaryResponseDTO[]>;
-  featuredPlaces?: FeaturedPlaceConfig[];
+  seasonalLinks?: SeoLinkItem[];
   seoLinkSections?: SeoLinkSection[];
-  localAgendasSection?: SeoLinkSection;
 }
 
 export type ServerEventsCategorizedContentProps = Pick<
   ServerEventsCategorizedProps,
-  "categorizedEventsPromise" | "categoriesPromise" | "featuredPlaces"
->;
+  "categorizedEventsPromise" | "categoriesPromise"
+> & {
+  seoLinkSections?: SeoLinkSection[];
+};
+
+export interface HomeTerritoryHubProps {
+  locale: import("types/i18n").AppLocale;
+  withLocale: (path: string) => string;
+  seoLinkSections: SeoLinkSection[];
+  labels: {
+    title: string;
+    subtitle: string;
+    capital: string;
+    comarca: string;
+  };
+}
 
 export interface SearchAwareHeadingProps {
   pageData: PageData;
@@ -1172,7 +1172,6 @@ export interface CategoryEventsSectionProps {
     heading: string;
     seeMore: string;
   };
-  badgeLabels?: DateFilterBadgeLabels;
 }
 
 export interface BreadcrumbNavItem {

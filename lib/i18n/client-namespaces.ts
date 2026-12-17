@@ -21,7 +21,6 @@ export const CLIENT_COMPONENT_KEYS = [
   "DateRangeCalendar",
   "FavoriteButton",
   "FavoritesLoginNudge",
-  "HeroCTA",
   "HeroFilters",
   "HeroSearch",
   "LoadMoreButton",

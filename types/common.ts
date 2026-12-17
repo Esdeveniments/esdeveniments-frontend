@@ -768,3 +768,12 @@ export interface ExternalStore<T> {
   set(next: T): void;
   subscribe(listener: () => void): () => void;
 }
+
+export type HomepageCurationTier = 1 | 2 | 3;
+
+export interface HomepageTerritoryItem {
+  readonly slug: string;
+  readonly label: string;
+  readonly type: Exclude<PlaceType, "">;
+  readonly scopeKey: "capital" | "comarca";
+}

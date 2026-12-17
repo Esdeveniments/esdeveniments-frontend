@@ -17,7 +17,11 @@
             "barcelona": "What to do today in Barcelona",
             "maresme": "What to do today in the Maresme",
             "vallesOriental": "What to do today in Vallès Oriental",
-            "mataro": "What to do today in Mataró"
+            "mataro": "What to do today in Mataró",
+            "catalunya": "What to do today in Catalonia",
+            "girona": "What to do today in Girona",
+            "tarragona": "What to do today in Tarragona",
+            "lleida": "What to do today in Lleida"
           }
         },
         "tomorrow": {
@@ -25,7 +29,9 @@
           "links": {
             "barcelona": "What to do tomorrow in Barcelona",
             "baixLlobregat": "What to do tomorrow in Baix Llobregat",
-            "vallesOriental": "What to do tomorrow in Vallès Oriental"
+            "vallesOriental": "What to do tomorrow in Vallès Oriental",
+            "girona": "What to do tomorrow in Girona",
+            "tarragona": "What to do tomorrow in Tarragona"
           }
         },
         "localAgendas": {
@@ -762,13 +768,16 @@
       "subtitleDefault": "Cultural agenda, festivals, and activities",
       "searchPlaceholder": "Search events {placeIn}...",
       "clearSearch": "Clear search",
-      "search": "Search"
+      "search": "Search",
+      "changeLocation": "Change location ({place})",
+      "searchExamplesPlaceholder": "Concerts, fairs, Girona, Mataró..."
     },
     "HeroFilters": {
       "today": "Today",
       "tomorrow": "Tomorrow",
       "weekend": "Weekend",
-      "active": "active"
+      "active": "active",
+      "allAgenda": "Full agenda"
     },
     "HomePageSkeleton": {
       "seeAlso": "See also"
@@ -781,7 +790,17 @@
       "cta": "Can't find what you're looking for?",
       "ctaButton": "View full agenda",
       "quickCategoriesTitle": "Explore by interests",
-      "popularTitle": "Popular now in Catalonia"
+      "popularTitle": "Popular now in Catalonia",
+      "interestsAriaLabel": "Explore by interests and festivities",
+      "territoryTitle": "Explore Catalonia by region",
+      "territorySubtitle": "Cultural agenda across Catalonia's four provinces and top counties.",
+      "territoryCapital": "City",
+      "territoryComarca": "County",
+      "consumerTitle": "Want to browse Catalonia's full agenda?",
+      "consumerDescription": "Filter by town, date, category, or map across thousands of cultural activities.",
+      "organizerTitle": "Organising an event or festival?",
+      "organizerDescription": "Publish it for free in two minutes and reach people looking for plans nearby.",
+      "organizerButton": "Publish an event free"
     },
     "Filters": {
       "triggerLabel": "Filters",
@@ -910,11 +929,6 @@
       "formatHelper": "JPG, PNG or WebP",
       "change": "Change"
     },
-    "HeroCTA": {
-      "buttonBase": "See events",
-      "dateWeekend": "this weekend",
-      "helper": "Discover the best plans near you"
-    },
     "PromotionInfoModal": {
       "title": "Promote your restaurant",
       "intro1": "Want your restaurant featured here when people view a nearby event? We're preparing the promotions system.",
@@ -938,10 +952,6 @@
       "empty": "We can't show nearby restaurants right now.",
       "title": "Where you can eat",
       "promote": "Promote your restaurant"
-    },
-    "FeaturedPlaceSection": {
-      "seeMore": "See more",
-      "aria": "Explore {title} by date"
     },
     "EventCategories": {
       "title": "Categories"
