@@ -160,8 +160,8 @@ Also audited for category/vertical context: `escapadaambnens.com`, `sortirambnen
 8. **Signal-to-Noise Ratio (Tufte):** Remove 9 redundant `ItemList` JSON-LD scripts, 18 `noindex` internal links, duplicate Local Agendas, duplicate Sponsor house ad, and 3 redundant Featured Place carousels.
 9. **Kano Model:** Fast LCP, zero CLS, accurate grammar, and instant search are basic expectations. Photo-first curation, seasonal festivity pills (`Fires de Nadal`, `Festes Majors`), and all-Catalonia territory coverage are performance/delight drivers.
 10. **Inversion and Chesterton's Fence (`DESIGN.md` alignment):**
-    - Protect the preloaded hero `<picture>` LCP contract (`config/hero-image.ts`).
-    - Protect `ActiveLink`'s 500-byte static-shell outlining rule (leave `NavbarClient.tsx` untouched).
+    - Keep one preloaded LCP image per page (`<CardImagePreload>` on the first photo-backed `Popular ara` card after removing the cropped hero photo) and cache `getCategorizedEventsCached(8)` with `"use cache"` so warm requests do not block LCP on the backend.
+    - Protect `ActiveLink`'s 500-byte static-shell outlining rule in `NavbarClient.tsx` while adding concise mobile bottom-nav labels (`.bottom-nav-label`) with AA-compliant `text-primary-dark` active contrast.
     - Protect site-wide `#706` top-agenda SEO links (keep the 13 towns in `<Footer />` once; delete the duplicate block in homepage body).
     - Respect `DESIGN.md` Page Composition rules: one filled `btn-primary` per view, render every block and event once, calm `bg-muted` bento with hairline borders, zero layout shift, keep `ImgDefaultCore` as the uniform fallback when a category lacks photos.
 
@@ -171,7 +171,7 @@ Also audited for category/vertical context: `escapadaambnens.com`, `sortirambnen
 
 | # | Section | Decision | Rationale and Concrete Change |
 |---|---|---|---|
-| 1 | Global Navbar & Mobile Bottom Nav | **PRESERVE** | `NavbarClient.tsx` is site-wide chrome constrained by `ActiveLink` 500-byte static-shell outlining and `DESIGN.md`. Do not bloat it on a homepage PR. |
+| 1 | Global Navbar & Mobile Bottom Nav | **IMPROVE (MOBILE LABELS & CONTRAST)** | Keep `ActiveLink` under the 500-byte static-shell outlining limit in `NavbarClient.tsx`, add concise `.bottom-nav-label` labels under the 5 mobile nav icons (44px touch targets), and use `text-primary-dark` on `bg-primary/10` so active labels pass WCAG AA contrast. |
 | 2 | AdSense Auto Ads on `/` | **REMOVE** | Add `/` to `isAdFreePath` (`utils/analytics.ts`). Saves script work and visual clutter; 4-year revenue impact is €0.24/month. Keep Funding Choices CMP untouched for GA4 Consent Mode v2. |
 | 3a | Hero Surface (`HomeHero.tsx`) | **SIMPLIFY TO LIGHT SURFACE** | Replace the cropped full-bleed hero photo (which turned into a ~7:1–9:1 letterbox strip once compacted and cost 30–113 KB on LCP) with a clean `bg-muted/50` discovery band (Airbnb/Luma/Meetup pattern). Remove hero image `<preload>` and promote the first photo-backed `Popular ara` card to `priority` with `<CardImagePreload>`. |
 | 3b | Hero H1, Location Picker & Search (`HeroSearch.tsx`) | **IMPROVE** | Localize default place (`Catalunya` / `Cataluña` / `Catalonia`). Combine explicit `📍` Location trigger + Search input + single red circular submit button into one elevated white pill bar (`shadow-card`). Picking a town navigates immediately. Prefetch search places on input focus. Tighten mobile subtitle and placeholder. |
@@ -181,7 +181,7 @@ Also audited for category/vertical context: `escapadaambnens.com`, `sortirambnen
 | 5 | Top Sponsor Banner (`SponsorBannerSlot.tsx`) | **IMPROVE** | Move below `Popular ara`. Add `hideHouseAd?: boolean` so `/` renders this slot **only when a paid Catalunya sponsor exists** (eliminates empty house ad above events, inaccurate `"Your town's events page"` copy, and `fallback={null}` CLS risk). Footer keeps the single clean sponsor CTA. |
 | 6 | Quick Categories + In-Season Festivities | **IMPROVE & ELEVATE** | Place directly below the Hero as a compact single-row horizontal scrollable strip (~56 px) that fits cleanly on desktop across CA/ES/EN without right-edge clipping. Lead with active seasonal festivity link(s) (`Fires de Nadal`, `Pessebres vivents`, `Festes Majors`) followed by the 6 core categories. |
 | 7 | Promoted Events (`PromotedEventsSection.tsx`) | **PRESERVE & ELEVATE** | Keep directly above `Popular ara` so active paid event boosts appear on Screen 1; renders nothing when empty. |
-| 8 | Popular Now (`Popular ara a Catalunya`) | **IMPROVE & ELEVATE TO #1** | Elevate directly below the compact interest bar (above the desktop fold / Screen 1 mobile) with `usePriority` (single LCP image + `<CardImagePreload>`). Fetch `getCategorizedEvents(8)` and rank with pure `utils/homepage-curation.ts` (3-tier quality ranker: excludes `serveis-municipals` in Tiers 1 and 2, filters generic scraper titles, prioritizes photo-backed clean titles, caps at 8 cards, never empties). Add `"Veure més → /catalunya"` header link. Set `showJsonLd={false}`. |
+| 8 | Popular Now (`Popular ara a Catalunya`) | **IMPROVE & ELEVATE TO #1** | Elevate directly below the compact interest bar (above the desktop fold / Screen 1 mobile) with `usePriority` (single LCP image + `<CardImagePreload>`). Read `getCategorizedEventsCached(8)` (`"use cache"`, `cacheTag(eventsTag, eventsCategorizedTag)`) and rank with pure `utils/homepage-curation.ts` (3-tier quality ranker: excludes `serveis-municipals` in Tiers 1 and 2, filters generic scraper titles, prioritizes photo-backed clean titles, caps at 8 cards, never empties). Add `"Veure més → /catalunya"` header link. Set `showJsonLd={false}`. |
 | 9 | 3 Featured Place Carousels (`Barcelona`, `Maresme`, `Vallès Occ.`) | **CONSOLIDATE INTO DYNAMIC TERRITORY HUB** | Replace 3 heavy carousels (which cost 3 extra `fetchEvents` API calls, ~1,800 px height, and showcased `Banca Mòbil` / `Bibliobús`) with a dynamic **Explora Catalunya per territori** grid derived from live `categorizedEvents` supply (zero extra API calls, 4 capitals anchored + active comarques/towns ranked by event count, fallback list when empty, no redundant `Capital`/`Comarca` subtitles). |
 | 10 | Category Event Carousels (`CategoryEventsSection.tsx`) | **IMPROVE & TRIM (5 → 4)** | Fix Catalan grammar (`de les festes populars`, `de les fires i mercats`, `de la salut i benestar`) in `i18n/locale-lists.json`. Use concise editorial row titles (`Festes Populars`, `Fires i Mercats`, `Activitats en Família`, `Concerts`) and hide redundant per-card category badges (`hideCategoryBadge`) inside single-category rows. Rank each row with `selectCategoryHomepageEvents` and deduplicate IDs already shown in `Popular ara`. Remove `<DateFilterBadges>` (eliminates 15 `noindex` 3-segment links). Set `showJsonLd={false}`. |
 | 11 | Body Local Agendas Block | **REMOVE DUPLICATE** | Delete the duplicate 13-town block from homepage body. Keep the single canonical 13-town `Featured agendas` block in `<Footer />` across all pages (preserves `#706` SEO equity and `test/footer-server-links.test.tsx`). |
@@ -204,16 +204,18 @@ Following `principle-model-the-domain`, curation and territory routing live in p
 1. **`utils/homepage-curation.ts`**
    - `HomepageCurationTier = 1 | 2 | 3`
    - `isShowcaseExcludedCategory(event)`: identifies `serveis-municipals`
-   - `hasCleanShowcaseTitle(title)`: rejects ALL-CAPS (>60% uppercase letters when length > 12), excessive length (>100 chars), or known scraper boilerplate (`"Dades del lloc"`)
-   - `classifyEventTier(event): HomepageCurationTier`
+   - `hasCleanShowcaseTitle(title)`: rejects ALL-CAPS (`>= 70%` uppercase letters when `>= 5` letters), excessive length (`> 100` chars), scraper boilerplate (`"Dades del lloc"`), and generic placeholder titles (`Agenda`, `Actualitat`, `Notícies`, `Activitats`, `Esdeveniments`, etc.)
+   - `classifyHomepageEventTier(event): HomepageCurationTier`
      - Tier 1: non-excluded category + `hasCardImage(event)` + clean title
      - Tier 2: non-excluded category (photo-backed sorted before imageless)
      - Tier 3: fallback pool so no section ever renders empty
    - `selectPopularHomepageEvents(categorizedEvents, limit = 8)`: deduplicates across categories, prefers `visits >= 10` within Tier 1 → Tier 2 → Tier 3, fills up to `limit` cleanly
-   - `selectCategoryHomepageEvents(events, excludeIds, limit = 5)`: deprioritizes IDs already shown in `Popular ara` (falling back only if fewer than 3 unique events remain) and orders Tier 1 → Tier 2 → Tier 3 while preserving chronological order inside each tier.
+   - `selectCategoryHomepageEvents(events, excludeIds, limit = 5)`: deprioritizes IDs already shown in `Popular ara` (falling back only if fewer than 3 unique events remain) and orders Tier 1 → Tier 2 → Tier 3 while preserving chronological order inside each tier
+   - `selectHomepageCuratedSections(categorizedEvents, categories)`: single shared curation entry point consumed by both rendered carousels and `HomeStructuredData` `ItemList` JSON-LD
+   - `selectDynamicHomepageTerritories(categorizedEvents, fallbackTerritories, limit = 10)`: anchors the 4 capitals, ranks active comarques and towns by live event supply, and fills remaining slots from fallback coverage
 2. **`config/homepage-territories.ts`**
-   - Typed `HomepageTerritoryItem` table covering Catalonia's 4 provinces and top high-supply comarques (`barcelona`, `girona`, `tarragona`, `lleida`, `maresme`, `valles-oriental`, `valles-occidental`, `baix-llobregat`, `osona`, `alt-emporda`) with `slug`, `label`, `type` (`"town" | "region"`), and localized `areaKey`.
-   - Single source of truth used by both the `Explora per territori` bento and `SiteNavigationElement` JSON-LD.
+   - Exports `HOMEPAGE_CAPITALS` and `HOMEPAGE_TERRITORIES` (`HomepageTerritoryItem` with `slug`, `label`, `type: "town" | "region"`), covering Catalonia's 4 provincial capitals plus fallback high-supply comarques (`maresme`, `valles-oriental`, `valles-occidental`, `baix-llobregat`, `osona`, `alt-emporda`).
+   - Shared fallback and anchor source for `selectDynamicHomepageTerritories`, consumed by both `HomeTerritoryHub` and `SiteNavigationElement` JSON-LD.
 3. **`getDefaultPlaceLabel(locale: AppLocale): string`** (`components/ui/hero/utils.ts`)
    - Shared lookup `{ ca: "Catalunya", es: "Cataluña", en: "Catalonia" }` consumed by `HeroContext`, `HeroSearch`, and `HeroSectionSkeleton`.
 
@@ -242,7 +244,7 @@ Following `principle-model-the-domain`, curation and territory routing live in p
 - `hero_date_click` (`context: "home_hero"`, `date_slug`, `place_slug`) on 1-click date links.
 - `location_selected` (`context: "hero_search"`, `place_slug`) with immediate navigation.
 - `select_category` (`context: "home_quick_categories"`, `category_slug`, `place_slug: "catalunya"`) on top interest bar.
-- `home_chip_click` (`context: "home_festivity_strip" | "home_territory_hub" | "home_seo_today" | "home_seo_tomorrow" | "home_seo_festes"`, `place_slug`, `date_slug`) on seasonal, territory, and directory links.
+- `home_chip_click` (`context: "home_festivity_strip" | "home_territory_hub" | "home_seo_weekend" | "home_seo_today" | "home_seo_tomorrow" | "home_seo_festes"`, `place_slug`, `date_slug`) on seasonal, territory, and directory links.
 - `select_event` + `view_item_list` (`home_popular`, `home_category`) preserved on carousels.
 - `home_organizer_cta_click` (`context: "home_utility_strip"`) on the `/publica` CTA.
 
@@ -256,7 +258,7 @@ At ~5 to 8 human Spain homepage sessions/day, a 50/50 A/B test needs ~9 months t
 ## 7. Adversarial Red-Team Critique Log
 
 1. **Risk: Moving `Popular ara` inside `<Suspense>` above static sections could cause CLS.**
-   - *Mitigation:* `HomePageSkeleton` and `HomeEventsSkeleton` reserve exact matching heights for Hero, single-row interest strip, and the first horizontal card row (`aspect-[16/10]` cards + heading). Removing `SponsorBannerSlot`'s `fallback={null}` above content eliminates an existing CLS vector.
+   - *Mitigation:* `HomePageSkeleton` and `HomeEventsSkeleton` reserve exact matching heights for Hero, single-row interest strip, and the first horizontal card row (`aspect-[3/2]` cards + heading). Removing `SponsorBannerSlot`'s `fallback={null}` above content eliminates an existing CLS vector.
 2. **Risk: Removing `FeaturedPlaceSection` carousels might reduce internal link signals to Barcelona, Maresme, and Vallès Occidental.**
    - *Mitigation:* All three remain prominently linked in the `Explora per territori` hub AND in the `Avui` / `Demà` date links, while adding Girona, Tarragona, Lleida, Osona, Baix Llobregat, Vallès Oriental, and Alt Empordà for full Catalonia-wide PageRank distribution.
 3. **Risk: Removing `localAgendasSection` from `<Footer />` would drop `#706` top-agenda links on non-home pages.**
@@ -278,31 +280,48 @@ At ~5 to 8 human Spain homepage sessions/day, a 50/50 A/B test needs ~9 months t
 
 ---
 
-## 11. Measured Local Production Results (Before vs After)
+## 8. Measured Results (Before vs After, PR `#937`)
 
-Measured on identical local production builds (`yarn prebuild && NEXT_PUBLIC_SITE_URL=http://localhost:3000 yarn build && yarn start -p 3000`) against the same live API on 2026-12-17. Byte counts use decimal KB (bytes / 1000).
+### 8.1 GitHub Actions Lighthouse CI (median of 3 runs)
+
+Measured on identical GitHub Actions runners (`origin/develop` `d9c5d324`, run `49822492874` vs PR `#937` `e8a607c2`, run `50114190705`). Localhost CI sets `X-Robots-Tag: noindex`, so synthetic Lighthouse SEO remains `50` on both branches.
+
+| Route & Metric | Before (`develop`, `d9c5d324`) | After (`e8a607c2`) | Delta |
+|---|---:|---:|---:|
+| **Desktop `/` Performance** | 99 | **99** | Maintained |
+| Desktop `/` FCP / LCP / SI | 330 ms / 893 ms / 445 ms | **303 ms** / 934 ms (run 2: 874 ms) / 475 ms | FCP -27 ms |
+| Desktop `/` TBT / CLS / Accessibility | 0 ms / 0.000 / 100 | **0 ms / 0.000 / 100** | Maintained |
+| **Mobile `/` Performance** | 91 | **96** (run 2: 99; `08d3bfa7` median: 100) | **+5 pts** |
+| Mobile `/` FCP / LCP | 1,359 ms / 3,336 ms | **1,209 ms / 1,209 ms** (image run: 3,033 ms) | **-150 ms / -2,127 ms** |
+| Mobile `/` TBT / CLS / Accessibility | 68 ms / 0.000 / 100 | **70 ms / 0.000 / 100** | Maintained |
+| `/` Document transfer (CI) | 105.2 KB | **83.6 KB** | **-20.5%** |
+| Desktop `/catalunya` Perf / A11y | 98 / 100 | **98 / 100** | Maintained |
+| Mobile `/catalunya` Perf / A11y | 78 / 100 | **78 / 100** | Maintained |
+| Client bundle total (`bundle-sizes`) | 3,609.8 KB | **3,609.1 KB** | **-0.7 KB** |
+
+### 8.2 Layout, HTML, and SEO (local production build)
+
+Measured on identical local production builds (`yarn prebuild && NEXT_PUBLIC_SITE_URL=http://localhost:3000 yarn build && yarn start -p 3000`) against the live API. Byte counts use decimal KB (bytes / 1000).
 
 | Metric | Before (`origin/develop`) | After (`feat/homepage-redesign`) | Delta |
 |---|---:|---:|---:|
-| Desktop first event card Y (`1440x900`) | 1,553 px (1.73 screens) | **509 px (0.57 screens)** | **-67.2% (above the fold)** |
-| Mobile first event card Y (`390x844`) | 2,039 px (2.42 screens) | **530 px (0.63 screens)** | **-74.0% (Screen 1)** |
-| Desktop `Popular ara` H2 Y | 1,454 px | **411 px** | **-71.7%** |
-| Mobile `Popular ara` H2 Y | 1,947 px | **437 px** | **-77.6%** |
-| Desktop page height | 8,021 px (8.91 screens) | **4,838 px (5.38 screens)** | **-39.7%** |
-| Mobile page height | 9,257 px (10.97 screens) | **6,307 px (7.47 screens)** | **-31.9%** |
-| Raw SSR HTML (`/`, Googlebot) | 714.3 KB (714,256 B) | **558.9 KB (558,857 B)** | **-21.8% (-155.4 KB)** |
-| Gzipped SSR HTML (`/`) | 92.7 KB (92,737 B) | **82.6 KB (82,560 B)** | **-11.0% (-10.2 KB)** |
-| RSC streaming payload (`/`) | 407.2 KB (407,210 B) | **329.7 KB (329,715 B)** | **-19.0% (-77.5 KB)** |
-| JSON-LD script blocks / bytes | 17 blocks (26.0 KB) | **8 blocks (15.7 KB)** | **-52.9% blocks / -39.4% bytes** |
+| Desktop first event card Y (`1440x900`) | 1,553 px (1.73 screens) | **486 px (0.54 screens)** | **-68.7% (above the fold)** |
+| Mobile first event card Y (`390x844`) | 2,039 px (2.42 screens) | **468 px (0.55 screens)** | **-77.0% (Screen 1)** |
+| Desktop `Popular ara` H2 Y | 1,454 px | **435 px** | **-70.1%** |
+| Mobile `Popular ara` H2 Y | 1,947 px | **423 px** | **-78.3%** |
+| Desktop page height | 8,021 px (8.91 screens) | **4,352 px (4.84 screens)** | **-45.7%** |
+| Mobile page height | 9,257 px (10.97 screens) | **5,755 px (6.82 screens)** | **-37.8%** |
+| Raw SSR HTML (`/`, Googlebot) | 714.3 KB (714,256 B) | **545.2 KB (545,245 B)** | **-23.7% (-169.0 KB)** |
+| Gzipped SSR HTML (`/`) | 92.7 KB (92,737 B) | **81.8 KB (81,770 B)** | **-11.8% (-11.0 KB)** |
+| RSC streaming payload (`/`) | 407.2 KB (407,210 B) | **320.4 KB (320,397 B)** | **-21.3% (-86.8 KB)** |
+| Hero background image download | 30-113 KB (`hero-castellers`) | **0 KB (removed)** | **-100%** |
+| JSON-LD script blocks / bytes | 17 blocks (26.0 KB) | **8 blocks (16.7 KB)** | **-52.9% blocks / -35.8% bytes** |
 | `ItemList` schemas on `/` | 10 | **1** | **-9 duplicate ItemLists** |
 | `noindex` 3-segment internal links | 18 | **0** | **-100%** |
-| Inline `<svg>` elements on `/` | 147 | **115** | **-21.8%** |
-| `<h2>` sections on `/` | 17 | **10** | **-41.2%** |
-| Event cards (unique / duplicates / imageless) | 46 (43 / 3 / 13) | **28 (28 / 0 / 4)** | **-100% dups / -69.2% imageless** |
-| Filled `btn-primary` buttons on `/` | 4 | **2** | **-50.0%** |
+| `<h2>` sections on `/` | 17 | **9** | **-47.1%** |
+| Event cards (unique / duplicates / imageless) | 46 (43 / 3 / 13) | **28 (28 / 0 / 1)** | **-100% dups / -92.3% imageless** |
 | House ads above events | 1 (275 px mobile) | **0** | **Removed** |
 | Desktop / Mobile CLS | 0.00 / 0.00 | **0.00 / 0.00** | Maintained |
-| Desktop / Mobile LCP (local prod) | 192 ms / 60 ms | **76 ms / 44 ms** | **-60.4% / -26.7%** |
 | Localized H1 (`ca` / `es` / `en`) | `Catalunya` on `/es` and `/en` | `Catalunya` / `Cataluña` / `Catalonia` | Fixed |
-| Catalan grammar H2s | `dels festes populars`, `dels fires i mercats` | `de les festes populars`, `de les fires i mercats` | Fixed |
-| Unit tests / E2E tests | 377 files | **380 files (4,896 tests) + 4/4 E2E pass** | Green |
+| Catalan grammar H2s | `dels festes populars`, `dels fires i mercats` | Concise category titles + fixed locale-list contractions | Fixed |
+| Unit tests / E2E tests | 377 files | **381 files (4,906 tests) + 3/3 home E2E pass** | Green |
