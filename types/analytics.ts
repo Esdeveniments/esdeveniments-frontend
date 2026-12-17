@@ -11,7 +11,6 @@
  * are batched into a single `cta_summary` event on page hide.
  */
 export const TRACKED_CTA_IDS = [
-  "hero_cta",
   "sticky_cta",
   "favorite_button",
   "add_to_calendar",

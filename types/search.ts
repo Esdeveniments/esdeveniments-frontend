@@ -15,7 +15,7 @@ export interface PlaceSearchEntry<T extends Option = Option> {
 }
 
 /** Where a search was typed; also the GA `context` param. */
-export type SearchContext = "search" | "hero_search" | "hero_cta";
+export type SearchContext = "search" | "hero_search";
 
 export type SearchOutcome = "events_results" | "events_zero" | "place" | "profile" | "abandoned";
 
@@ -37,7 +37,7 @@ export interface ProfileSuggestions {
 export interface UseSearchComboboxOptions {
   value: string;
   setValue: (value: string) => void;
-  context: Exclude<SearchContext, "hero_cta">;
+  context: SearchContext;
   /** Active place slug where the search box sits, for `search_outcome`. */
   placeSlug?: string;
   /** Active category slug where the search box sits, for `search_outcome`. */

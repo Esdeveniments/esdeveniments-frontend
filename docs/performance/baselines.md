@@ -581,3 +581,22 @@ End-to-end network check with real `gtag.js` released after `ads-consent-changed
 **Change (#875):** Load `gtag.js` (`strategy="lazyOnload"`) only once `adsAllowed` is `true` (Basic Consent Mode v2), keep `GTAG_SHIM` on `lazyOnload`, drop the unused `gtagLoadedAtRef` resend path, remove broken `news_in_article` and €0.007/30d home slot `8139041285`, and add `/publica` to `isAdFreePath`.
 
 **Next check:** GA4 Chrome mobile `web_vitals` INP split by `element` and `load_state` at +7 days (~2026-12-01) to confirm both consent-click and post-consent taps stay fast; CrUX phone INP at +14–28 days.
+
+## 2026-12-17: Homepage redesign and cached categorized events (#937)
+
+**Change (#937):** Replaced the cropped full-bleed homepage hero photo with a light discovery surface (`HomeHero.tsx`), elevated curated `Popular ara` above the fold with a single `<CardImagePreload>`, replaced the 3 featured-place carousels with a dynamic `HomeTerritoryHub` (cutting homepage backend API calls from 5 to 2), added `/` to `isAdFreePath` (disabling Auto Ads on `/`), and added a Next.js `"use cache"` reader (`getCategorizedEventsCached` in `lib/api/events.ts`, `cacheTag(eventsTag, eventsCategorizedTag)`, `cacheLife({ stale: 300, revalidate: 600, expire: 3600 })`) so warm homepage SSR no longer blocks on an uncached backend fetch.
+
+**GitHub Actions Lighthouse CI (median of 3 runs, identical runner):**
+Before = `origin/develop` `d9c5d324` (run `49822492874`). After = PR `#937` `e8a607c2` (run `50114190705`).
+
+| Route & Form Factor | Before Perf / A11y | After Perf / A11y | Before FCP / LCP / SI / TBT | After FCP / LCP / SI / TBT | Doc Transfer |
+|---|---:|---:|---|---|---:|
+| `/` Desktop | 99 / 100 | **99 / 100** | 330 / 893 / 445 / 0 ms | **303** / 934 (run 2: 874) / 475 / 0 ms | 105.2 → **83.6 KB** |
+| `/` Mobile | 91 / 100 | **96 / 100** (run 2: 99) | 1,359 / 3,336 / 1,498 / 68 ms | **1,209 / 1,209** (image run: 3,033) / 1,609 / 70 ms | 105.2 → **83.6 KB** |
+| `/catalunya` Desktop | 98 / 100 | **98 / 100** | 329 / 1,040 / 1,022 / 0 ms | **288** / 1,060 / **668** / 0 ms | 100.9 → **92.9 KB** |
+| `/catalunya` Mobile | 78 / 100 | **78 / 100** | 1,209 / 5,466 / 1,897 / 154 ms | 1,209 / 5,563 / **1,774** / **149** ms | 100.9 → **92.9 KB** |
+
+- Local production build HTML dropped from 714.3 KB (92.7 KB gzip) to **545.2 KB (81.8 KB gzip)**, RSC payload from 407.2 KB to **320.4 KB**, JSON-LD blocks from 17 (10 `ItemList`) to **8 (1 `ItemList`)**, CLS stayed `0.000`, and client bundle total moved from 3,609.8 KB to **3,609.1 KB**.
+- Lesson recorded in `LESSONS.md`: removing a static-shell hero image shifted mobile LCP onto the streamed `<Suspense>` carousel (`4,545 ms` / score `80` before caching), which `getCategorizedEventsCached` brought down to `1,209 ms` / score `96-100`.
+
+**Next check:** 28-day GA4 Spain homepage cohort (`select_event` / home sessions, `hero_date_click`, `/es` and `/en` bounce rate) and CrUX phone LCP/CLS after deploy to production.

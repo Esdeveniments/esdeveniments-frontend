@@ -14,8 +14,21 @@ vi.mock("@components/ui/search", () => ({
 }));
 
 vi.mock("@components/ui/eventsAround/EventsAroundServer", () => ({
-  default: ({ events }: { events: ListEvent[] }) => (
-    <div data-testid="events-around" data-count={events.length}>
+  default: ({
+    events,
+    hideCategoryBadge,
+    analyticsListName,
+  }: {
+    events: ListEvent[];
+    hideCategoryBadge?: boolean;
+    analyticsListName?: string;
+  }) => (
+    <div
+      data-testid="events-around"
+      data-list-name={analyticsListName ?? ""}
+      data-hide-badge={String(Boolean(hideCategoryBadge))}
+      data-count={events.length}
+    >
       {events.length} events
     </div>
   ),
@@ -35,6 +48,18 @@ vi.mock("@components/ui/common/badge", () => ({
       {children}
     </a>
   ),
+}));
+
+vi.mock("@components/ui/common/noEventsFound", () => ({
+  default: () => <div data-testid="no-events-found" />,
+}));
+
+vi.mock("@components/ui/promotedEvents/PromotedEventsSection", () => ({
+  default: () => <div data-testid="promoted-events" />,
+}));
+
+vi.mock("@components/ui/sponsor/SponsorBannerSlot", () => ({
+  default: () => <div data-testid="sponsor-banner" />,
 }));
 
 vi.mock("@components/ui/adArticle", () => ({
@@ -156,15 +181,29 @@ describe("ServerEventsCategorized", () => {
 
     await renderComponent(categorizedEvents);
 
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/patrimoni-cultural");
+    const seeMoreLinks = await screen.findAllByRole("link", {
+      name: /Veure més/i,
+    });
+    expect(
+      seeMoreLinks.some(
+        (link) =>
+          link.getAttribute("href") === "/catalunya/patrimoni-cultural",
+      ),
+    ).toBe(true);
 
-    const avuiLink = await screen.findByRole("link", { name: "Avui" });
-    expect(avuiLink).toHaveAttribute(
-      "href",
-      "/catalunya/avui/patrimoni-cultural"
-    );
+    expect(
+      screen.queryByRole("link", { name: "Avui" }),
+    ).not.toBeInTheDocument();
   });
+
+  const expectSeeMoreHref = async (expectedHref: string) => {
+    const seeMoreLinks = await screen.findAllByRole("link", {
+      name: /Veure més/i,
+    });
+    expect(
+      seeMoreLinks.some((link) => link.getAttribute("href") === expectedHref),
+    ).toBe(true);
+  };
 
   it("falls back to dynamic categories when event has no categories", async () => {
     const categorizedEvents: Record<string, ListEvent[]> = {
@@ -183,9 +222,7 @@ describe("ServerEventsCategorized", () => {
     ];
 
     await renderComponent(categorizedEvents, categories);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/literatura");
+    await expectSeeMoreHref("/catalunya/literatura");
   });
 
   it("matches category by name (case-insensitive) when slug doesn't match", async () => {
@@ -205,9 +242,7 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/concerts");
+    await expectSeeMoreHref("/catalunya/concerts");
   });
 
   it("matches category by slug (case-insensitive) when name doesn't match", async () => {
@@ -227,9 +262,7 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/festivals");
+    await expectSeeMoreHref("/catalunya/festivals");
   });
 
   it("falls back to first valid category when no match is found", async () => {
@@ -249,9 +282,7 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/concerts");
+    await expectSeeMoreHref("/catalunya/concerts");
   });
 
   it("falls back to categoryKey when no categories are available", async () => {
@@ -265,8 +296,21 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
+    await expectSeeMoreHref("/catalunya/custom-category");
 
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/custom-category");
+    const rows = screen.getAllByTestId("events-around");
+    expect(rows[0]).toHaveAttribute("data-list-name", "home_popular");
+    expect(rows[0]).toHaveAttribute("data-hide-badge", "false");
+    expect(rows[1]).toHaveAttribute("data-list-name", "home_category");
+    expect(rows[1]).toHaveAttribute("data-hide-badge", "true");
+  });
+
+  it("keeps rendering the fallback territory hub when categorizedEvents is empty", async () => {
+    await renderComponent({});
+    expect(screen.getByTestId("home-territory-hub")).toBeInTheDocument();
+    expect(screen.getByTestId("home-territory-link-girona")).toHaveAttribute(
+      "href",
+      "/girona",
+    );
   });
 });

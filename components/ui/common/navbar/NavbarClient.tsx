@@ -244,57 +244,66 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
               aria-hidden="true"
               className="absolute inset-0 bg-background/95 backdrop-blur-md pointer-events-none"
             />
-            <div className="relative h-full flex justify-evenly items-center gap-2 px-section-x">
+            <div className="relative h-full flex justify-evenly items-center gap-1 px-2">
               <div className="flex-center">
                 <ActiveLink
                   href="/"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.home}
                 >
-                  <svg className="h-6 w-6" aria-hidden="true">
+                  <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.home}`} />
                   </svg>
+                  <span className="bottom-nav-label">
+                    {navigation[0]?.name ?? labels.home}
+                  </span>
                 </ActiveLink>
               </div>
 
               <div className="flex-center">
                 <ActiveLink
                   href="/catalunya"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.agenda}
                 >
-                  <svg className="h-6 w-6" aria-hidden="true">
+                  <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.calendar}`} />
                   </svg>
+                  <span className="bottom-nav-label">
+                    {navigation[1]?.name ?? labels.agenda}
+                  </span>
                 </ActiveLink>
               </div>
 
               <div className="flex-center">
                 <ActiveLink
                   href="/preferits"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.favorites}
                 >
-                  <svg className="h-6 w-6" aria-hidden="true">
+                  <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.heartOutline}`} />
                   </svg>
+                  <span className="bottom-nav-label">
+                    {navigation[2]?.name ?? labels.favorites}
+                  </span>
                 </ActiveLink>
               </div>
 
               <div className="flex-center">
                 <ActiveLink
                   href="/publica"
-                  activeLinkClass="text-primary bg-primary/10"
-                  className="bottom-nav-link gap-2 px-4"
+                  activeLinkClass="text-primary-dark bg-primary/10"
+                  className="bottom-nav-link"
                   aria-label={labels.publish}
                 >
-                  <svg className="h-6 w-6" aria-hidden="true">
+                  <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.plus}`} />
                   </svg>
-                  <span className="hidden sm:block label font-semibold">
+                  <span className="bottom-nav-label">
                     {labels.mobilePublishLabel}
                   </span>
                 </ActiveLink>
@@ -303,13 +312,16 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
               <div className="flex-center">
                 <ActiveLink
                   href="/noticies"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.news}
                 >
-                  <svg className="h-6 w-6" aria-hidden="true">
+                  <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.newspaper}`} />
                   </svg>
+                  <span className="bottom-nav-label">
+                    {navigation[4]?.name ?? labels.news}
+                  </span>
                 </ActiveLink>
               </div>
             </div>

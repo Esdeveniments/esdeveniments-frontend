@@ -284,6 +284,8 @@ export interface CardContentServerProps extends CardContentProps {
   description?: string;
   /** Smaller carousel card (`CardLayoutProps["compact"]`) */
   compact?: boolean;
+  /** Hide the category badge when every card in the row shares the same category */
+  hideCategoryBadge?: boolean;
   labels: CardLabels;
 }
 
@@ -342,6 +344,8 @@ export interface CardLayoutProps {
   layout?: "default" | "featured" | "row";
   /** Smaller text and padding for the home carousel (`default` layout only) */
   compact?: boolean;
+  /** Hide the category badge when the parent row already names a single category */
+  hideCategoryBadge?: boolean;
   /** Card link; defaults to the event page (`/e/{slug}`) */
   href?: string;
   /** GA4 event sent on click; defaults to `select_event` */
@@ -940,19 +944,6 @@ export interface PlacePageShellProps {
   webPageSchemaFactory?: (shellData: PlaceShellData) => Record<string, unknown>;
 }
 
-export interface FeaturedPlaceConfig {
-  title: string;
-  /** Place name for generated copy ("a Barcelona", "al Maresme"). */
-  placeLabel: string;
-  subtitle?: string;
-  slug: string;
-  filter: {
-    city?: string;
-    region?: string;
-    place?: string;
-  };
-}
-
 export interface SeoLinkItem {
   href: Href;
   label: string;
@@ -972,13 +963,12 @@ export interface HomeHeroProps {
 
 /** Static text of the home hero, so its skeleton has the same boxes. */
 export interface HeroSkeletonCopy {
-  titlePrefix: string;
+  heading: string;
   place: string;
   subTitle: string;
   searchPlaceholder: string;
+  searchLabel: string;
   dateLabels: string[];
-  ctaLabel: string;
-  ctaHelper: string;
 }
 
 export interface HeroSectionSkeletonProps {
@@ -993,15 +983,25 @@ export interface ServerEventsCategorizedProps {
   categorizedEventsPromise: Promise<Record<string, ListEvent[]>>;
   pageData?: PageData;
   categoriesPromise?: Promise<CategorySummaryResponseDTO[]>;
-  featuredPlaces?: FeaturedPlaceConfig[];
+  seasonalLinks?: SeoLinkItem[];
   seoLinkSections?: SeoLinkSection[];
-  localAgendasSection?: SeoLinkSection;
 }
 
 export type ServerEventsCategorizedContentProps = Pick<
   ServerEventsCategorizedProps,
-  "categorizedEventsPromise" | "categoriesPromise" | "featuredPlaces"
+  "categorizedEventsPromise" | "categoriesPromise" | "seoLinkSections"
 >;
+
+export interface HomeTerritoryHubProps {
+  locale: import("types/i18n").AppLocale;
+  withLocale: (path: string) => string;
+  territories?: readonly import("types/common").HomepageTerritoryItem[];
+  seoLinkSections: SeoLinkSection[];
+  labels: {
+    title: string;
+    subtitle: string;
+  };
+}
 
 export interface SearchAwareHeadingProps {
   pageData: PageData;
@@ -1165,14 +1165,12 @@ export interface CategoryEventsSectionProps {
   events: EventSummaryResponseDTO[];
   categoryName: string;
   categorySlug: string;
-  categoryPhrase: string;
   categories?: CategorySummaryResponseDTO[];
   shouldUsePriority?: boolean;
   labels: {
     heading: string;
     seeMore: string;
   };
-  badgeLabels?: DateFilterBadgeLabels;
 }
 
 export interface BreadcrumbNavItem {

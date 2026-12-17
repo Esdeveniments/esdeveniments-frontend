@@ -26,7 +26,7 @@ Never `text-gray-*`, `bg-gray-*`, `border-gray-*`, hex values, or the removed al
 | Form control border | `border-input` |
 | Text on primary | `text-primary-foreground` |
 
-**Contrast (WCAG AA).** Two text grays only: `text-foreground` (9.59:1) and `text-muted-foreground` (5.74:1). `text-foreground/80` is an older equivalent; use `text-muted-foreground` in new code. ESLint blocks `text-foreground/75` and lighter, and `text-foreground-strong/54` and lighter. Disabled: `opacity-50`. Status text and icons use `text-error-dark`, `text-warning-dark`, `text-success-dark`; the base `text-error`/`-warning`/`-success` fail AA and are blocked.
+**Contrast (WCAG AA).** Two text grays only: `text-foreground` (9.59:1) and `text-muted-foreground` (5.74:1). `text-foreground/80` is an older equivalent; use `text-muted-foreground` in new code. ESLint blocks `text-foreground/75` and lighter, and `text-foreground-strong/54` and lighter. Disabled: `opacity-50`. Status text and icons use `text-error-dark`, `text-warning-dark`, `text-success-dark`; the base `text-error`/`-warning`/`-success` fail AA and are blocked. On primary-tinted fills (`bg-primary/10`), use `text-primary-dark` (`text-primary` drops to 4.48:1 and fails AA).
 
 **Forms.** Checkboxes and radios get the brand color and a `:focus-visible` ring from the base layer in `globals.css`. Don't add `accent-*` (the forms plugin ignores it) or `focus:ring-0` (hides keyboard focus).
 

@@ -1410,3 +1410,11 @@ Pass the value in a request header instead
 `x-markdown-negotiation`): `x-markdown-path` in `utils/proxy-agent.ts`. Only a
 `curl` of the real URL on `yarn start` shows this, not `next build`, lint or
 the type check.
+
+## Removing a static-shell hero image exposes streamed Suspense latency on LCP
+
+When `/` dropped its full-bleed castellers hero photo (`#937`), the static PPR shell no longer contained the largest above-the-fold image. The first `Popular ara` event card inside `<Suspense>` became the LCP element, so Lighthouse CI Mobile LCP regressed from `3,336 ms` (Perf `91`) to `4,545 ms` (Perf `80`) because `getCategorizedEvents(8)` made an uncached backend request on every render (~2 s from the GitHub runner to Hetzner). Wrapping the read in `"use cache"` (`getCategorizedEventsCached` in `lib/api/events.ts`, tagged `events` + `events:categorized`, rejecting empty payloads so outages are never cached, and returning `{}` without retrying once the timeout budget is spent) brought warm TTFB down to ~9 ms and Mobile `/` CI median to Perf `96-100`, LCP `1,209 ms`. Check the actual `lighthouseci-report` LHR artifact (including `lcp-breakdown-insight`), not just whether the regression tripwire passed.
+
+## `text-primary` on `bg-primary/10` fails WCAG AA contrast (4.48:1)
+
+Brand red `text-primary` (`#D6002F`) passes WCAG AA on pure white (`5.2:1`), but on `bg-primary/10` (`#FBE5EA`) its contrast drops to `4.48:1`, just under the `4.50:1` floor for small text. Mobile Lighthouse flagged active bottom-nav labels in `NavbarClient.tsx` (`100 -> 96`). Use `text-primary-dark` (`#A80025`) for text on primary-tinted surfaces. In the same audit, a button displaying `Catalunya` with `aria-label="Canvia la ubicació (Catalunya)"` failed WCAG 2.5.3 (label-in-name) because parentheses broke the accessible-name match; put `{place}` directly in the label without wrapping it in punctuation (`"{place}: canvia ubicació"`).

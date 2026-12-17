@@ -237,6 +237,9 @@ describe("GoogleScriptsHeavy ads script", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.doUnmock("@lib/context/AdContext");
+    vi.doMock("next/navigation", () => ({
+      usePathname: () => "/barcelona",
+    }));
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS", "ca-pub-test");
     window.__adsScriptSettled = undefined;
     window.__autoAdsInitialized = true;

@@ -1,15 +1,18 @@
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useCallback } from "react";
+import { useLocale } from "next-intl";
 import type { PlaceType } from "types/common";
+import type { AppLocale } from "types/i18n";
 import type { HeroContextType } from "types/ui";
+import { getDefaultPlaceLabel } from "./utils";
 
 const HeroContext = createContext<HeroContextType | undefined>(undefined);
 
 export function HeroProvider({
   children,
   initialPlace = "catalunya",
-  initialLabel = "Catalunya",
+  initialLabel,
   initialPlaceType = "region",
   initialSearchTerm = "",
   initialDate = null,
@@ -21,8 +24,11 @@ export function HeroProvider({
   initialSearchTerm?: string;
   initialDate?: string | null;
 }) {
+  const locale = useLocale() as AppLocale;
+  const resolvedInitialLabel = initialLabel ?? getDefaultPlaceLabel(locale);
+
   const [place, setPlaceState] = useState(initialPlace);
-  const [label, setLabelState] = useState(initialLabel);
+  const [label, setLabelState] = useState(resolvedInitialLabel);
   const [placeType, setPlaceTypeState] = useState<PlaceType>(initialPlaceType);
   const [searchTerm, setSearchTermState] = useState(initialSearchTerm);
   const [date, setDateState] = useState<string | null>(initialDate);

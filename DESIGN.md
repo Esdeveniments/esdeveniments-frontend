@@ -3,9 +3,9 @@ name: Esdeveniments
 description: >
   Catalan cultural agenda — warm, content-first, mobile-native. A single
   confident Catalan red anchors a near-monochrome canvas. The type stack is
-  the operating system's own (no webfonts). Buttons are full pills, cards
-  carry the page, and the hero leans on documentary photography of regional
-  traditions under a darkening overlay.
+  the operating system's own (no webfonts). Buttons are full pills, event
+  photography and cards carry the page, and the homepage hero sits on a calm
+  muted discovery surface so listings lead above the fold.
 
 colors:
   primary:           "#D6002F"
@@ -454,53 +454,43 @@ components:
     minHeight: "44px"
     rounded: "{rounded.full}"
   navbar-mobile-item-active:
-    color: "{colors.primary}"
+    color: "{colors.primary-dark}"
     background: "{colors.primary-tint}"
 
   hero-banner:
-    background: "{colors.overlay-hero}"
-    color: "{colors.on-photo}"
-    paddingY: "{spacing.2xl}"
+    background: "{colors.surface-muted}"
+    color: "{colors.foreground-strong}"
+    borderBottom: "1px solid {colors.border-subtle}"
+    paddingY: "{spacing.xl}"
   hero-title:
     fontSize: "{typography.heading-1.fontSize}"
     fontWeight: 700
-    color: "{colors.on-photo}"
-    textShadow: "0 2px 8px #00000080"
+    color: "{colors.foreground-strong}"
   hero-subtitle:
     fontSize: "{typography.body-large.fontSize}"
-    color: "{colors.on-photo}"
-    opacity: 0.9
-    textShadow: "0 1px 4px #00000080"
+    color: "{colors.foreground-muted}"
   hero-search-bar:
     background: "{colors.background}"
     rounded: "{rounded.full}"
     shadow: "{elevation.sm}"
     border: "1px solid {colors.border}"
-    height: "48px"
-    paddingX: "{spacing.lg}"
+    padding: "{spacing.xs}"
   hero-search-bar-focus:
     borderColor: "{colors.primary}"
-    shadow: "{elevation.md}"
+    boxShadow: "{elevation.focus}"
 
   date-quick-filter-rest:
-    background: "{colors.glass-rest}"
-    color: "{colors.on-photo}"
-    border: "1px solid {colors.glass-border}"
+    background: "{colors.background}"
+    color: "{colors.foreground}"
+    border: "1px solid {colors.border}"
     rounded: "{rounded.full}"
+    minHeight: "var(--button-height)"
     paddingX: "{spacing.lg}"
-    paddingY: "{spacing.sm}"
     fontSize: "{typography.body-small.fontSize}"
     fontWeight: 500
-    backdropFilter: "blur(8px)"
   date-quick-filter-rest-hover:
-    background: "{colors.glass-hover}"
-    borderColor: "{colors.glass-border-hover}"
-  date-quick-filter-active:
-    background: "{colors.primary}"
     borderColor: "{colors.primary}"
-    color: "{colors.on-primary}"
-    shadow: "{elevation.md}"
-    leadingIcon: "check"
+    color: "{colors.primary}"
 
   footer:
     background: "{colors.background}"
@@ -609,12 +599,11 @@ never decoratively. Success green appears on free or discounted price
 labels; warning amber on "few seats left" / soon-to-expire urgency; error
 red on validation; info blue is reserved for system notices.
 
-The hero is the one place the palette flips. There, full-bleed documentary
-photography sits under a **60% black overlay** (`#00000099`), white type
-carries `text-shadow`, and inactive filter chips take on a glassmorphic look
-— `#FFFFFF26` fill with an 8px backdrop blur and a `#FFFFFF4D` border that
-brightens on hover. The active filter chip drops the glass and goes solid
-red with a leading checkmark.
+The homepage hero stays on the same light surface hierarchy: a muted
+(`bg-muted/50`) band framed by a subtle border, `text-foreground-strong`
+(`#000000`) display type, an elevated white pill search bar, and clean bordered
+quick-date pills, so event card photography immediately below carries the color. Glassmorphic
+`chip-on-photo` tokens remain available for photographic overlays elsewhere.
 
 Contrast budget (on white / on `#F7F7F7`): body `#454545` 9.59 / 8.95
 (AAA); primary 5.2:1 (AA); muted-foreground `#666666` 5.74 / 5.36 (AA);
@@ -700,7 +689,7 @@ its icon primary red.
 Shadows are deliberately soft. They use the body color (`#454545`) at low
 alpha rather than pure black, with short y-offsets and modest spreads, so
 they sit kindly on warm white. Cards are a **hairline border + no
-shadow**, also on hover (the border tightens). Modals get `elevation.lg`. The hero banner gets `elevation.xl`.
+shadow**, also on hover (the border tightens). Modals get `elevation.lg`. The homepage hero search pill gets `elevation.sm` (`shadow-card`) on its flat `bg-muted/50` surface band.
 Anything beyond `xl` is forbidden.
 
 Focus is communicated as a **3-pixel `#D6002F33` glow ring** plus, on
@@ -708,12 +697,10 @@ critical actions, a 2-offset solid ring. Errors swap red for the
 `elevation.focus-error` red. Focus is *always* communicated, but only on
 `:focus-visible` so mouse-clicking doesn't leave a ring trail.
 
-The hero photograph carries the highest depth in the system: a `60%` black
-overlay sits between the image and the type. Below that, glassmorphic chips
-add a second layer of depth via `backdrop-filter: blur(8px)` over the
-photograph itself. The other use is the backdrop behind an event cover (a
-blurred copy of the same image fills the box around an `object-contain`
-poster; see Page composition). Outside photographs, blur is never used.
+Backdrop blur is reserved for photographic surfaces: the blurred copy behind an
+`object-contain` event cover poster (see Page composition) and any optional
+`chip-on-photo` glassmorphic overlay (`backdrop-filter: blur(8px)` over a `60%`
+black overlay). Outside photographs, blur is never used.
 
 ## Shapes
 
@@ -736,8 +723,7 @@ image fails) keeps the same box: the brand mark (the red shape of the logo)
 centered on `surface-muted`, at most 40px wide and in primary at 22%
 (`.card-placeholder`). It is the same on every card, so it reads as "no
 photo", not as loading (the skeleton is a plain pulsing block) and not as
-artwork that says something about the event. The hero image is full-bleed, anchored to
-`object-position: center 60%` to keep faces in frame on portrait crops.
+artwork that says something about the event.
 
 ## Components
 
@@ -750,7 +736,8 @@ drop to 50% opacity and lock the cursor. Every variant shares one box: a 14px
 label, a 2px border (transparent on filled variants) and one minimum height:
 40px with a mouse or trackpad, 44px on touch screens (`--button-height`
 switches on `pointer: coarse`). A primary and an outline button side by side
-line up exactly, and the hero CTA uses the same box as every other button.
+line up exactly, and the hero search submit and quick-date controls share the
+same `min-h-button` / `h-button` box.
 `btn-sm` (36px, 12px label; 44px tall on touch) is the only other size, for dense secondary
 rows. Confirm dialogs stack their actions full width, primary on top, so a
 long label never wraps inside a pill.
@@ -791,8 +778,9 @@ is clamped to three lines. Border, hover, category pill, favorite button and
 whole-card link stay as on every event card.
 
 **Chips** have two contexts: on-light (white fill, hairline border, hover
-shades to muted) and on-photo (glassmorphic over hero photography). The
-active variant in on-photo flips to solid red with a leading check icon.
+shades to muted or highlights with primary border/text as on homepage quick-date
+links) and `chip-on-photo` (glassmorphic tokens reserved for photographic
+overlays).
 
 **Tab bar** is a count-over-label navigation strip (e.g. profile Propers /
 Passats), not a client-side tabpanel switch — each item is a link to its own
@@ -942,7 +930,7 @@ and copy that, adapted to these tokens.
   "live" pulse dot for scheduled cadence), and any secondary disclosure
   (`<details className="details-animated">`) full-width below the tiles with
   white pills on the `bg-muted` floor. Avoid faint `from-primary/5` gradients,
-  dark cards (reserved for hero photography — dark strips trigger banner
+  dark cards (dark strips trigger banner
   blindness), semantic feedback greens on non-status buttons, and filled red
   buttons in follow mode (keeps `/e/[eventId]` at one `btn-primary`).
 
@@ -980,6 +968,6 @@ and copy that, adapted to these tokens.
 - Don't synthesize bold weights — `font-synthesis` stays disabled.
 - Don't use `bounce-subtle` easing for navigation, hovers, or page
   transitions. Reserve it for confirmation gestures only.
-- Don't use blur outside the hero / photographic surfaces.
+- Don't use blur outside photographic surfaces.
 - Don't break the canonical hover pattern on cards (border tightens +
   image scales 1.03). Stay consistent across the grid.

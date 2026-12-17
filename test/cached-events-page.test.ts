@@ -15,10 +15,14 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("@lib/validation/event", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/validation/event")>()),
+  parseCategorizedEvents: vi.fn((raw: unknown) => raw),
   parsePagedEvents: vi.fn((raw: unknown) => raw),
 }));
 
-import { fetchEventsCached } from "@lib/api/events";
+import {
+  fetchCategorizedEventsCached,
+  fetchEventsCached,
+} from "@lib/api/events";
 
 const page = (title: string) => ({
   content: [{ id: "1", title }],
@@ -30,22 +34,22 @@ const page = (title: string) => ({
 });
 const fetchMock = vi.fn();
 
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  fetchMock.mockReset();
+  cacheLife.mockReset();
+  cacheTag.mockReset();
+  connection.mockClear();
+  captureException.mockReset();
+});
+
 describe("fetchEventsCached", () => {
-  beforeEach(() => {
-    vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "error").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-    fetchMock.mockReset();
-    cacheLife.mockReset();
-    cacheTag.mockReset();
-    connection.mockClear();
-    captureException.mockReset();
-  });
-
   it("reads the events page inside the cache without connection()", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify(page("Cached")), { status: 200 }));
 
@@ -97,6 +101,58 @@ describe("fetchEventsCached", () => {
     const result = await fetchEventsCached({ page: 0, size: 10, place: "cardedeu" });
 
     expect(result.content).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("fetchCategorizedEventsCached", () => {
+  it("reads categorized events inside the cache with events and events:categorized tags without connection()", async () => {
+    const payload = { concerts: [{ id: "1", title: "Concert" }] };
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify(payload), { status: 200 }),
+    );
+
+    const result = await fetchCategorizedEventsCached(8);
+
+    expect(result).toEqual(payload);
+    expect(cacheTag).toHaveBeenCalledWith("events", "events:categorized");
+    expect(cacheLife).toHaveBeenCalledWith({
+      stale: 300,
+      revalidate: 600,
+      expire: 3600,
+    });
+    expect(connection).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(
+      /\/events\/categorized\?maxEventsPerCategory=8$/,
+    );
+  });
+
+  it("falls back without caching when the cached read fails or returns an empty object", async () => {
+    const fresh = { teatre: [{ id: "2", title: "Obra" }] };
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(fresh), { status: 200 }),
+      );
+
+    const result = await fetchCategorizedEventsCached(8);
+
+    expect(result).toEqual(fresh);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns an empty object after a timeout instead of retrying", async () => {
+    const now = vi.spyOn(performance, "now");
+    now.mockReturnValueOnce(0);
+    now.mockReturnValue(8000);
+    fetchMock.mockRejectedValue(new Error("timeout"));
+
+    const result = await fetchCategorizedEventsCached(8);
+
+    expect(result).toEqual({});
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
