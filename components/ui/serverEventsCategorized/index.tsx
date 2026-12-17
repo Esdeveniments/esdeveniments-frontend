@@ -112,7 +112,7 @@ async function ServerEventsCategorized({
                   href={withLocale(item.href)}
                   prefetch={false}
                   variant="plain"
-                  className="btn-category btn-sm px-2.5 whitespace-nowrap shrink-0 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
+                  className="btn-category btn-sm px-2.5 whitespace-nowrap shrink-0 border-primary/40 bg-primary/5 text-primary-dark hover:bg-primary/10"
                   data-analytics-event-name="home_chip_click"
                   data-analytics-context="home_festivity_strip"
                 >

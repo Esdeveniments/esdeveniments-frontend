@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { JSX } from "react";
 import { locale as rootLocale } from "next/root-params";
 import { getTranslations } from "next-intl/server";
-import { getCategorizedEvents } from "@lib/api/events";
+import { getCategorizedEventsCached } from "@lib/api/events";
 import { fetchCategories } from "@lib/api/categories";
 import { generatePagesData } from "@components/partials/generatePagesData";
 import {
@@ -139,7 +139,7 @@ async function HomeContent({
 }: {
   locale: AppLocale;
 }): Promise<JSX.Element> {
-  const categorizedEventsPromise = getCategorizedEvents(8);
+  const categorizedEventsPromise = getCategorizedEventsCached(8);
   const categoriesPromise = fetchCategories();
 
   // generatePagesData awaits connection(), so reading today's date below is safe.

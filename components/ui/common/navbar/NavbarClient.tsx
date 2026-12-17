@@ -248,7 +248,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
               <div className="flex-center">
                 <ActiveLink
                   href="/"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.home}
                 >
@@ -264,7 +264,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
               <div className="flex-center">
                 <ActiveLink
                   href="/catalunya"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.agenda}
                 >
@@ -280,7 +280,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
               <div className="flex-center">
                 <ActiveLink
                   href="/preferits"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.favorites}
                 >
@@ -296,7 +296,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
               <div className="flex-center">
                 <ActiveLink
                   href="/publica"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.publish}
                 >
@@ -312,7 +312,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
               <div className="flex-center">
                 <ActiveLink
                   href="/noticies"
-                  activeLinkClass="text-primary bg-primary/10"
+                  activeLinkClass="text-primary-dark bg-primary/10"
                   className="bottom-nav-link"
                   aria-label={labels.news}
                 >

@@ -753,7 +753,7 @@
       "subtitleDefault": "Cultural agenda, festivals, and activities",
       "clearSearch": "Clear search",
       "search": "Search",
-      "changeLocation": "Change location ({place})",
+      "changeLocation": "{place}: change location",
       "searchExamplesPlaceholder": "Concerts, fairs, towns…"
     },
     "HeroFilters": {

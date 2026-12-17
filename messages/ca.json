@@ -771,7 +771,7 @@
       "subtitleDefault": "Agenda cultural, festes majors i activitats",
       "clearSearch": "Neteja la cerca",
       "search": "Cerca",
-      "changeLocation": "Canvia la ubicació ({place})",
+      "changeLocation": "{place}: canvia la ubicació",
       "searchExamplesPlaceholder": "Concerts, fires, pobles…"
     },
     "HeroFilters": {

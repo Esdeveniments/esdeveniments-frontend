@@ -753,7 +753,7 @@
       "subtitleDefault": "Agenda cultural, fiestas mayores y actividades",
       "clearSearch": "Limpiar búsqueda",
       "search": "Buscar",
-      "changeLocation": "Cambiar ubicación ({place})",
+      "changeLocation": "{place}: cambiar ubicación",
       "searchExamplesPlaceholder": "Conciertos, ferias, pueblos…"
     },
     "HeroFilters": {
