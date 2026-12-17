@@ -14,8 +14,21 @@ vi.mock("@components/ui/search", () => ({
 }));
 
 vi.mock("@components/ui/eventsAround/EventsAroundServer", () => ({
-  default: ({ events }: { events: ListEvent[] }) => (
-    <div data-testid="events-around" data-count={events.length}>
+  default: ({
+    events,
+    hideCategoryBadge,
+    analyticsListName,
+  }: {
+    events: ListEvent[];
+    hideCategoryBadge?: boolean;
+    analyticsListName?: string;
+  }) => (
+    <div
+      data-testid="events-around"
+      data-list-name={analyticsListName ?? ""}
+      data-hide-badge={String(Boolean(hideCategoryBadge))}
+      data-count={events.length}
+    >
       {events.length} events
     </div>
   ),
@@ -35,6 +48,18 @@ vi.mock("@components/ui/common/badge", () => ({
       {children}
     </a>
   ),
+}));
+
+vi.mock("@components/ui/common/noEventsFound", () => ({
+  default: () => <div data-testid="no-events-found" />,
+}));
+
+vi.mock("@components/ui/promotedEvents/PromotedEventsSection", () => ({
+  default: () => <div data-testid="promoted-events" />,
+}));
+
+vi.mock("@components/ui/sponsor/SponsorBannerSlot", () => ({
+  default: () => <div data-testid="sponsor-banner" />,
 }));
 
 vi.mock("@components/ui/adArticle", () => ({
@@ -272,5 +297,20 @@ describe("ServerEventsCategorized", () => {
 
     await renderComponent(categorizedEvents);
     await expectSeeMoreHref("/catalunya/custom-category");
+
+    const rows = screen.getAllByTestId("events-around");
+    expect(rows[0]).toHaveAttribute("data-list-name", "home_popular");
+    expect(rows[0]).toHaveAttribute("data-hide-badge", "false");
+    expect(rows[1]).toHaveAttribute("data-list-name", "home_category");
+    expect(rows[1]).toHaveAttribute("data-hide-badge", "true");
+  });
+
+  it("keeps rendering the fallback territory hub when categorizedEvents is empty", async () => {
+    await renderComponent({});
+    expect(screen.getByTestId("home-territory-hub")).toBeInTheDocument();
+    expect(screen.getByTestId("home-territory-link-girona")).toHaveAttribute(
+      "href",
+      "/girona",
+    );
   });
 });

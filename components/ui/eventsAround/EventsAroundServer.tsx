@@ -31,6 +31,7 @@ async function EventsAroundServer({
   analyticsEventName,
   analyticsListName,
   analyticsContext,
+  hideCategoryBadge = false,
 }: EventsAroundServerProps) {
   const locale = (await rootLocale()) as AppLocale;
   const uniqueEvents = dedupeEvents(events);
@@ -93,6 +94,7 @@ async function EventsAroundServer({
           <CardContentServer
             event={event}
             compact
+            hideCategoryBadge={hideCategoryBadge}
             labels={cardLabels}
             isPriority={usePriority && index <= 2}
             analyticsEventName={analyticsEventName}

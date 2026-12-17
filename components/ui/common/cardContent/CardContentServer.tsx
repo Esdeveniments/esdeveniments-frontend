@@ -13,6 +13,7 @@ function CardContentServer({
   position,
   description,
   compact = false,
+  hideCategoryBadge = false,
   labels: { locale, tCard, tCategories },
   headingLevel,
   analyticsEventName,
@@ -44,6 +45,7 @@ function CardContentServer({
       }
       layout={variant}
       compact={compact}
+      hideCategoryBadge={hideCategoryBadge}
       analyticsEventName={analyticsEventName}
       position={position}
       description={description}

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { JSX } from "react";
-import { preload } from "react-dom";
 import { locale as rootLocale } from "next/root-params";
 import { getTranslations } from "next-intl/server";
 import { getCategorizedEvents } from "@lib/api/events";
@@ -24,7 +23,6 @@ import { selectHomepageCuratedSections } from "@utils/homepage-curation";
 import { buildTopAgendaLinks } from "@config/top-agenda-links";
 import { HOMEPAGE_TERRITORIES } from "@config/homepage-territories";
 import { connection } from "next/server";
-import { HERO_IMAGE } from "@config/hero-image";
 import { madridTodayYmd } from "@lib/dates";
 import { requireLocale } from "@lib/i18n/require-locale";
 import { FESTES_MAJORS_SEGMENT } from "@utils/constants";
@@ -118,19 +116,6 @@ export default async function Page({
   const appLocale = requireLocale((await params).locale);
   const heroCopy = await getHeroSkeletonCopy(appLocale);
 
-  // Preload LCP hero image — one hint per <picture> source so each device
-  // preloads only its file via ReactDOM.preload (avoids React 19 duplicate <link>).
-  for (const source of [HERO_IMAGE.mobile, HERO_IMAGE.desktop]) {
-    preload(source.href, {
-      as: "image",
-      media: source.media,
-      imageSrcSet: source.srcSet,
-      imageSizes: source.sizes,
-      type: source.type,
-      fetchPriority: "high",
-    });
-  }
-
   return (
     <>
       <Suspense
@@ -174,15 +159,12 @@ async function HomeContent({
   ];
 
   // Indexable 1- and 2-segment hubs only (no 3-segment noindex date+category URLs).
+  // Excludes /catalunya/{avui,dema,cap-de-setmana} already linked in the hero above.
   const homeSeoLinkSections: SeoLinkSection[] = [
     {
       id: "weekend",
       title: t("seoSections.weekend.title"),
       links: [
-        {
-          href: "/catalunya/cap-de-setmana",
-          label: t("seoSections.weekend.links.topPlans"),
-        },
         {
           href: "/barcelona/cap-de-setmana",
           label: t("seoSections.weekend.links.barcelona"),
@@ -203,13 +185,16 @@ async function HomeContent({
           href: "/maresme/cap-de-setmana",
           label: t("seoSections.weekend.links.maresme"),
         },
+        {
+          href: "/valles-oriental/cap-de-setmana",
+          label: t("seoSections.weekend.links.vallesOriental"),
+        },
       ],
     },
     {
       id: "today",
       title: t("seoSections.today.title"),
       links: [
-        { href: "/catalunya/avui", label: t("seoSections.today.links.catalunya") },
         { href: "/barcelona/avui", label: t("seoSections.today.links.barcelona") },
         { href: "/girona/avui", label: t("seoSections.today.links.girona") },
         { href: "/tarragona/avui", label: t("seoSections.today.links.tarragona") },

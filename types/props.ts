@@ -284,6 +284,8 @@ export interface CardContentServerProps extends CardContentProps {
   description?: string;
   /** Smaller carousel card (`CardLayoutProps["compact"]`) */
   compact?: boolean;
+  /** Hide the category badge when every card in the row shares the same category */
+  hideCategoryBadge?: boolean;
   labels: CardLabels;
 }
 
@@ -342,6 +344,8 @@ export interface CardLayoutProps {
   layout?: "default" | "featured" | "row";
   /** Smaller text and padding for the home carousel (`default` layout only) */
   compact?: boolean;
+  /** Hide the category badge when the parent row already names a single category */
+  hideCategoryBadge?: boolean;
   /** Card link; defaults to the event page (`/e/{slug}`) */
   href?: string;
   /** GA4 event sent on click; defaults to `select_event` */
@@ -965,7 +969,6 @@ export interface HeroSkeletonCopy {
   searchPlaceholder: string;
   searchLabel: string;
   dateLabels: string[];
-  allAgendaLabel: string;
 }
 
 export interface HeroSectionSkeletonProps {
@@ -986,18 +989,17 @@ export interface ServerEventsCategorizedProps {
 
 export type ServerEventsCategorizedContentProps = Pick<
   ServerEventsCategorizedProps,
-  "categorizedEventsPromise" | "categoriesPromise"
+  "categorizedEventsPromise" | "categoriesPromise" | "seoLinkSections"
 >;
 
 export interface HomeTerritoryHubProps {
   locale: import("types/i18n").AppLocale;
   withLocale: (path: string) => string;
+  territories?: readonly import("types/common").HomepageTerritoryItem[];
   seoLinkSections: SeoLinkSection[];
   labels: {
     title: string;
     subtitle: string;
-    capital: string;
-    comarca: string;
   };
 }
 
@@ -1163,7 +1165,6 @@ export interface CategoryEventsSectionProps {
   events: EventSummaryResponseDTO[];
   categoryName: string;
   categorySlug: string;
-  categoryPhrase: string;
   categories?: CategorySummaryResponseDTO[];
   shouldUsePriority?: boolean;
   labels: {

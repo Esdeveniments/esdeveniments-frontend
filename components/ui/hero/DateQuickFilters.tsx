@@ -1,7 +1,6 @@
 "use client";
 
 import type { JSX } from "react";
-import { ChevronRightIcon } from "@heroicons/react/24/solid";
 import { useTranslations } from "next-intl";
 import PressableLink from "@components/ui/primitives/PressableLink";
 import { sendGoogleEvent } from "@utils/analytics";
@@ -10,7 +9,7 @@ import { HERO_DATE_FILTERS } from "./constants";
 import { buildHeroUrl } from "./utils";
 
 const HERO_CHIP_CLASS =
-  "inline-flex items-center gap-1 min-h-[38px] sm:min-h-[40px] px-4 rounded-full text-sm font-medium border bg-black/35 text-white border-white/30 hover:border-white/60 hover:bg-black/50 backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/60";
+  "inline-flex items-center gap-1 min-h-[38px] sm:min-h-[40px] px-4 rounded-full text-sm font-medium border border-border/80 bg-background text-foreground hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 export default function DateQuickFilters(): JSX.Element {
   const t = useTranslations("Components.HeroFilters");
@@ -45,23 +44,6 @@ export default function DateQuickFilters(): JSX.Element {
           </PressableLink>
         );
       })}
-      <PressableLink
-        href={buildHeroUrl(place, null, searchTerm)}
-        prefetch={false}
-        variant="plain"
-        onClick={() => {
-          sendGoogleEvent("hero_date_click", {
-            category: "hero_filters",
-            context: "home_hero",
-            place_slug: place,
-            date_slug: "tots",
-          });
-        }}
-        className={HERO_CHIP_CLASS}
-      >
-        <span>{t("allAgenda")}</span>
-        <ChevronRightIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      </PressableLink>
     </div>
   );
 }

@@ -3,37 +3,36 @@
     "Home": {
       "seoSections": {
         "weekend": {
-          "title": "Què fer aquest cap de setmana",
+          "title": "Cap de setmana",
           "links": {
-            "topPlans": "Plans de cap de setmana a Catalunya",
             "barcelona": "Cap de setmana a Barcelona",
             "girona": "Cap de setmana a Girona",
             "tarragona": "Cap de setmana a Tarragona",
             "lleida": "Cap de setmana a Lleida",
-            "maresme": "Cap de setmana al Maresme"
+            "maresme": "Cap de setmana al Maresme",
+            "vallesOriental": "Cap de setmana al Vallès Oriental"
           }
         },
         "today": {
-          "title": "Què fer avui",
+          "title": "Avui",
           "links": {
-            "barcelona": "Què fer avui a Barcelona",
-            "maresme": "Què fer avui al Maresme",
-            "vallesOriental": "Què fer avui al Vallès Oriental",
-            "mataro": "Què fer avui a Mataró",
-            "catalunya": "Què fer avui a Catalunya",
-            "girona": "Què fer avui a Girona",
-            "tarragona": "Què fer avui a Tarragona",
-            "lleida": "Què fer avui a Lleida"
+            "barcelona": "Avui a Barcelona",
+            "maresme": "Avui al Maresme",
+            "vallesOriental": "Avui al Vallès Oriental",
+            "mataro": "Avui a Mataró",
+            "girona": "Avui a Girona",
+            "tarragona": "Avui a Tarragona",
+            "lleida": "Avui a Lleida"
           }
         },
         "tomorrow": {
-          "title": "Què fer demà",
+          "title": "Demà",
           "links": {
-            "barcelona": "Què fer demà a Barcelona",
-            "baixLlobregat": "Què fer demà al Baix Llobregat",
-            "vallesOriental": "Què fer demà al Vallès Oriental",
-            "girona": "Què fer demà a Girona",
-            "tarragona": "Què fer demà a Tarragona"
+            "barcelona": "Demà a Barcelona",
+            "baixLlobregat": "Demà al Baix Llobregat",
+            "vallesOriental": "Demà al Vallès Oriental",
+            "girona": "Demà a Girona",
+            "tarragona": "Demà a Tarragona"
           }
         }
       },
@@ -773,13 +772,12 @@
       "clearSearch": "Neteja la cerca",
       "search": "Cerca",
       "changeLocation": "Canvia la ubicació ({place})",
-      "searchExamplesPlaceholder": "Concerts, fires, Girona, Mataró..."
+      "searchExamplesPlaceholder": "Concerts, fires, pobles…"
     },
     "HeroFilters": {
       "today": "Avui",
       "tomorrow": "Demà",
-      "weekend": "Cap de setmana",
-      "allAgenda": "Tota l'agenda"
+      "weekend": "Cap de setmana"
     },
     "HomePageSkeleton": {
       "seeAlso": "Vegeu també"
@@ -789,15 +787,11 @@
       "relatedEvents": "Esdeveniments relacionats"
     },
     "ServerEventsCategorized": {
-      "ctaButton": "Veure tota l'agenda",
       "popularTitle": "Popular ara a Catalunya",
       "interestsAriaLabel": "Explora per interessos i festivitats",
+      "shortFamilyLabel": "Família",
       "territoryTitle": "Explora Catalunya per territori",
-      "territorySubtitle": "Agenda cultural de les quatre demarcacions i les principals comarques.",
-      "territoryCapital": "Capital",
-      "territoryComarca": "Comarca",
-      "consumerTitle": "Vols veure tota l'agenda de Catalunya?",
-      "consumerDescription": "Filtra per població, data, categoria o mapa entre milers d'activitats culturals.",
+      "territorySubtitle": "Capitals i comarques amb més activitat cultural ara mateix.",
       "organizerTitle": "Organitzes un acte o una festa?",
       "organizerDescription": "Publica'l gratuïtament en dos minuts i arriba a persones que busquen plans a prop teu.",
       "organizerButton": "Publica un acte gratis"
@@ -957,9 +951,7 @@
       "title": "Categories"
     },
     "CategoryEventsSection": {
-      "heading": "L'agenda {categoryPhrase} a Catalunya",
-      "seeMore": "Veure més",
-      "headingNoArticle": "Agenda a Catalunya · {categoryName}"
+      "seeMore": "Veure més"
     },
     "Weather": {
       "title": "El temps",
@@ -1448,7 +1440,7 @@
       },
       "root": {
         "title": "Què fer a Catalunya. Agenda {year}",
-        "subTitle": "Agenda cultural a Catalunya aquest {month}, amb concerts, exposicions, teatre, activitats familiars i plans per a totes les edats.",
+        "subTitle": "Concerts, fires, festes majors i plans culturals aquest {month}.",
         "metaTitle": "Esdeveniments.cat: què fer a Catalunya, agenda cultural {year}",
         "metaDescription": "Descobreix què fer a Catalunya aquest {month}. Explora concerts, exposicions, teatre, activitats familiars i plans gratuïts a prop teu.",
         "notFound": "Ho sentim, però no hi ha esdeveniments disponibles a Catalunya en aquest moment. Mira altres dates o localitats properes a la nostra agenda cultural, on segur que hi trobaràs plans que t’agradaran."

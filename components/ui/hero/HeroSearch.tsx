@@ -222,11 +222,11 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
   return (
     <div className="w-full flex flex-col gap-3.5 sm:gap-4">
       <div className="flex flex-col items-center justify-center text-center gap-1.5">
-        <h1 className="heading-1 text-white drop-shadow-lg">
+        <h1 className="heading-1 text-balance text-foreground-strong">
           {`${t("titlePrefix")} ${placeIn}`}
         </h1>
         <p
-          className="body-normal sm:body-large text-white/90 drop-shadow-md max-w-xl mx-auto"
+          className="body-normal sm:body-large text-muted-foreground max-w-xl mx-auto"
           data-speakable="description"
         >
           {subTitle || t("subtitleDefault")}
@@ -236,7 +236,7 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
       <div className="w-full max-w-2xl mx-auto relative">
         <div
           ref={anchorRef}
-          className="flex items-center gap-1 p-1 bg-background border border-input rounded-full shadow-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-[box-shadow,border-color]"
+          className="flex items-center gap-1 p-1 bg-background border border-border rounded-full shadow-card hover:border-foreground/30 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-[box-shadow,border-color]"
         >
           <button
             type="button"
@@ -244,7 +244,7 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
             aria-expanded={isModalOpen}
             aria-label={t("changeLocation", { place: label })}
             data-testid="hero-location-button"
-            className="inline-flex items-center gap-1.5 min-h-button pl-3 pr-2 sm:pl-4 sm:pr-3 rounded-full text-sm font-semibold text-foreground-strong hover:bg-muted transition-colors shrink-0 max-w-[44%] sm:max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex items-center gap-1 sm:gap-1.5 min-h-button pl-2.5 pr-1.5 sm:pl-4 sm:pr-3 rounded-full text-sm font-semibold text-foreground-strong hover:bg-muted transition-colors shrink-0 max-w-[44%] sm:max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <MapPinIcon
               className="h-4 w-4 text-primary shrink-0"
@@ -266,7 +266,7 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
 
           <input
             type="text"
-            className="w-full min-w-0 flex-1 bg-transparent border-0 shadow-none focus:ring-0 focus:outline-none outline-none pl-2 pr-1 py-2 text-base text-foreground placeholder:text-muted-foreground"
+            className="w-full min-w-0 flex-1 bg-transparent border-0 shadow-none focus:ring-0 focus:outline-none outline-none pl-1.5 sm:pl-2 pr-1 py-2 text-base text-foreground placeholder:text-muted-foreground"
             placeholder={t("searchExamplesPlaceholder")}
             value={searchTerm}
             {...inputProps}

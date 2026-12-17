@@ -4,15 +4,22 @@ import type {
   HomepageCuratedCategorySection,
   HomepageCuratedSelection,
   HomepageCurationTier,
+  HomepageTerritoryItem,
 } from "types/common";
 import {
   MAX_CATEGORY_SECTIONS,
   PRIORITY_CATEGORY_SLUGS,
 } from "@config/categories";
+import {
+  HOMEPAGE_CAPITALS,
+  HOMEPAGE_TERRITORIES,
+} from "@config/homepage-territories";
 import { filterActiveEvents, hasCardImage } from "@utils/event-helpers";
 
 const EXCLUDED_SHOWCASE_CATEGORY_SLUGS = new Set(["serveis-municipals"]);
 const SCRAPER_BOILERPLATE_RE = /\bdades del lloc\b/i;
+const GENERIC_PLACEHOLDER_TITLE_RE =
+  /^(?:agenda|actualitat|not[ií]cies|noticias|news|activitats|esdeveniments|programaci[oó]|actes|actividades|eventos|events)$/i;
 const MAX_CLEAN_TITLE_LENGTH = 100;
 const POPULAR_MIN_VISITS = 10;
 const MIN_CATEGORY_SECTION_EVENTS = 3;
@@ -23,7 +30,7 @@ const PRIORITY_CATEGORY_ORDER = new Map(
 
 function isAllCapsTitle(title: string): boolean {
   const letters = title.match(/\p{L}/gu);
-  if (!letters || letters.length < 12) return false;
+  if (!letters || letters.length < 5) return false;
   const upperCount = letters.filter(
     (char) => char === char.toUpperCase() && char !== char.toLowerCase(),
   ).length;
@@ -43,6 +50,7 @@ export function hasCleanShowcaseTitle(title: string | null | undefined): boolean
   const trimmed = (title || "").trim();
   if (!trimmed || trimmed.length > MAX_CLEAN_TITLE_LENGTH) return false;
   if (SCRAPER_BOILERPLATE_RE.test(trimmed)) return false;
+  if (GENERIC_PLACEHOLDER_TITLE_RE.test(trimmed)) return false;
   return !isAllCapsTitle(trimmed);
 }
 
@@ -302,4 +310,84 @@ export function selectHomepageCuratedSections(
   }
 
   return { popularEvents, categorySections, orderedEvents };
+}
+
+export function selectDynamicHomepageTerritories(
+  categorizedEvents: Record<string, ListEvent[]>,
+  fallbackTerritories: readonly HomepageTerritoryItem[] = HOMEPAGE_TERRITORIES,
+  limit = 10,
+): HomepageTerritoryItem[] {
+  const capitalSlugs = new Set(HOMEPAGE_CAPITALS.map((item) => item.slug));
+  const result: HomepageTerritoryItem[] = HOMEPAGE_CAPITALS.slice(0, limit);
+  const included = new Set(result.map((item) => item.slug));
+
+  const seenEventIds = new Set<string>();
+  const regionCounts = new Map<string, { label: string; count: number }>();
+  const cityCounts = new Map<string, { label: string; count: number }>();
+
+  for (const events of Object.values(categorizedEvents)) {
+    for (const event of filterActiveEvents(events)) {
+      if (seenEventIds.has(event.id)) continue;
+      seenEventIds.add(event.id);
+
+      const citySlug = (event.city?.slug || "").trim().toLowerCase();
+      const cityName = (event.city?.name || "").trim();
+      const regionSlug = (event.region?.slug || "").trim().toLowerCase();
+      const regionName = (event.region?.name || "").trim();
+
+      if (
+        regionSlug &&
+        regionName &&
+        regionSlug !== "catalunya" &&
+        !capitalSlugs.has(citySlug)
+      ) {
+        const current = regionCounts.get(regionSlug);
+        regionCounts.set(regionSlug, {
+          label: current?.label ?? regionName,
+          count: (current?.count ?? 0) + 1,
+        });
+      }
+
+      if (
+        citySlug &&
+        cityName &&
+        citySlug !== "catalunya" &&
+        !capitalSlugs.has(citySlug)
+      ) {
+        const current = cityCounts.get(citySlug);
+        cityCounts.set(citySlug, {
+          label: current?.label ?? cityName,
+          count: (current?.count ?? 0) + 1,
+        });
+      }
+    }
+  }
+
+  const sortByCountDesc = (
+    a: [string, { label: string; count: number }],
+    b: [string, { label: string; count: number }],
+  ) => b[1].count - a[1].count || a[0].localeCompare(b[0]);
+
+  for (const [slug, info] of [...regionCounts.entries()].sort(sortByCountDesc)) {
+    if (result.length >= limit) break;
+    if (included.has(slug)) continue;
+    included.add(slug);
+    result.push({ slug, label: info.label, type: "region" });
+  }
+
+  for (const [slug, info] of [...cityCounts.entries()].sort(sortByCountDesc)) {
+    if (result.length >= limit) break;
+    if (included.has(slug)) continue;
+    included.add(slug);
+    result.push({ slug, label: info.label, type: "town" });
+  }
+
+  for (const fallback of fallbackTerritories) {
+    if (result.length >= limit) break;
+    if (included.has(fallback.slug)) continue;
+    included.add(fallback.slug);
+    result.push(fallback);
+  }
+
+  return result;
 }

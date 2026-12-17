@@ -18,11 +18,13 @@ import type {
   ServerEventsCategorizedContentProps,
   ServerEventsCategorizedProps,
 } from "types/props";
-import { formatCatalanDe } from "@utils/helpers";
 import { LocalizedPressableAnchor } from "@components/ui/primitives/PressableAnchor";
 import type { CategorySummaryResponseDTO } from "types/api/category";
 import { SEE_ALL_LINK_CLASS } from "@utils/constants";
-import { selectHomepageCuratedSections } from "@utils/homepage-curation";
+import {
+  selectDynamicHomepageTerritories,
+  selectHomepageCuratedSections,
+} from "@utils/homepage-curation";
 import { CategoryEventsSection } from "./CategoryEventsSection";
 import { HomeTerritoryHub } from "./HomeTerritoryHub";
 import EventsAroundServer from "@components/ui/eventsAround/EventsAroundServer";
@@ -77,7 +79,10 @@ async function ServerEventsCategorized({
 
   const quickCategoryLinks = Object.entries(CATEGORY_ICONS).map(
     ([slug, Icon]) => ({
-      label: getCategoryLabel(slug, slug, tCategories),
+      label:
+        slug === "familia-i-infants"
+          ? tServerCategories("shortFamilyLabel")
+          : getCategoryLabel(slug, slug, tCategories),
       url: withLocale(`/catalunya/${slug}`),
       categorySlug: slug,
       Icon,
@@ -98,46 +103,52 @@ async function ServerEventsCategorized({
         data-testid="home-interests-bar"
       >
         <div className="container py-3">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-            {seasonalLinks.slice(0, 1).map((item) => (
-              <LocalizedPressableAnchor
-                locale={locale}
-                key={item.href}
-                href={withLocale(item.href)}
-                prefetch={false}
-                variant="plain"
-                className="btn-category btn-sm whitespace-nowrap shrink-0 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
-                data-analytics-event-name="home_chip_click"
-                data-analytics-context="home_festivity_strip"
-              >
-                <CalendarDaysIcon
-                  className="h-4 w-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{item.shortLabel ?? item.label}</span>
-              </LocalizedPressableAnchor>
-            ))}
+          <div className="relative">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pr-8 lg:pr-0">
+              {seasonalLinks.slice(0, 1).map((item) => (
+                <LocalizedPressableAnchor
+                  locale={locale}
+                  key={item.href}
+                  href={withLocale(item.href)}
+                  prefetch={false}
+                  variant="plain"
+                  className="btn-category btn-sm px-2.5 whitespace-nowrap shrink-0 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
+                  data-analytics-event-name="home_chip_click"
+                  data-analytics-context="home_festivity_strip"
+                >
+                  <CalendarDaysIcon
+                    className="h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{item.shortLabel ?? item.label}</span>
+                </LocalizedPressableAnchor>
+              ))}
 
-            {quickCategoryLinks.map(({ label, url, categorySlug, Icon }) => (
-              <LocalizedPressableAnchor
-                locale={locale}
-                key={url}
-                href={url}
-                prefetch={false}
-                variant="plain"
-                className="btn-category btn-sm whitespace-nowrap shrink-0"
-                data-analytics-event-name="select_category"
-                data-analytics-context="home_quick_categories"
-                data-analytics-place-slug="catalunya"
-                data-analytics-category-slug={categorySlug}
-              >
-                <Icon
-                  className="h-4 w-4 text-primary shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </LocalizedPressableAnchor>
-            ))}
+              {quickCategoryLinks.map(({ label, url, categorySlug, Icon }) => (
+                <LocalizedPressableAnchor
+                  locale={locale}
+                  key={url}
+                  href={url}
+                  prefetch={false}
+                  variant="plain"
+                  className="btn-category btn-sm px-2.5 whitespace-nowrap shrink-0"
+                  data-analytics-event-name="select_category"
+                  data-analytics-context="home_quick_categories"
+                  data-analytics-place-slug="catalunya"
+                  data-analytics-category-slug={categorySlug}
+                >
+                  <Icon
+                    className="h-4 w-4 text-primary shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{label}</span>
+                </LocalizedPressableAnchor>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent lg:hidden"
+            />
           </div>
         </div>
       </nav>
@@ -145,69 +156,32 @@ async function ServerEventsCategorized({
       <Suspense fallback={<HomeEventsSkeleton />}>
         <ServerEventsCategorizedContent
           localePrefix={prefix}
+          seoLinkSections={seoLinkSections}
           {...contentProps}
         />
       </Suspense>
 
-      <HomeTerritoryHub
-        locale={locale}
-        withLocale={withLocale}
-        seoLinkSections={seoLinkSections}
-        labels={{
-          title: tServerCategories("territoryTitle"),
-          subtitle: tServerCategories("territorySubtitle"),
-          capital: tServerCategories("territoryCapital"),
-          comarca: tServerCategories("territoryComarca"),
-        }}
-      />
-
       <section className="pb-section-y container">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-element-gap">
-          <div className="card-bordered bg-muted/40 card-body flex flex-col justify-between gap-element-gap">
-            <div className="stack gap-1.5">
-              <h2 className="heading-3 text-foreground-strong">
-                {tServerCategories("consumerTitle")}
-              </h2>
-              <p className="body-small text-muted-foreground">
-                {tServerCategories("consumerDescription")}
-              </p>
-            </div>
-            <div>
-              <LocalizedPressableAnchor
-                locale={locale}
-                href={withLocale("/catalunya")}
-                prefetch={false}
-                variant="plain"
-                className="btn-neutral w-full sm:w-auto"
-              >
-                {tServerCategories("ctaButton")}
-              </LocalizedPressableAnchor>
-            </div>
+        <div className="card-bordered bg-muted/40 card-body flex flex-col sm:flex-row sm:items-center sm:justify-between gap-element-gap">
+          <div className="stack gap-1 min-w-0">
+            <h2 className="heading-3 text-foreground-strong">
+              {tServerCategories("organizerTitle")}
+            </h2>
+            <p className="body-small text-muted-foreground">
+              {tServerCategories("organizerDescription")}
+            </p>
           </div>
-
-          <div className="card-bordered bg-muted/40 card-body flex flex-col justify-between gap-element-gap">
-            <div className="stack gap-1.5">
-              <h2 className="heading-3 text-foreground-strong">
-                {tServerCategories("organizerTitle")}
-              </h2>
-              <p className="body-small text-muted-foreground">
-                {tServerCategories("organizerDescription")}
-              </p>
-            </div>
-            <div>
-              <LocalizedPressableAnchor
-                locale={locale}
-                href={withLocale("/publica")}
-                prefetch={false}
-                variant="plain"
-                className="btn-outline w-full sm:w-auto"
-                data-analytics-event-name="home_organizer_cta_click"
-                data-analytics-context="home_utility_strip"
-              >
-                {tServerCategories("organizerButton")}
-              </LocalizedPressableAnchor>
-            </div>
-          </div>
+          <LocalizedPressableAnchor
+            locale={locale}
+            href={withLocale("/publica")}
+            prefetch={false}
+            variant="plain"
+            className="btn-outline shrink-0 w-full sm:w-auto"
+            data-analytics-event-name="home_organizer_cta_click"
+            data-analytics-context="home_utility_strip"
+          >
+            {tServerCategories("organizerButton")}
+          </LocalizedPressableAnchor>
         </div>
       </section>
     </div>
@@ -217,6 +191,7 @@ async function ServerEventsCategorized({
 export async function ServerEventsCategorizedContent({
   categorizedEventsPromise,
   categoriesPromise,
+  seoLinkSections = [],
   localePrefix = "",
 }: ServerEventsCategorizedContentProps & {
   localePrefix?: string;
@@ -244,6 +219,28 @@ export async function ServerEventsCategorizedContent({
     categorizedEvents,
     categories,
   );
+  const territories = selectDynamicHomepageTerritories(categorizedEvents);
+
+  const [tCategory, tCategories, tCta] = await Promise.all([
+    getTranslations({ locale, namespace: "Components.CategoryEventsSection" }),
+    getTranslations({ locale, namespace: "Config.Categories" }),
+    getTranslations({ locale, namespace: "Components.ServerEventsCategorized" }),
+  ]);
+
+  const withLocale = localizeWithPrefix(localePrefix);
+
+  const territoryHub = (
+    <HomeTerritoryHub
+      locale={locale}
+      withLocale={withLocale}
+      territories={territories}
+      seoLinkSections={seoLinkSections}
+      labels={{
+        title: tCta("territoryTitle"),
+        subtitle: tCta("territorySubtitle"),
+      }}
+    />
+  );
 
   const hasEvents = categorySections.length > 0 || popularEvents.length > 0;
 
@@ -254,17 +251,10 @@ export async function ServerEventsCategorizedContent({
           <PromotedEventsSection />
         </Suspense>
         <NoEventsFound />
+        {territoryHub}
       </>
     );
   }
-
-  const [tCategory, tCategories, tCta] = await Promise.all([
-    getTranslations({ locale, namespace: "Components.CategoryEventsSection" }),
-    getTranslations({ locale, namespace: "Config.Categories" }),
-    getTranslations({ locale, namespace: "Components.ServerEventsCategorized" }),
-  ]);
-
-  const withLocale = localizeWithPrefix(localePrefix);
 
   return (
     <>
@@ -297,7 +287,7 @@ export async function ServerEventsCategorizedContent({
             </div>
             <EventsAroundServer
               events={popularEvents}
-              usePriority={false}
+              usePriority
               showJsonLd={false}
               title={tCta("popularTitle")}
               jsonLdId="popular-events"
@@ -317,11 +307,6 @@ export async function ServerEventsCategorizedContent({
             section.categoryName,
             tCategories,
           );
-          const categoryPhrase = formatCatalanDe(
-            localizedCategoryName,
-            true,
-            true,
-          );
 
           return (
             <div key={section.key} className="content-auto-section">
@@ -329,16 +314,10 @@ export async function ServerEventsCategorizedContent({
                 events={section.events}
                 categoryName={localizedCategoryName}
                 categorySlug={section.categorySlug}
-                categoryPhrase={categoryPhrase}
                 categories={categories}
                 shouldUsePriority={false}
                 labels={{
-                  heading:
-                    locale === DEFAULT_LOCALE
-                      ? tCategory("heading", { categoryPhrase })
-                      : tCategory("headingNoArticle", {
-                          categoryName: localizedCategoryName,
-                        }),
+                  heading: localizedCategoryName,
                   seeMore: tCategory("seeMore"),
                 }}
               />
@@ -346,6 +325,8 @@ export async function ServerEventsCategorizedContent({
           );
         })}
       </div>
+
+      {territoryHub}
     </>
   );
 }

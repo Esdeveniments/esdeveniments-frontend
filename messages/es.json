@@ -3,37 +3,36 @@
     "Home": {
       "seoSections": {
         "weekend": {
-          "title": "Qué hacer este fin de semana",
+          "title": "Fin de semana",
           "links": {
-            "topPlans": "Planes de fin de semana en Cataluña",
             "barcelona": "Fin de semana en Barcelona",
             "girona": "Fin de semana en Girona",
             "tarragona": "Fin de semana en Tarragona",
             "lleida": "Fin de semana en Lleida",
-            "maresme": "Fin de semana en el Maresme"
+            "maresme": "Fin de semana en el Maresme",
+            "vallesOriental": "Fin de semana en el Vallès Oriental"
           }
         },
         "today": {
-          "title": "Qué hacer hoy",
+          "title": "Hoy",
           "links": {
-            "barcelona": "Qué hacer hoy en Barcelona",
-            "maresme": "Qué hacer hoy en el Maresme",
-            "vallesOriental": "Qué hacer hoy en el Vallès Oriental",
-            "mataro": "Qué hacer hoy en Mataró",
-            "catalunya": "Qué hacer hoy en Cataluña",
-            "girona": "Qué hacer hoy en Girona",
-            "tarragona": "Qué hacer hoy en Tarragona",
-            "lleida": "Qué hacer hoy en Lleida"
+            "barcelona": "Hoy en Barcelona",
+            "maresme": "Hoy en el Maresme",
+            "vallesOriental": "Hoy en el Vallès Oriental",
+            "mataro": "Hoy en Mataró",
+            "girona": "Hoy en Girona",
+            "tarragona": "Hoy en Tarragona",
+            "lleida": "Hoy en Lleida"
           }
         },
         "tomorrow": {
-          "title": "Qué hacer mañana",
+          "title": "Mañana",
           "links": {
-            "barcelona": "Qué hacer mañana en Barcelona",
-            "baixLlobregat": "Qué hacer mañana en el Baix Llobregat",
-            "vallesOriental": "Qué hacer mañana en el Vallès Oriental",
-            "girona": "Qué hacer mañana en Girona",
-            "tarragona": "Qué hacer mañana en Tarragona"
+            "barcelona": "Mañana en Barcelona",
+            "baixLlobregat": "Mañana en el Baix Llobregat",
+            "vallesOriental": "Mañana en el Vallès Oriental",
+            "girona": "Mañana en Girona",
+            "tarragona": "Mañana en Tarragona"
           }
         }
       },
@@ -755,13 +754,12 @@
       "clearSearch": "Limpiar búsqueda",
       "search": "Buscar",
       "changeLocation": "Cambiar ubicación ({place})",
-      "searchExamplesPlaceholder": "Conciertos, ferias, Girona, Mataró..."
+      "searchExamplesPlaceholder": "Conciertos, ferias, pueblos…"
     },
     "HeroFilters": {
       "today": "Hoy",
       "tomorrow": "Mañana",
-      "weekend": "Fin de semana",
-      "allAgenda": "Toda la agenda"
+      "weekend": "Fin de semana"
     },
     "HomePageSkeleton": {
       "seeAlso": "Ver también"
@@ -771,15 +769,11 @@
       "relatedEvents": "Eventos relacionados"
     },
     "ServerEventsCategorized": {
-      "ctaButton": "Ver toda la agenda",
       "popularTitle": "Popular ahora en Cataluña",
       "interestsAriaLabel": "Explora por intereses y festividades",
+      "shortFamilyLabel": "Familia",
       "territoryTitle": "Explora Cataluña por territorio",
-      "territorySubtitle": "Agenda cultural de las cuatro provincias y las principales comarcas.",
-      "territoryCapital": "Capital",
-      "territoryComarca": "Comarca",
-      "consumerTitle": "¿Quieres ver toda la agenda de Cataluña?",
-      "consumerDescription": "Filtra por población, fecha, categoría o mapa entre miles de actividades culturales.",
+      "territorySubtitle": "Capitales y comarcas con más actividad cultural ahora mismo.",
       "organizerTitle": "¿Organizas un evento o una fiesta?",
       "organizerDescription": "Publícalo gratis en dos minutos y llega a personas que buscan planes cerca de ti.",
       "organizerButton": "Publica un evento gratis"
@@ -939,8 +933,6 @@
       "title": "Categorías"
     },
     "CategoryEventsSection": {
-      "heading": "La agenda {categoryPhrase} en Cataluña",
-      "headingNoArticle": "Agenda en Cataluña · {categoryName}",
       "seeMore": "Ver más"
     },
     "Weather": {
@@ -1448,7 +1440,7 @@
       },
       "root": {
         "title": "Qué hacer en Cataluña. Agenda {year}",
-        "subTitle": "Agenda hoy en Cataluña este {month}, con conciertos, exposiciones, teatro, actividades familiares y planes para todas las edades.",
+        "subTitle": "Conciertos, ferias, fiestas mayores y planes culturales este {month}.",
         "metaTitle": "Esdeveniments.cat: qué hacer en Cataluña, agenda cultural {year}",
         "metaDescription": "Explora la agenda hoy en Cataluña: conciertos, exposiciones, teatro, actividades familiares y planes gratuitos para inspirarte este {month}.",
         "notFound": "Lo sentimos, pero no hay eventos disponibles en Cataluña en este momento. Mira otras fechas o localidades cercanas en nuestra agenda cultural, donde seguro encontrarás planes que te gustarán."

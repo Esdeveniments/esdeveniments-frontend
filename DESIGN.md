@@ -609,12 +609,11 @@ never decoratively. Success green appears on free or discounted price
 labels; warning amber on "few seats left" / soon-to-expire urgency; error
 red on validation; info blue is reserved for system notices.
 
-The hero is the one place the palette flips. There, full-bleed documentary
-photography sits under a **60% black overlay** (`#00000099`), white type
-carries `text-shadow`, and inactive filter chips take on a glassmorphic look
-— `#FFFFFF26` fill with an 8px backdrop blur and a `#FFFFFF4D` border that
-brightens on hover. The active filter chip drops the glass and goes solid
-red with a leading checkmark.
+The homepage hero stays on the same light surface hierarchy: a muted
+(`bg-muted/50`) band framed by a subtle border, dark `#18181B` display type,
+an elevated white pill search bar, and clean bordered quick-date pills, so
+event card photography immediately below carries the color. Glassmorphic
+`chip-on-photo` tokens remain available for photographic overlays elsewhere.
 
 Contrast budget (on white / on `#F7F7F7`): body `#454545` 9.59 / 8.95
 (AAA); primary 5.2:1 (AA); muted-foreground `#666666` 5.74 / 5.36 (AA);

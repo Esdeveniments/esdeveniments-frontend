@@ -5,6 +5,7 @@ import {
   hasCleanShowcaseTitle,
   isShowcaseExcludedCategory,
   selectCategoryHomepageEvents,
+  selectDynamicHomepageTerritories,
   selectHomepageCuratedSections,
   selectPopularHomepageEvents,
 } from "@utils/homepage-curation";
@@ -46,8 +47,11 @@ describe("homepage-curation", () => {
     expect(classifyHomepageEventTier(mobileBank)).toBe(3);
   });
 
-  it("identifies clean titles vs ALL-CAPS, overly long, or scraper boilerplate", () => {
+  it("identifies clean titles vs ALL-CAPS, generic, overly long, or scraper boilerplate", () => {
     expect(hasCleanShowcaseTitle("Fira de Nadal de Mataró")).toBe(true);
+    expect(hasCleanShowcaseTitle("DJ Set al pati")).toBe(true);
+    expect(hasCleanShowcaseTitle("CAGATIÓ 2026")).toBe(false);
+    expect(hasCleanShowcaseTitle("Agenda")).toBe(false);
     expect(hasCleanShowcaseTitle("EXPOSICIÓ DE PINTURA CONTEMPORÀNIA")).toBe(
       false,
     );
@@ -182,6 +186,89 @@ describe("homepage-curation", () => {
       "festa-1",
       "concert-1",
       "concert-2",
+    ]);
+  });
+
+  it("derives dynamic territories from live event supply while anchoring capitals and falling back cleanly", () => {
+    const fallback = selectDynamicHomepageTerritories({}, undefined, 10);
+    expect(fallback.map((t) => t.slug).slice(0, 4)).toEqual([
+      "barcelona",
+      "girona",
+      "tarragona",
+      "lleida",
+    ]);
+    expect(fallback).toHaveLength(10);
+
+    const bcnCityEvent = makeEvent({
+      id: "bcn-1",
+      city: {
+        id: 1,
+        name: "Barcelona",
+        slug: "barcelona",
+        latitude: 41.38,
+        longitude: 2.17,
+        postalCode: "08001",
+        rssFeed: null,
+        enabled: true,
+      },
+      region: { id: 10, name: "Barcelonès", slug: "barcelones" },
+    });
+    const ripolles1 = makeEvent({
+      id: "rip-1",
+      city: {
+        id: 2,
+        name: "Ripoll",
+        slug: "ripoll",
+        latitude: 42.2,
+        longitude: 2.19,
+        postalCode: "17500",
+        rssFeed: null,
+        enabled: true,
+      },
+      region: { id: 20, name: "Ripollès", slug: "ripolles" },
+    });
+    const ripolles2 = makeEvent({
+      id: "rip-2",
+      city: {
+        id: 3,
+        name: "Camprodon",
+        slug: "camprodon",
+        latitude: 42.31,
+        longitude: 2.36,
+        postalCode: "17867",
+        rssFeed: null,
+        enabled: true,
+      },
+      region: { id: 20, name: "Ripollès", slug: "ripolles" },
+    });
+    const emporda = makeEvent({
+      id: "emp-1",
+      city: {
+        id: 4,
+        name: "Palafrugell",
+        slug: "palafrugell",
+        latitude: 41.91,
+        longitude: 3.16,
+        postalCode: "17200",
+        rssFeed: null,
+        enabled: true,
+      },
+      region: { id: 21, name: "Baix Empordà", slug: "baix-emporda" },
+    });
+
+    const dynamic = selectDynamicHomepageTerritories(
+      { Música: [bcnCityEvent, ripolles1, ripolles2, emporda] },
+      undefined,
+      6,
+    );
+
+    expect(dynamic.map((t) => t.slug)).toEqual([
+      "barcelona",
+      "girona",
+      "tarragona",
+      "lleida",
+      "ripolles",
+      "baix-emporda",
     ]);
   });
 });

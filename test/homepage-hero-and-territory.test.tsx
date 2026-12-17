@@ -25,7 +25,6 @@ vi.mock("next-intl", () => ({
       today: "Avui",
       tomorrow: "Demà",
       weekend: "Cap de setmana",
-      allAgenda: "Tota l'agenda",
     };
     return map[key] ?? key;
   },
@@ -93,10 +92,7 @@ describe("homepage hero helpers and 1-click date links", () => {
     expect(
       screen.getByRole("link", { name: "Cap de setmana" }),
     ).toHaveAttribute("href", "/girona/cap-de-setmana?search=jazz");
-    expect(screen.getByRole("link", { name: "Tota l'agenda" })).toHaveAttribute(
-      "href",
-      "/girona?search=jazz",
-    );
+    expect(screen.getAllByRole("link")).toHaveLength(3);
 
     fireEvent.click(todayLink, { metaKey: true });
     expect(startNavigationFeedbackMock).not.toHaveBeenCalled();
@@ -107,38 +103,42 @@ describe("homepage hero helpers and 1-click date links", () => {
 });
 
 describe("HomeTerritoryHub", () => {
-  it("renders all 4 Catalan capitals and top comarques plus SEO sections", () => {
+  it("renders dynamic territories without scope subtitles plus editorial SEO links", () => {
+    const dynamicTerritories = [
+      ...HOMEPAGE_TERRITORIES.slice(0, 4),
+      { slug: "ripolles", label: "Ripollès", type: "region" as const },
+    ];
+
     render(
       <HomeTerritoryHub
         locale="ca"
         withLocale={(p) => p}
+        territories={dynamicTerritories}
         seoLinkSections={[
           {
             id: "today",
-            title: "Què fer avui",
-            links: [{ href: "/girona/avui", label: "Què fer avui a Girona" }],
+            title: "Avui",
+            links: [{ href: "/girona/avui", label: "Avui a Girona" }],
           },
         ]}
         labels={{
           title: "Explora Catalunya per territori",
-          subtitle: "Agenda cultural de les quatre demarcacions.",
-          capital: "Capital",
-          comarca: "Comarca",
+          subtitle: "Capitals i comarques amb més activitat cultural ara mateix.",
         }}
       />,
     );
 
-    for (const territory of HOMEPAGE_TERRITORIES) {
-      const scope = territory.scopeKey === "capital" ? "Capital" : "Comarca";
+    for (const territory of dynamicTerritories) {
       expect(
-        screen.getByRole("link", {
-          name: `${territory.label}, ${scope}`,
-        }),
+        screen.getByRole("link", { name: territory.label }),
       ).toHaveAttribute("href", `/${territory.slug}`);
     }
 
+    expect(screen.queryByText("Capital")).not.toBeInTheDocument();
+    expect(screen.queryByText("Comarca")).not.toBeInTheDocument();
+
     expect(
-      screen.getByRole("link", { name: "Què fer avui a Girona" }),
+      screen.getByRole("link", { name: "Avui a Girona" }),
     ).toHaveAttribute("href", "/girona/avui");
   });
 });

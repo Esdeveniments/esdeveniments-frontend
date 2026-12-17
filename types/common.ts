@@ -472,6 +472,7 @@ export interface EventsAroundServerProps extends EventsAroundProps {
   showJsonLd?: boolean;
   jsonLdId?: string;
   analyticsCategory?: string;
+  hideCategoryBadge?: boolean;
 }
 
 export interface BaseLayoutProps {
@@ -788,5 +789,4 @@ export interface HomepageTerritoryItem {
   readonly slug: string;
   readonly label: string;
   readonly type: Exclude<PlaceType, "">;
-  readonly scopeKey: "capital" | "comarca";
 }

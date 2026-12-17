@@ -44,6 +44,7 @@ export function CategoryEventsSection({
         events={events}
         usePriority={shouldUsePriority}
         showJsonLd={false}
+        hideCategoryBadge
         title={categoryName}
         jsonLdId={`category-events-${categorySlug}`}
         analyticsListName="home_category"
