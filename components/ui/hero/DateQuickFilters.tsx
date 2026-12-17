@@ -9,7 +9,7 @@ import { HERO_DATE_FILTERS } from "./constants";
 import { buildHeroUrl } from "./utils";
 
 const HERO_CHIP_CLASS =
-  "inline-flex items-center gap-1 min-h-[38px] sm:min-h-[40px] px-4 rounded-full text-sm font-medium border border-border/80 bg-background text-foreground hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "inline-flex items-center gap-1 min-h-button px-4 rounded-full text-sm font-medium border border-border/80 bg-background text-foreground hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 export default function DateQuickFilters(): JSX.Element {
   const t = useTranslations("Components.HeroFilters");

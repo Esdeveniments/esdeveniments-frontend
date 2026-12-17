@@ -33,7 +33,7 @@ import HeroSectionSkeleton, {
   getHeroSkeletonCopy,
 } from "../hero/HeroSectionSkeleton";
 import { getLocaleSafely } from "@utils/i18n-seo";
-import { DEFAULT_LOCALE } from "types/i18n";
+import { localizePath } from "@utils/i18n-routing";
 import { getCategoryLabel } from "@utils/category-helpers";
 import HomeHero from "@components/ui/hero/HomeHero";
 import HomeEventsSkeleton from "@components/ui/common/skeletons/HomeEventsSkeleton";
@@ -53,14 +53,6 @@ const CATEGORY_ICONS: Record<string, typeof SparklesIcon> = {
   exposicions: PhotographIcon,
 } as const;
 
-const localizeWithPrefix = (prefix: string) => (path: string) => {
-  if (!path.startsWith("/")) return path;
-  if (!prefix) return path;
-  if (path === "/") return prefix;
-  if (path.startsWith(prefix)) return path;
-  return `${prefix}${path}`;
-};
-
 async function ServerEventsCategorized({
   pageData,
   seasonalLinks = [],
@@ -74,8 +66,7 @@ async function ServerEventsCategorized({
     getHeroSkeletonCopy(locale, pageData?.subTitle ?? ""),
   ]);
 
-  const prefix = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
-  const withLocale = localizeWithPrefix(prefix);
+  const withLocale = (path: string) => localizePath(path, locale);
 
   const quickCategoryLinks = Object.entries(CATEGORY_ICONS).map(
     ([slug, Icon]) => ({
@@ -155,7 +146,6 @@ async function ServerEventsCategorized({
 
       <Suspense fallback={<HomeEventsSkeleton />}>
         <ServerEventsCategorizedContent
-          localePrefix={prefix}
           seoLinkSections={seoLinkSections}
           {...contentProps}
         />
@@ -192,10 +182,7 @@ export async function ServerEventsCategorizedContent({
   categorizedEventsPromise,
   categoriesPromise,
   seoLinkSections = [],
-  localePrefix = "",
-}: ServerEventsCategorizedContentProps & {
-  localePrefix?: string;
-}) {
+}: ServerEventsCategorizedContentProps) {
   const locale = await getLocaleSafely();
 
   const safeCategoriesPromise = (
@@ -227,7 +214,7 @@ export async function ServerEventsCategorizedContent({
     getTranslations({ locale, namespace: "Components.ServerEventsCategorized" }),
   ]);
 
-  const withLocale = localizeWithPrefix(localePrefix);
+  const withLocale = (path: string) => localizePath(path, locale);
 
   const territoryHub = (
     <HomeTerritoryHub

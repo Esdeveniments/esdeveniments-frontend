@@ -610,9 +610,9 @@ labels; warning amber on "few seats left" / soon-to-expire urgency; error
 red on validation; info blue is reserved for system notices.
 
 The homepage hero stays on the same light surface hierarchy: a muted
-(`bg-muted/50`) band framed by a subtle border, dark `#18181B` display type,
-an elevated white pill search bar, and clean bordered quick-date pills, so
-event card photography immediately below carries the color. Glassmorphic
+(`bg-muted/50`) band framed by a subtle border, `text-foreground-strong`
+(`#000000`) display type, an elevated white pill search bar, and clean bordered
+quick-date pills, so event card photography immediately below carries the color. Glassmorphic
 `chip-on-photo` tokens remain available for photographic overlays elsewhere.
 
 Contrast budget (on white / on `#F7F7F7`): body `#454545` 9.59 / 8.95

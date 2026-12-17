@@ -88,7 +88,7 @@ export default function HeroSectionSkeleton({ copy }: HeroSectionSkeletonProps) 
         {copy.dateLabels.map((label) => (
           <span
             key={label}
-            className="inline-flex items-center gap-1 min-h-[38px] sm:min-h-[40px] px-4 rounded-full text-sm font-medium border border-border/80 bg-background text-foreground"
+            className="inline-flex items-center gap-1 min-h-button px-4 rounded-full text-sm font-medium border border-border/80 bg-background text-foreground"
           >
             {label}
           </span>
