@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+import type { EventSummaryResponseDTO } from "types/api/event";
+import {
+  classifyHomepageEventTier,
+  hasCleanShowcaseTitle,
+  isShowcaseExcludedCategory,
+  selectCategoryHomepageEvents,
+  selectPopularHomepageEvents,
+} from "@utils/homepage-curation";
+
+function makeEvent(
+  overrides: Partial<EventSummaryResponseDTO> = {},
+): EventSummaryResponseDTO {
+  return {
+    id: "evt-1",
+    hash: "hash-1",
+    slug: "sample-event",
+    title: "Concert de jazz al teatre",
+    isPromoted: false,
+    url: "https://example.com/e",
+    description: "Desc",
+    imageUrl: "https://example.com/photo.jpg",
+    startDate: "2099-01-01",
+    startTime: "20:00",
+    endDate: "2099-01-01",
+    endTime: "22:00",
+    location: "Girona",
+    visits: 50,
+    origin: "SCRAPE",
+    categories: [{ id: 1, name: "Música", slug: "musica" }],
+    ...overrides,
+  };
+}
+
+describe("homepage-curation", () => {
+  it("flags serveis-municipals as excluded from primary showcase tiers", () => {
+    const mobileBank = makeEvent({
+      id: "bank",
+      title: "Banca Mòbil - Caixabank",
+      categories: [
+        { id: 9, name: "Serveis municipals", slug: "serveis-municipals" },
+      ],
+    });
+    expect(isShowcaseExcludedCategory(mobileBank)).toBe(true);
+    expect(classifyHomepageEventTier(mobileBank)).toBe(3);
+  });
+
+  it("identifies clean titles vs ALL-CAPS, overly long, or scraper boilerplate", () => {
+    expect(hasCleanShowcaseTitle("Fira de Nadal de Mataró")).toBe(true);
+    expect(hasCleanShowcaseTitle("EXPOSICIÓ DE PINTURA CONTEMPORÀNIA")).toBe(
+      false,
+    );
+    expect(
+      hasCleanShowcaseTitle("Dades del lloc Activitats programades al centre"),
+    ).toBe(false);
+    expect(hasCleanShowcaseTitle("a".repeat(105))).toBe(false);
+  });
+
+  it("ranks Tier 1 photo-backed cultural events ahead of imageless and municipal services in Popular", () => {
+    const bank = makeEvent({
+      id: "bank",
+      title: "Banca Mòbil",
+      visits: 999,
+      categories: [
+        { id: 9, name: "Serveis municipals", slug: "serveis-municipals" },
+      ],
+    });
+    const noImage = makeEvent({
+      id: "no-img",
+      title: "Xerrada sense foto",
+      imageUrl: "",
+      visits: 500,
+    });
+    const cleanPhotoLow = makeEvent({
+      id: "clean-1",
+      title: "Concert al claustre",
+      visits: 30,
+    });
+    const cleanPhotoHigh = makeEvent({
+      id: "clean-2",
+      title: "Fira de Nadal",
+      visits: 120,
+    });
+
+    const result = selectPopularHomepageEvents(
+      {
+        "Serveis municipals": [bank],
+        Música: [noImage, cleanPhotoLow, cleanPhotoHigh],
+      },
+      4,
+    );
+
+    expect(result.map((e) => e.id)).toEqual([
+      "clean-2",
+      "clean-1",
+      "no-img",
+      "bank",
+    ]);
+  });
+
+  it("deduplicates Popular IDs out of category rows while keeping graceful fallback", () => {
+    const events = [
+      makeEvent({ id: "pop-1", title: "Event popular 1" }),
+      makeEvent({ id: "cat-1", title: "Concert 1" }),
+      makeEvent({ id: "cat-2", title: "Concert 2", imageUrl: "" }),
+      makeEvent({ id: "cat-3", title: "Concert 3" }),
+      makeEvent({ id: "cat-4", title: "Concert 4" }),
+    ];
+
+    const selected = selectCategoryHomepageEvents(
+      events,
+      new Set(["pop-1"]),
+      3,
+    );
+
+    expect(selected.map((e) => e.id)).toEqual(["cat-1", "cat-3", "cat-4"]);
+  });
+
+  it("falls back to duplicate events when fewer than 3 unique events remain", () => {
+    const events = [
+      makeEvent({ id: "pop-1", title: "Event popular 1" }),
+      makeEvent({ id: "cat-1", title: "Concert 1" }),
+    ];
+
+    const selected = selectCategoryHomepageEvents(
+      events,
+      new Set(["pop-1"]),
+      5,
+    );
+
+    expect(selected.map((e) => e.id)).toEqual(["cat-1", "pop-1"]);
+  });
+});

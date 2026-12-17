@@ -182,7 +182,9 @@ describe("GoogleScriptsHeavy ad-free checkout routes", () => {
     expect(isAdFreePath("/en/publica")).toBe(true);
     expect(isAdFreePath("/e/festa-major/promote")).toBe(true);
     expect(isAdFreePath("/es/e/festa-major/promote/cancel")).toBe(true);
-    expect(isAdFreePath("/")).toBe(false);
+    expect(isAdFreePath("/")).toBe(true);
+    expect(isAdFreePath("/es")).toBe(true);
+    expect(isAdFreePath("/en")).toBe(true);
     expect(isAdFreePath("/barcelona")).toBe(false);
     expect(isAdFreePath("/e/festa-major")).toBe(false);
   });

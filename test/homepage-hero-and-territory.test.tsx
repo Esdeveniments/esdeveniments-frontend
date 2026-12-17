@@ -1,0 +1,119 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { buildHeroUrl, getDefaultPlaceLabel } from "@components/ui/hero/utils";
+import { HeroProvider } from "@components/ui/hero/HeroContext";
+import DateQuickFilters from "@components/ui/hero/DateQuickFilters";
+import { HomeTerritoryHub } from "@components/ui/serverEventsCategorized/HomeTerritoryHub";
+import { HOMEPAGE_TERRITORIES } from "@config/homepage-territories";
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "ca",
+  useTranslations: () => (key: string) => {
+    const map: Record<string, string> = {
+      today: "Avui",
+      tomorrow: "Demà",
+      weekend: "Cap de setmana",
+      allAgenda: "Tota l'agenda",
+    };
+    return map[key] ?? key;
+  },
+}));
+
+vi.mock("@i18n/routing", () => ({
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@components/ui/primitives/PressableAnchor", () => ({
+  LocalizedPressableAnchor: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+describe("homepage hero helpers and 1-click date links", () => {
+  it("localizes default place labels for ca, es, and en", () => {
+    expect(getDefaultPlaceLabel("ca")).toBe("Catalunya");
+    expect(getDefaultPlaceLabel("es")).toBe("Cataluña");
+    expect(getDefaultPlaceLabel("en")).toBe("Catalonia");
+  });
+
+  it("renders 1-click date links preserving place and search term", () => {
+    render(
+      <HeroProvider initialPlace="girona" initialSearchTerm="jazz">
+        <DateQuickFilters />
+      </HeroProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Avui" })).toHaveAttribute(
+      "href",
+      buildHeroUrl("girona", "avui", "jazz"),
+    );
+    expect(screen.getByRole("link", { name: "Demà" })).toHaveAttribute(
+      "href",
+      "/girona/dema?search=jazz",
+    );
+    expect(
+      screen.getByRole("link", { name: "Cap de setmana" }),
+    ).toHaveAttribute("href", "/girona/cap-de-setmana?search=jazz");
+    expect(screen.getByRole("link", { name: "Tota l'agenda" })).toHaveAttribute(
+      "href",
+      "/girona?search=jazz",
+    );
+  });
+});
+
+describe("HomeTerritoryHub", () => {
+  it("renders all 4 Catalan capitals and top comarques plus SEO sections", () => {
+    render(
+      <HomeTerritoryHub
+        locale="ca"
+        withLocale={(p) => p}
+        seoLinkSections={[
+          {
+            id: "today",
+            title: "Què fer avui",
+            links: [{ href: "/girona/avui", label: "Què fer avui a Girona" }],
+          },
+        ]}
+        labels={{
+          title: "Explora Catalunya per territori",
+          subtitle: "Agenda cultural de les quatre demarcacions.",
+          capital: "Capital",
+          comarca: "Comarca",
+        }}
+      />,
+    );
+
+    for (const territory of HOMEPAGE_TERRITORIES) {
+      const scope = territory.scopeKey === "capital" ? "Capital" : "Comarca";
+      expect(
+        screen.getByRole("link", {
+          name: `${territory.label}, ${scope}`,
+        }),
+      ).toHaveAttribute("href", `/${territory.slug}`);
+    }
+
+    expect(
+      screen.getByRole("link", { name: "Què fer avui a Girona" }),
+    ).toHaveAttribute("href", "/girona/avui");
+  });
+});

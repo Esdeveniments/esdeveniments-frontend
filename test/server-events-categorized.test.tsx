@@ -156,15 +156,29 @@ describe("ServerEventsCategorized", () => {
 
     await renderComponent(categorizedEvents);
 
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/patrimoni-cultural");
+    const seeMoreLinks = await screen.findAllByRole("link", {
+      name: /Veure més/i,
+    });
+    expect(
+      seeMoreLinks.some(
+        (link) =>
+          link.getAttribute("href") === "/catalunya/patrimoni-cultural",
+      ),
+    ).toBe(true);
 
-    const avuiLink = await screen.findByRole("link", { name: "Avui" });
-    expect(avuiLink).toHaveAttribute(
-      "href",
-      "/catalunya/avui/patrimoni-cultural"
-    );
+    expect(
+      screen.queryByRole("link", { name: "Avui" }),
+    ).not.toBeInTheDocument();
   });
+
+  const expectSeeMoreHref = async (expectedHref: string) => {
+    const seeMoreLinks = await screen.findAllByRole("link", {
+      name: /Veure més/i,
+    });
+    expect(
+      seeMoreLinks.some((link) => link.getAttribute("href") === expectedHref),
+    ).toBe(true);
+  };
 
   it("falls back to dynamic categories when event has no categories", async () => {
     const categorizedEvents: Record<string, ListEvent[]> = {
@@ -183,9 +197,7 @@ describe("ServerEventsCategorized", () => {
     ];
 
     await renderComponent(categorizedEvents, categories);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/literatura");
+    await expectSeeMoreHref("/catalunya/literatura");
   });
 
   it("matches category by name (case-insensitive) when slug doesn't match", async () => {
@@ -205,9 +217,7 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/concerts");
+    await expectSeeMoreHref("/catalunya/concerts");
   });
 
   it("matches category by slug (case-insensitive) when name doesn't match", async () => {
@@ -227,9 +237,7 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/festivals");
+    await expectSeeMoreHref("/catalunya/festivals");
   });
 
   it("falls back to first valid category when no match is found", async () => {
@@ -249,9 +257,7 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/concerts");
+    await expectSeeMoreHref("/catalunya/concerts");
   });
 
   it("falls back to categoryKey when no categories are available", async () => {
@@ -265,8 +271,6 @@ describe("ServerEventsCategorized", () => {
     };
 
     await renderComponent(categorizedEvents);
-
-    const seeMoreLink = await screen.findByRole("link", { name: /Veure més/i });
-    expect(seeMoreLink).toHaveAttribute("href", "/catalunya/custom-category");
+    await expectSeeMoreHref("/catalunya/custom-category");
   });
 });
