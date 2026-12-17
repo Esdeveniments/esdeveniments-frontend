@@ -1,10 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { buildHeroUrl, getDefaultPlaceLabel } from "@components/ui/hero/utils";
 import { HeroProvider } from "@components/ui/hero/HeroContext";
 import DateQuickFilters from "@components/ui/hero/DateQuickFilters";
 import { HomeTerritoryHub } from "@components/ui/serverEventsCategorized/HomeTerritoryHub";
 import { HOMEPAGE_TERRITORIES } from "@config/homepage-territories";
+
+const startNavigationFeedbackMock = vi.fn();
+
+vi.mock("@lib/navigation-feedback", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@lib/navigation-feedback")>();
+  return {
+    ...actual,
+    startNavigationFeedback: (...args: unknown[]) =>
+      startNavigationFeedbackMock(...args),
+  };
+});
 
 vi.mock("next-intl", () => ({
   useLocale: () => "ca",
@@ -19,14 +31,16 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-vi.mock("@i18n/routing", () => ({
-  Link: ({
+vi.mock("next/link", () => ({
+  default: ({
     href,
     children,
+    prefetch, // eslint-disable-line @typescript-eslint/no-unused-vars
     ...rest
   }: {
     href: string;
     children: React.ReactNode;
+    prefetch?: boolean;
   }) => (
     <a href={href} {...rest}>
       {children}
@@ -50,6 +64,10 @@ vi.mock("@components/ui/primitives/PressableAnchor", () => ({
 }));
 
 describe("homepage hero helpers and 1-click date links", () => {
+  beforeEach(() => {
+    startNavigationFeedbackMock.mockReset();
+  });
+
   it("localizes default place labels for ca, es, and en", () => {
     expect(getDefaultPlaceLabel("ca")).toBe("Catalunya");
     expect(getDefaultPlaceLabel("es")).toBe("Cataluña");
@@ -63,7 +81,8 @@ describe("homepage hero helpers and 1-click date links", () => {
       </HeroProvider>,
     );
 
-    expect(screen.getByRole("link", { name: "Avui" })).toHaveAttribute(
+    const todayLink = screen.getByRole("link", { name: "Avui" });
+    expect(todayLink).toHaveAttribute(
       "href",
       buildHeroUrl("girona", "avui", "jazz"),
     );
@@ -78,6 +97,12 @@ describe("homepage hero helpers and 1-click date links", () => {
       "href",
       "/girona?search=jazz",
     );
+
+    fireEvent.click(todayLink, { metaKey: true });
+    expect(startNavigationFeedbackMock).not.toHaveBeenCalled();
+
+    fireEvent.click(todayLink);
+    expect(startNavigationFeedbackMock).toHaveBeenCalledTimes(1);
   });
 });
 

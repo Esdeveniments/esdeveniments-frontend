@@ -5,10 +5,12 @@
         "weekend": {
           "title": "Què fer aquest cap de setmana",
           "links": {
-            "topPlans": "10 plans per al cap de setmana",
-            "popularFestes": "Festes populars cap de setmana",
-            "family": "Activitats amb nens cap de setmana",
-            "music": "Concerts cap de setmana"
+            "topPlans": "Plans de cap de setmana a Catalunya",
+            "barcelona": "Cap de setmana a Barcelona",
+            "girona": "Cap de setmana a Girona",
+            "tarragona": "Cap de setmana a Tarragona",
+            "lleida": "Cap de setmana a Lleida",
+            "maresme": "Cap de setmana al Maresme"
           }
         },
         "today": {
@@ -33,22 +35,6 @@
             "girona": "Què fer demà a Girona",
             "tarragona": "Què fer demà a Tarragona"
           }
-        },
-        "localAgendas": {
-          "title": "Agendes locals més visitades"
-        }
-      },
-      "featuredPlaces": {
-        "barcelona": {
-          "title": "Què fer a Barcelona",
-          "subtitle": "Plans destacats a la ciutat"
-        },
-        "maresme": {
-          "title": "Agenda del Maresme",
-          "subtitle": "El millor de la comarca"
-        },
-        "vallesOccidental": {
-          "title": "Plans al Vallès Occidental"
         }
       },
       "noscriptDescription": "Esdeveniments.cat és la plataforma gratuïta més completa per descobrir esdeveniments culturals a Catalunya. Consulta l'agenda de concerts, teatre, exposicions, festivals, activitats familiars i molt més en més de 900 municipis catalans. Troba què fer avui, demà o aquest cap de setmana a prop teu.",
@@ -784,7 +770,6 @@
       "retry": "Torna-ho a provar",
       "selectPlaceholder": "Cercar població o comarca...",
       "subtitleDefault": "Agenda cultural, festes majors i activitats",
-      "searchPlaceholder": "Cerca esdeveniments {placeIn}...",
       "clearSearch": "Neteja la cerca",
       "search": "Cerca",
       "changeLocation": "Canvia la ubicació ({place})",
@@ -794,7 +779,6 @@
       "today": "Avui",
       "tomorrow": "Demà",
       "weekend": "Cap de setmana",
-      "active": "actiu",
       "allAgenda": "Tota l'agenda"
     },
     "HomePageSkeleton": {
@@ -805,9 +789,7 @@
       "relatedEvents": "Esdeveniments relacionats"
     },
     "ServerEventsCategorized": {
-      "cta": "No trobes el que busques?",
       "ctaButton": "Veure tota l'agenda",
-      "quickCategoriesTitle": "Explora per interessos",
       "popularTitle": "Popular ara a Catalunya",
       "interestsAriaLabel": "Explora per interessos i festivitats",
       "territoryTitle": "Explora Catalunya per territori",

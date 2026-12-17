@@ -5,10 +5,12 @@
         "weekend": {
           "title": "What to do this weekend",
           "links": {
-            "topPlans": "10 plans for the weekend",
-            "popularFestes": "Popular festivals this weekend",
-            "family": "Activities with kids this weekend",
-            "music": "Concerts this weekend"
+            "topPlans": "Weekend plans in Catalonia",
+            "barcelona": "Weekend in Barcelona",
+            "girona": "Weekend in Girona",
+            "tarragona": "Weekend in Tarragona",
+            "lleida": "Weekend in Lleida",
+            "maresme": "Weekend in the Maresme"
           }
         },
         "today": {
@@ -33,22 +35,6 @@
             "girona": "What to do tomorrow in Girona",
             "tarragona": "What to do tomorrow in Tarragona"
           }
-        },
-        "localAgendas": {
-          "title": "Most visited local agendas"
-        }
-      },
-      "featuredPlaces": {
-        "barcelona": {
-          "title": "What to do in Barcelona",
-          "subtitle": "Featured plans in the city"
-        },
-        "maresme": {
-          "title": "Maresme agenda",
-          "subtitle": "The best of the county"
-        },
-        "vallesOccidental": {
-          "title": "Plans in Vallès Occidental"
         }
       },
       "noscriptDescription": "Esdeveniments.cat is the most comprehensive free platform for discovering cultural events across Catalonia. Browse concerts, theatre, exhibitions, festivals, family activities, and more across 900+ Catalan municipalities. Find what to do today, tomorrow, or this weekend near you.",
@@ -766,7 +752,6 @@
       "retry": "Try again",
       "selectPlaceholder": "Search town or county...",
       "subtitleDefault": "Cultural agenda, festivals, and activities",
-      "searchPlaceholder": "Search events {placeIn}...",
       "clearSearch": "Clear search",
       "search": "Search",
       "changeLocation": "Change location ({place})",
@@ -776,7 +761,6 @@
       "today": "Today",
       "tomorrow": "Tomorrow",
       "weekend": "Weekend",
-      "active": "active",
       "allAgenda": "Full agenda"
     },
     "HomePageSkeleton": {
@@ -787,9 +771,7 @@
       "relatedEvents": "Related events"
     },
     "ServerEventsCategorized": {
-      "cta": "Can't find what you're looking for?",
       "ctaButton": "View full agenda",
-      "quickCategoriesTitle": "Explore by interests",
       "popularTitle": "Popular now in Catalonia",
       "interestsAriaLabel": "Explore by interests and festivities",
       "territoryTitle": "Explore Catalonia by region",

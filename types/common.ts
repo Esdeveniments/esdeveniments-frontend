@@ -771,6 +771,19 @@ export interface ExternalStore<T> {
 
 export type HomepageCurationTier = 1 | 2 | 3;
 
+export interface HomepageCuratedCategorySection<TEvent = unknown> {
+  key: string;
+  categoryName: string;
+  categorySlug: string;
+  events: TEvent[];
+}
+
+export interface HomepageCuratedSelection<TEvent = unknown> {
+  popularEvents: TEvent[];
+  categorySections: HomepageCuratedCategorySection<TEvent>[];
+  orderedEvents: TEvent[];
+}
+
 export interface HomepageTerritoryItem {
   readonly slug: string;
   readonly label: string;

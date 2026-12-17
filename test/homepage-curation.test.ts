@@ -5,6 +5,7 @@ import {
   hasCleanShowcaseTitle,
   isShowcaseExcludedCategory,
   selectCategoryHomepageEvents,
+  selectHomepageCuratedSections,
   selectPopularHomepageEvents,
 } from "@utils/homepage-curation";
 
@@ -129,5 +130,58 @@ describe("homepage-curation", () => {
     );
 
     expect(selected.map((e) => e.id)).toEqual(["cat-1", "pop-1"]);
+  });
+
+  it("builds aligned popular, category, and ordered ItemList events without duplicate IDs", () => {
+    const bank = makeEvent({
+      id: "bank",
+      title: "Banca Mòbil",
+      visits: 999,
+      categories: [
+        { id: 9, name: "Serveis municipals", slug: "serveis-municipals" },
+      ],
+    });
+    const festa1 = makeEvent({
+      id: "festa-1",
+      title: "Festa Major d'estiu",
+      visits: 80,
+      categories: [{ id: 2, name: "Festes populars", slug: "festes-populars" }],
+    });
+    const concert1 = makeEvent({
+      id: "concert-1",
+      title: "Concert al claustre",
+      visits: 40,
+      categories: [{ id: 1, name: "Música", slug: "musica" }],
+    });
+    const concert2 = makeEvent({
+      id: "concert-2",
+      title: "Nit de jazz",
+      visits: 5,
+      categories: [{ id: 1, name: "Música", slug: "musica" }],
+    });
+
+    const selection = selectHomepageCuratedSections(
+      {
+        "Serveis municipals": [bank],
+        Música: [concert1, concert2],
+        "Festes populars": [festa1],
+      },
+      undefined,
+      { popularLimit: 2, categoryLimit: 2, maxCategorySections: 2 },
+    );
+
+    expect(selection.popularEvents.map((e) => e.id)).toEqual([
+      "festa-1",
+      "concert-1",
+    ]);
+    expect(selection.categorySections.map((s) => s.categorySlug)).toEqual([
+      "festes-populars",
+      "musica",
+    ]);
+    expect(selection.orderedEvents.map((e) => e.id)).toEqual([
+      "festa-1",
+      "concert-1",
+      "concert-2",
+    ]);
   });
 });

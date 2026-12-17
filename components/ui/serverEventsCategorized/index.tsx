@@ -13,26 +13,16 @@ import {
   CalendarDaysIcon,
 } from "@heroicons/react/24/outline";
 import SponsorBannerSlot from "@components/ui/sponsor/SponsorBannerSlot";
-import { EventSummaryResponseDTO } from "types/api/event";
 import NoEventsFound from "@components/ui/common/noEventsFound";
 import type {
-  SeoLinkSection,
   ServerEventsCategorizedContentProps,
   ServerEventsCategorizedProps,
 } from "types/props";
 import { formatCatalanDe } from "@utils/helpers";
 import { LocalizedPressableAnchor } from "@components/ui/primitives/PressableAnchor";
 import type { CategorySummaryResponseDTO } from "types/api/category";
-import {
-  PRIORITY_CATEGORY_SLUGS,
-  MAX_CATEGORY_SECTIONS,
-} from "@config/categories";
 import { SEE_ALL_LINK_CLASS } from "@utils/constants";
-import { filterActiveEvents } from "@utils/event-helpers";
-import {
-  selectCategoryHomepageEvents,
-  selectPopularHomepageEvents,
-} from "@utils/homepage-curation";
+import { selectHomepageCuratedSections } from "@utils/homepage-curation";
 import { CategoryEventsSection } from "./CategoryEventsSection";
 import { HomeTerritoryHub } from "./HomeTerritoryHub";
 import EventsAroundServer from "@components/ui/eventsAround/EventsAroundServer";
@@ -61,76 +51,12 @@ const CATEGORY_ICONS: Record<string, typeof SparklesIcon> = {
   exposicions: PhotographIcon,
 } as const;
 
-const PRIORITY_CATEGORY_ORDER = new Map(
-  PRIORITY_CATEGORY_SLUGS.map((slug, index) => [slug, index]),
-);
-
-const resolveCategoryDetails = (
-  categoryKey: string,
-  firstEvent: EventSummaryResponseDTO | undefined,
-  allCategories: CategorySummaryResponseDTO[] | undefined,
-): { categoryName: string; categorySlug: string } => {
-  const safeToLowerCase = (value: unknown): string => {
-    if (typeof value !== "string" || !value) return "";
-    return value.toLowerCase();
-  };
-
-  const normalizedKey = safeToLowerCase(categoryKey);
-
-  const findMatchingCategory = (
-    categories: Array<{ name?: string; slug?: string }>,
-  ): { name: string; slug: string } | undefined => {
-    const found = categories.find((cat) => {
-      if (!cat?.name || !cat.slug) return false;
-      const catName = safeToLowerCase(cat.name);
-      const catSlug = safeToLowerCase(cat.slug);
-      return catName === normalizedKey || catSlug === normalizedKey;
-    });
-    if (found?.name && found.slug) {
-      return { name: found.name, slug: found.slug };
-    }
-    return undefined;
-  };
-
-  if (firstEvent?.categories?.length) {
-    const matchingCategory = findMatchingCategory(firstEvent.categories);
-    if (matchingCategory) {
-      return {
-        categoryName: matchingCategory.name,
-        categorySlug: matchingCategory.slug,
-      };
-    }
-    const firstValid = firstEvent.categories.find(
-      (cat) => cat?.name && cat.slug,
-    );
-    if (firstValid) {
-      return {
-        categoryName: firstValid.name,
-        categorySlug: firstValid.slug,
-      };
-    }
-  }
-
-  if (allCategories?.length) {
-    const matchingCategory = findMatchingCategory(allCategories);
-    if (matchingCategory) {
-      return {
-        categoryName: matchingCategory.name,
-        categorySlug: matchingCategory.slug,
-      };
-    }
-  }
-
-  const safeCategory = typeof categoryKey === "string" ? categoryKey : "";
-  const categoryName =
-    safeCategory.length > 0
-      ? safeCategory.charAt(0).toUpperCase() +
-        safeCategory.slice(1).replace(/-/g, " ")
-      : "";
-  return {
-    categoryName,
-    categorySlug: safeCategory,
-  };
+const localizeWithPrefix = (prefix: string) => (path: string) => {
+  if (!path.startsWith("/")) return path;
+  if (!prefix) return path;
+  if (path === "/") return prefix;
+  if (path.startsWith(prefix)) return path;
+  return `${prefix}${path}`;
 };
 
 async function ServerEventsCategorized({
@@ -147,13 +73,7 @@ async function ServerEventsCategorized({
   ]);
 
   const prefix = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
-  const withLocale = (path: string) => {
-    if (!path.startsWith("/")) return path;
-    if (!prefix) return path;
-    if (path === "/") return prefix;
-    if (path.startsWith(prefix)) return path;
-    return `${prefix}${path}`;
-  };
+  const withLocale = localizeWithPrefix(prefix);
 
   const quickCategoryLinks = Object.entries(CATEGORY_ICONS).map(
     ([slug, Icon]) => ({
@@ -225,10 +145,71 @@ async function ServerEventsCategorized({
       <Suspense fallback={<HomeEventsSkeleton />}>
         <ServerEventsCategorizedContent
           localePrefix={prefix}
-          seoLinkSections={seoLinkSections}
           {...contentProps}
         />
       </Suspense>
+
+      <HomeTerritoryHub
+        locale={locale}
+        withLocale={withLocale}
+        seoLinkSections={seoLinkSections}
+        labels={{
+          title: tServerCategories("territoryTitle"),
+          subtitle: tServerCategories("territorySubtitle"),
+          capital: tServerCategories("territoryCapital"),
+          comarca: tServerCategories("territoryComarca"),
+        }}
+      />
+
+      <section className="pb-section-y container">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-element-gap">
+          <div className="rounded-card border border-border/50 bg-muted/40 p-card-padding flex flex-col justify-between gap-element-gap">
+            <div className="stack gap-1.5">
+              <h2 className="heading-3 text-foreground-strong">
+                {tServerCategories("consumerTitle")}
+              </h2>
+              <p className="body-small text-muted-foreground">
+                {tServerCategories("consumerDescription")}
+              </p>
+            </div>
+            <div>
+              <LocalizedPressableAnchor
+                locale={locale}
+                href={withLocale("/catalunya")}
+                prefetch={false}
+                variant="plain"
+                className="btn-neutral w-full sm:w-auto"
+              >
+                {tServerCategories("ctaButton")}
+              </LocalizedPressableAnchor>
+            </div>
+          </div>
+
+          <div className="rounded-card border border-border/50 bg-muted/40 p-card-padding flex flex-col justify-between gap-element-gap">
+            <div className="stack gap-1.5">
+              <h2 className="heading-3 text-foreground-strong">
+                {tServerCategories("organizerTitle")}
+              </h2>
+              <p className="body-small text-muted-foreground">
+                {tServerCategories("organizerDescription")}
+              </p>
+            </div>
+            <div>
+              <LocalizedPressableAnchor
+                locale={locale}
+                href={withLocale("/publica")}
+                prefetch={false}
+                variant="plain"
+                className="btn-outline w-full sm:w-auto"
+                data-analytics-event-name="home_organizer_cta_click"
+                data-analytics-context="home_utility_strip"
+              >
+                {tServerCategories("organizerButton")}
+              </LocalizedPressableAnchor>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -236,11 +217,9 @@ async function ServerEventsCategorized({
 export async function ServerEventsCategorizedContent({
   categorizedEventsPromise,
   categoriesPromise,
-  seoLinkSections = [],
   localePrefix = "",
 }: ServerEventsCategorizedContentProps & {
   localePrefix?: string;
-  seoLinkSections?: SeoLinkSection[];
 }) {
   const locale = await getLocaleSafely();
 
@@ -261,89 +240,12 @@ export async function ServerEventsCategorizedContent({
     safeCategoriesPromise,
   ]);
 
-  const filteredCategorizedEvents = Object.entries(categorizedEvents).reduce(
-    (acc, [category, events]) => {
-      const activeEvents = filterActiveEvents(events);
-      if (activeEvents.length > 0) {
-        acc[category] = activeEvents;
-      }
-      return acc;
-    },
-    {} as Record<string, EventSummaryResponseDTO[]>,
+  const { popularEvents, categorySections } = selectHomepageCuratedSections(
+    categorizedEvents,
+    categories,
   );
 
-  const popularEvents = selectPopularHomepageEvents(
-    filteredCategorizedEvents,
-    8,
-  );
-  const shownEventIds = new Set(popularEvents.map((event) => event.id));
-
-  const categoryCandidates = Object.entries(filteredCategorizedEvents).map(
-    ([category, events]) => {
-      const firstEvent = events[0];
-      const { categoryName, categorySlug } = resolveCategoryDetails(
-        category,
-        firstEvent,
-        categories,
-      );
-      const normalizedSlug = categorySlug?.toLowerCase() ?? "";
-
-      return {
-        key: category,
-        rawEvents: events,
-        categoryName,
-        categorySlug,
-        normalizedSlug,
-        categoryPhrase: formatCatalanDe(categoryName, true, true),
-      };
-    },
-  );
-
-  const prioritizedSections: typeof categoryCandidates = [];
-  const otherSections: typeof categoryCandidates = [];
-
-  for (const section of categoryCandidates) {
-    if (
-      section.normalizedSlug &&
-      PRIORITY_CATEGORY_ORDER.has(
-        section.normalizedSlug as (typeof PRIORITY_CATEGORY_SLUGS)[number],
-      )
-    ) {
-      prioritizedSections.push(section);
-    } else {
-      otherSections.push(section);
-    }
-  }
-
-  prioritizedSections.sort(
-    (a, b) =>
-      PRIORITY_CATEGORY_ORDER.get(
-        a.normalizedSlug as (typeof PRIORITY_CATEGORY_SLUGS)[number],
-      )! -
-      PRIORITY_CATEGORY_ORDER.get(
-        b.normalizedSlug as (typeof PRIORITY_CATEGORY_SLUGS)[number],
-      )!,
-  );
-
-  const categorySectionsToRender = [...prioritizedSections, ...otherSections]
-    .slice(0, MAX_CATEGORY_SECTIONS)
-    .map((section) => {
-      const selectedEvents = selectCategoryHomepageEvents(
-        section.rawEvents,
-        shownEventIds,
-        5,
-      );
-      for (const event of selectedEvents) {
-        shownEventIds.add(event.id);
-      }
-      return {
-        ...section,
-        events: selectedEvents,
-      };
-    });
-
-  const hasEvents =
-    categorySectionsToRender.length > 0 || popularEvents.length > 0;
+  const hasEvents = categorySections.length > 0 || popularEvents.length > 0;
 
   if (!hasEvents) {
     return (
@@ -362,13 +264,7 @@ export async function ServerEventsCategorizedContent({
     getTranslations({ locale, namespace: "Components.ServerEventsCategorized" }),
   ]);
 
-  const withLocale = (path: string) => {
-    if (!path.startsWith("/")) return path;
-    if (!localePrefix) return path;
-    if (path === "/") return localePrefix;
-    if (path.startsWith(localePrefix)) return path;
-    return `${localePrefix}${path}`;
-  };
+  const withLocale = localizeWithPrefix(localePrefix);
 
   return (
     <>
@@ -415,7 +311,7 @@ export async function ServerEventsCategorizedContent({
       <SponsorBannerSlot place="catalunya" hideHouseAd />
 
       <div className="container">
-        {categorySectionsToRender.map((section) => {
+        {categorySections.map((section) => {
           const localizedCategoryName = getCategoryLabel(
             section.categorySlug,
             section.categoryName,
@@ -450,68 +346,6 @@ export async function ServerEventsCategorizedContent({
           );
         })}
       </div>
-
-      <HomeTerritoryHub
-        locale={locale}
-        withLocale={withLocale}
-        seoLinkSections={seoLinkSections}
-        labels={{
-          title: tCta("territoryTitle"),
-          subtitle: tCta("territorySubtitle"),
-          capital: tCta("territoryCapital"),
-          comarca: tCta("territoryComarca"),
-        }}
-      />
-
-      <section className="pb-section-y container">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-element-gap">
-          <div className="rounded-card border border-border/50 bg-muted/40 p-card-padding flex flex-col justify-between gap-element-gap">
-            <div className="stack gap-1.5">
-              <h2 className="heading-3 text-foreground-strong">
-                {tCta("consumerTitle")}
-              </h2>
-              <p className="body-small text-muted-foreground">
-                {tCta("consumerDescription")}
-              </p>
-            </div>
-            <div>
-              <LocalizedPressableAnchor
-                locale={locale}
-                href={withLocale("/catalunya")}
-                prefetch={false}
-                variant="plain"
-                className="btn-neutral w-full sm:w-auto"
-              >
-                {tCta("ctaButton")}
-              </LocalizedPressableAnchor>
-            </div>
-          </div>
-
-          <div className="rounded-card border border-border/50 bg-muted/40 p-card-padding flex flex-col justify-between gap-element-gap">
-            <div className="stack gap-1.5">
-              <h2 className="heading-3 text-foreground-strong">
-                {tCta("organizerTitle")}
-              </h2>
-              <p className="body-small text-muted-foreground">
-                {tCta("organizerDescription")}
-              </p>
-            </div>
-            <div>
-              <LocalizedPressableAnchor
-                locale={locale}
-                href={withLocale("/publica")}
-                prefetch={false}
-                variant="plain"
-                className="btn-outline w-full sm:w-auto"
-                data-analytics-event-name="home_organizer_cta_click"
-                data-analytics-context="home_utility_strip"
-              >
-                {tCta("organizerButton")}
-              </LocalizedPressableAnchor>
-            </div>
-          </div>
-        </div>
-      </section>
     </>
   );
 }

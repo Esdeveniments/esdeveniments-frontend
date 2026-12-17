@@ -16,10 +16,11 @@ import {
 import JsonLdServer from "@components/partials/JsonLdServer";
 import type { NavigationItem, PageData } from "types/common";
 import type { AppLocale } from "types/i18n";
+import type { CategorySummaryResponseDTO } from "types/api/category";
 import { CategorizedEvents } from "types/api/event";
 import ServerEventsCategorized from "@components/ui/serverEventsCategorized";
 import type { SeoLinkItem, SeoLinkSection } from "types/props";
-import { filterActiveEvents } from "@utils/event-helpers";
+import { selectHomepageCuratedSections } from "@utils/homepage-curation";
 import { buildTopAgendaLinks } from "@config/top-agenda-links";
 import { HOMEPAGE_TERRITORIES } from "@config/homepage-territories";
 import { connection } from "next/server";
@@ -175,6 +176,36 @@ async function HomeContent({
   // Indexable 1- and 2-segment hubs only (no 3-segment noindex date+category URLs).
   const homeSeoLinkSections: SeoLinkSection[] = [
     {
+      id: "weekend",
+      title: t("seoSections.weekend.title"),
+      links: [
+        {
+          href: "/catalunya/cap-de-setmana",
+          label: t("seoSections.weekend.links.topPlans"),
+        },
+        {
+          href: "/barcelona/cap-de-setmana",
+          label: t("seoSections.weekend.links.barcelona"),
+        },
+        {
+          href: "/girona/cap-de-setmana",
+          label: t("seoSections.weekend.links.girona"),
+        },
+        {
+          href: "/tarragona/cap-de-setmana",
+          label: t("seoSections.weekend.links.tarragona"),
+        },
+        {
+          href: "/lleida/cap-de-setmana",
+          label: t("seoSections.weekend.links.lleida"),
+        },
+        {
+          href: "/maresme/cap-de-setmana",
+          label: t("seoSections.weekend.links.maresme"),
+        },
+      ],
+    },
+    {
       id: "today",
       title: t("seoSections.today.title"),
       links: [
@@ -195,10 +226,6 @@ async function HomeContent({
       id: "tomorrow",
       title: t("seoSections.tomorrow.title"),
       links: [
-        {
-          href: "/catalunya/cap-de-setmana",
-          label: t("seoSections.weekend.links.topPlans"),
-        },
         { href: "/barcelona/dema", label: t("seoSections.tomorrow.links.barcelona") },
         { href: "/girona/dema", label: t("seoSections.tomorrow.links.girona") },
         { href: "/tarragona/dema", label: t("seoSections.tomorrow.links.tarragona") },
@@ -253,6 +280,7 @@ async function HomeContent({
       <Suspense fallback={null}>
         <HomeStructuredData
           categorizedEventsPromise={categorizedEventsPromise}
+          categoriesPromise={categoriesPromise}
           pageData={pageData}
           locale={locale}
         />
@@ -271,25 +299,27 @@ async function HomeContent({
 
 async function HomeStructuredData({
   categorizedEventsPromise,
+  categoriesPromise,
   pageData,
   locale,
 }: {
   categorizedEventsPromise: Promise<CategorizedEvents>;
+  categoriesPromise: Promise<CategorySummaryResponseDTO[]>;
   pageData: PageData;
   locale: AppLocale;
 }): Promise<JSX.Element> {
   // Opt out of cacheComponents caching because the JSON-LD tree shape depends on live events.
   await connection();
 
-  const categorizedEvents = await categorizedEventsPromise;
-  const allEvents = filterActiveEvents(Object.values(categorizedEvents).flat());
+  const [categorizedEvents, categories] = await Promise.all([
+    categorizedEventsPromise.catch(() => ({} as CategorizedEvents)),
+    categoriesPromise.catch(() => [] as CategorySummaryResponseDTO[]),
+  ]);
 
-  const seen = new Set<string>();
-  const homepageEvents = allEvents.filter((e) => {
-    if (seen.has(e.id)) return false;
-    seen.add(e.id);
-    return true;
-  });
+  const { orderedEvents: homepageEvents } = selectHomepageCuratedSections(
+    categorizedEvents,
+    categories,
+  );
 
   const itemListSchema =
     homepageEvents.length > 0

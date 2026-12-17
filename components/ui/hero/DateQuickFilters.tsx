@@ -3,8 +3,7 @@
 import type { JSX } from "react";
 import { ChevronRightIcon } from "@heroicons/react/24/solid";
 import { useTranslations } from "next-intl";
-import { Link } from "@i18n/routing";
-import { startNavigationFeedback } from "@lib/navigation-feedback";
+import PressableLink from "@components/ui/primitives/PressableLink";
 import { sendGoogleEvent } from "@utils/analytics";
 import { useHero } from "./HeroContext";
 import { HERO_DATE_FILTERS } from "./constants";
@@ -27,12 +26,12 @@ export default function DateQuickFilters(): JSX.Element {
         const href = buildHeroUrl(place, filter.value, searchTerm);
 
         return (
-          <Link
+          <PressableLink
             key={filter.value}
             href={href}
             prefetch={false}
+            variant="plain"
             onClick={() => {
-              startNavigationFeedback();
               sendGoogleEvent("hero_date_click", {
                 category: "hero_filters",
                 context: "home_hero",
@@ -43,14 +42,14 @@ export default function DateQuickFilters(): JSX.Element {
             className={HERO_CHIP_CLASS}
           >
             {label}
-          </Link>
+          </PressableLink>
         );
       })}
-      <Link
+      <PressableLink
         href={buildHeroUrl(place, null, searchTerm)}
         prefetch={false}
+        variant="plain"
         onClick={() => {
-          startNavigationFeedback();
           sendGoogleEvent("hero_date_click", {
             category: "hero_filters",
             context: "home_hero",
@@ -62,7 +61,7 @@ export default function DateQuickFilters(): JSX.Element {
       >
         <span>{t("allAgenda")}</span>
         <ChevronRightIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      </Link>
+      </PressableLink>
     </div>
   );
 }

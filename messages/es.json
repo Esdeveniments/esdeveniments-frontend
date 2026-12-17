@@ -5,10 +5,12 @@
         "weekend": {
           "title": "Qué hacer este fin de semana",
           "links": {
-            "topPlans": "10 planes para el fin de semana",
-            "popularFestes": "Fiestas populares fin de semana",
-            "family": "Actividades con niños fin de semana",
-            "music": "Conciertos fin de semana"
+            "topPlans": "Planes de fin de semana en Cataluña",
+            "barcelona": "Fin de semana en Barcelona",
+            "girona": "Fin de semana en Girona",
+            "tarragona": "Fin de semana en Tarragona",
+            "lleida": "Fin de semana en Lleida",
+            "maresme": "Fin de semana en el Maresme"
           }
         },
         "today": {
@@ -33,22 +35,6 @@
             "girona": "Qué hacer mañana en Girona",
             "tarragona": "Qué hacer mañana en Tarragona"
           }
-        },
-        "localAgendas": {
-          "title": "Agendas locales más visitadas"
-        }
-      },
-      "featuredPlaces": {
-        "barcelona": {
-          "title": "Qué hacer en Barcelona",
-          "subtitle": "Planes destacados en la ciudad"
-        },
-        "maresme": {
-          "title": "Agenda del Maresme",
-          "subtitle": "Lo mejor de la comarca"
-        },
-        "vallesOccidental": {
-          "title": "Planes en el Vallès Occidental"
         }
       },
       "noscriptDescription": "Esdeveniments.cat es la plataforma gratuita más completa para descubrir eventos culturales en Cataluña. Consulta la agenda de conciertos, teatro, exposiciones, festivales, actividades familiares y más en más de 900 municipios catalanes. Encuentra qué hacer hoy, mañana o este fin de semana cerca de ti.",
@@ -766,7 +752,6 @@
       "retry": "Volver a intentar",
       "selectPlaceholder": "Buscar población o comarca...",
       "subtitleDefault": "Agenda cultural, fiestas mayores y actividades",
-      "searchPlaceholder": "Busca eventos {placeIn}...",
       "clearSearch": "Limpiar búsqueda",
       "search": "Buscar",
       "changeLocation": "Cambiar ubicación ({place})",
@@ -776,7 +761,6 @@
       "today": "Hoy",
       "tomorrow": "Mañana",
       "weekend": "Fin de semana",
-      "active": "activo",
       "allAgenda": "Toda la agenda"
     },
     "HomePageSkeleton": {
@@ -787,9 +771,7 @@
       "relatedEvents": "Eventos relacionados"
     },
     "ServerEventsCategorized": {
-      "cta": "¿No encuentras lo que buscas?",
       "ctaButton": "Ver toda la agenda",
-      "quickCategoriesTitle": "Explora por intereses",
       "popularTitle": "Popular ahora en Cataluña",
       "interestsAriaLabel": "Explora por intereses y festividades",
       "territoryTitle": "Explora Cataluña por territorio",

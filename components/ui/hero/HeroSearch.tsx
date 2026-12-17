@@ -139,7 +139,24 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
       return;
     }
     setPlace("catalunya", defaultPlaceLabel, "region");
-  }, [allLocations, date, defaultPlaceLabel, localPlaceValue, router, searchTerm, setPlace]);
+    if (
+      place !== "catalunya" ||
+      (pathname && pathname !== "/" && pathname !== "/catalunya")
+    ) {
+      startNavigationFeedback();
+      router.push(buildHeroUrl("catalunya", date, searchTerm));
+    }
+  }, [
+    allLocations,
+    date,
+    defaultPlaceLabel,
+    localPlaceValue,
+    pathname,
+    place,
+    router,
+    searchTerm,
+    setPlace,
+  ]);
 
   const handlePlaceChange = useCallback((option: Option | null) => {
     setLocalPlaceValue(option?.value || "");

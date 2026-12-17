@@ -1,12 +1,25 @@
-import type { EventSummaryResponseDTO } from "types/api/event";
-import type { HomepageCurationTier } from "types/common";
-import { hasCardImage } from "@utils/event-helpers";
+import type { CategorySummaryResponseDTO } from "types/api/category";
+import type { EventSummaryResponseDTO, ListEvent } from "types/api/event";
+import type {
+  HomepageCuratedCategorySection,
+  HomepageCuratedSelection,
+  HomepageCurationTier,
+} from "types/common";
+import {
+  MAX_CATEGORY_SECTIONS,
+  PRIORITY_CATEGORY_SLUGS,
+} from "@config/categories";
+import { filterActiveEvents, hasCardImage } from "@utils/event-helpers";
 
 const EXCLUDED_SHOWCASE_CATEGORY_SLUGS = new Set(["serveis-municipals"]);
 const SCRAPER_BOILERPLATE_RE = /\bdades del lloc\b/i;
 const MAX_CLEAN_TITLE_LENGTH = 100;
 const POPULAR_MIN_VISITS = 10;
 const MIN_CATEGORY_SECTION_EVENTS = 3;
+
+const PRIORITY_CATEGORY_ORDER = new Map(
+  PRIORITY_CATEGORY_SLUGS.map((slug, index) => [slug, index]),
+);
 
 function isAllCapsTitle(title: string): boolean {
   const letters = title.match(/\p{L}/gu);
@@ -48,6 +61,74 @@ function compareWithinTier(
   const imgDiff = Number(hasCardImage(b)) - Number(hasCardImage(a));
   if (imgDiff !== 0) return imgDiff;
   return 0;
+}
+
+export function resolveHomepageCategoryDetails(
+  categoryKey: string,
+  firstEvent: EventSummaryResponseDTO | undefined,
+  allCategories: CategorySummaryResponseDTO[] | undefined,
+): { categoryName: string; categorySlug: string } {
+  const safeToLowerCase = (value: unknown): string => {
+    if (typeof value !== "string" || !value) return "";
+    return value.toLowerCase();
+  };
+
+  const normalizedKey = safeToLowerCase(categoryKey);
+
+  const findMatchingCategory = (
+    categories: Array<{ name?: string; slug?: string }>,
+  ): { name: string; slug: string } | undefined => {
+    const found = categories.find((cat) => {
+      if (!cat?.name || !cat.slug) return false;
+      const catName = safeToLowerCase(cat.name);
+      const catSlug = safeToLowerCase(cat.slug);
+      return catName === normalizedKey || catSlug === normalizedKey;
+    });
+    if (found?.name && found.slug) {
+      return { name: found.name, slug: found.slug };
+    }
+    return undefined;
+  };
+
+  if (firstEvent?.categories?.length) {
+    const matchingCategory = findMatchingCategory(firstEvent.categories);
+    if (matchingCategory) {
+      return {
+        categoryName: matchingCategory.name,
+        categorySlug: matchingCategory.slug,
+      };
+    }
+    const firstValid = firstEvent.categories.find(
+      (cat) => cat?.name && cat.slug,
+    );
+    if (firstValid) {
+      return {
+        categoryName: firstValid.name,
+        categorySlug: firstValid.slug,
+      };
+    }
+  }
+
+  if (allCategories?.length) {
+    const matchingCategory = findMatchingCategory(allCategories);
+    if (matchingCategory) {
+      return {
+        categoryName: matchingCategory.name,
+        categorySlug: matchingCategory.slug,
+      };
+    }
+  }
+
+  const safeCategory = typeof categoryKey === "string" ? categoryKey : "";
+  const categoryName =
+    safeCategory.length > 0
+      ? safeCategory.charAt(0).toUpperCase() +
+        safeCategory.slice(1).replace(/-/g, " ")
+      : "";
+  return {
+    categoryName,
+    categorySlug: safeCategory,
+  };
 }
 
 export function selectPopularHomepageEvents(
@@ -113,4 +194,112 @@ export function selectCategoryHomepageEvents(
     })
     .slice(0, limit)
     .map(({ event }) => event);
+}
+
+export function selectHomepageCuratedSections(
+  categorizedEvents: Record<string, ListEvent[]>,
+  categories?: CategorySummaryResponseDTO[],
+  options?: {
+    popularLimit?: number;
+    categoryLimit?: number;
+    maxCategorySections?: number;
+  },
+): HomepageCuratedSelection<EventSummaryResponseDTO> {
+  const popularLimit = options?.popularLimit ?? 8;
+  const categoryLimit = options?.categoryLimit ?? 5;
+  const maxCategorySections =
+    options?.maxCategorySections ?? MAX_CATEGORY_SECTIONS;
+
+  const activeByCategory = Object.entries(categorizedEvents).reduce(
+    (acc, [category, events]) => {
+      const activeEvents = filterActiveEvents(events);
+      if (activeEvents.length > 0) {
+        acc[category] = activeEvents;
+      }
+      return acc;
+    },
+    {} as Record<string, EventSummaryResponseDTO[]>,
+  );
+
+  const popularEvents = selectPopularHomepageEvents(
+    activeByCategory,
+    popularLimit,
+  );
+  const shownEventIds = new Set(popularEvents.map((event) => event.id));
+
+  const candidates = Object.entries(activeByCategory).map(
+    ([category, events]) => {
+      const { categoryName, categorySlug } = resolveHomepageCategoryDetails(
+        category,
+        events[0],
+        categories,
+      );
+      return {
+        key: category,
+        rawEvents: events,
+        categoryName,
+        categorySlug,
+        normalizedSlug: categorySlug?.toLowerCase() ?? "",
+      };
+    },
+  );
+
+  const prioritized: typeof candidates = [];
+  const other: typeof candidates = [];
+
+  for (const section of candidates) {
+    if (
+      section.normalizedSlug &&
+      PRIORITY_CATEGORY_ORDER.has(
+        section.normalizedSlug as (typeof PRIORITY_CATEGORY_SLUGS)[number],
+      )
+    ) {
+      prioritized.push(section);
+    } else {
+      other.push(section);
+    }
+  }
+
+  prioritized.sort(
+    (a, b) =>
+      PRIORITY_CATEGORY_ORDER.get(
+        a.normalizedSlug as (typeof PRIORITY_CATEGORY_SLUGS)[number],
+      )! -
+      PRIORITY_CATEGORY_ORDER.get(
+        b.normalizedSlug as (typeof PRIORITY_CATEGORY_SLUGS)[number],
+      )!,
+  );
+
+  const categorySections: HomepageCuratedCategorySection<EventSummaryResponseDTO>[] =
+    [...prioritized, ...other]
+      .slice(0, maxCategorySections)
+      .map((section) => {
+        const selectedEvents = selectCategoryHomepageEvents(
+          section.rawEvents,
+          shownEventIds,
+          categoryLimit,
+        );
+        for (const event of selectedEvents) {
+          shownEventIds.add(event.id);
+        }
+        return {
+          key: section.key,
+          categoryName: section.categoryName,
+          categorySlug: section.categorySlug,
+          events: selectedEvents,
+        };
+      });
+
+  const orderedSeen = new Set<string>();
+  const orderedEvents: EventSummaryResponseDTO[] = [];
+  for (const event of [
+    ...popularEvents,
+    ...categorySections.flatMap((section) => section.events),
+  ]) {
+    if (orderedSeen.has(event.id)) continue;
+    orderedSeen.add(event.id);
+    orderedEvents.push(event);
+  }
+
+  return { popularEvents, categorySections, orderedEvents };
 }
