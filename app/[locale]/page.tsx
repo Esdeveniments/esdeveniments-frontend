@@ -19,9 +19,11 @@ import type { CategorySummaryResponseDTO } from "types/api/category";
 import { CategorizedEvents } from "types/api/event";
 import ServerEventsCategorized from "@components/ui/serverEventsCategorized";
 import type { SeoLinkItem, SeoLinkSection } from "types/props";
-import { selectHomepageCuratedSections } from "@utils/homepage-curation";
+import {
+  selectDynamicHomepageTerritories,
+  selectHomepageCuratedSections,
+} from "@utils/homepage-curation";
 import { buildTopAgendaLinks } from "@config/top-agenda-links";
-import { HOMEPAGE_TERRITORIES } from "@config/homepage-territories";
 import { connection } from "next/server";
 import { madridTodayYmd } from "@lib/dates";
 import { requireLocale } from "@lib/i18n/require-locale";
@@ -236,38 +238,16 @@ async function HomeContent({
     locale,
   );
 
-  const homeNavigationItems: NavigationItem[] = [
-    ...HOMEPAGE_TERRITORIES.map((territory) => ({
-      name: territory.label,
-      href: `/${territory.slug}` as `/${string}`,
-    })),
-    ...homeSeoLinkSections.flatMap((section) =>
-      section.links.map((link) => ({
-        name: link.label,
-        href: link.href,
-      })),
-    ),
-    ...topAgendaLinks.map((link) => ({
-      name: link.label,
-      href: link.href,
-    })),
-  ];
-
-  const siteNavigationSchema =
-    generateSiteNavigationElementSchema(homeNavigationItems, locale);
-
   return (
     <>
-      {siteNavigationSchema && (
-        <JsonLdServer id="site-navigation" data={siteNavigationSchema} />
-      )}
-
       <Suspense fallback={null}>
         <HomeStructuredData
           categorizedEventsPromise={categorizedEventsPromise}
           categoriesPromise={categoriesPromise}
           pageData={pageData}
           locale={locale}
+          seoLinkSections={homeSeoLinkSections}
+          topAgendaLinks={topAgendaLinks}
         />
       </Suspense>
 
@@ -287,11 +267,15 @@ async function HomeStructuredData({
   categoriesPromise,
   pageData,
   locale,
+  seoLinkSections,
+  topAgendaLinks,
 }: {
   categorizedEventsPromise: Promise<CategorizedEvents>;
   categoriesPromise: Promise<CategorySummaryResponseDTO[]>;
   pageData: PageData;
   locale: AppLocale;
+  seoLinkSections: SeoLinkSection[];
+  topAgendaLinks: SeoLinkItem[];
 }): Promise<JSX.Element> {
   // Opt out of cacheComponents caching because the JSON-LD tree shape depends on live events.
   await connection();
@@ -300,6 +284,29 @@ async function HomeStructuredData({
     categorizedEventsPromise.catch(() => ({} as CategorizedEvents)),
     categoriesPromise.catch(() => [] as CategorySummaryResponseDTO[]),
   ]);
+
+  const dynamicTerritories =
+    selectDynamicHomepageTerritories(categorizedEvents);
+
+  const homeNavigationItems: NavigationItem[] = [
+    ...dynamicTerritories.map((territory) => ({
+      name: territory.label,
+      href: `/${territory.slug}` as `/${string}`,
+    })),
+    ...seoLinkSections.flatMap((section) =>
+      section.links.map((link) => ({
+        name: link.label,
+        href: link.href,
+      })),
+    ),
+    ...topAgendaLinks.map((link) => ({
+      name: link.label,
+      href: link.href,
+    })),
+  ];
+
+  const siteNavigationSchema =
+    generateSiteNavigationElementSchema(homeNavigationItems, locale);
 
   const { orderedEvents: homepageEvents } = selectHomepageCuratedSections(
     categorizedEvents,
@@ -343,6 +350,9 @@ async function HomeStructuredData({
       : null;
 
   const structuredSchemas = [
+    ...(siteNavigationSchema
+      ? [{ id: "site-navigation", data: siteNavigationSchema }]
+      : []),
     { id: "webpage-schema", data: webPageSchema },
     ...(collectionSchema
       ? [{ id: "collection-schema", data: collectionSchema }]

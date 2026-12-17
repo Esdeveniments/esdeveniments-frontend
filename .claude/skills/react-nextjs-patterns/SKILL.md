@@ -67,7 +67,7 @@ So a page-level fallback must be the visible skeleton, with any SEO-only markup 
 </Suspense>
 ```
 
-Reuse the folder's `loading.tsx` skeleton so both paths look the same. The home page does the same: `HomeContent` waits on `connection()`, so its fallback is `HomePageSkeleton` (built from `HomeHero`, the same hero frame and LCP image as the real page) next to the crawler-only `HomeStaticFallback`.
+Reuse the folder's `loading.tsx` skeleton so both paths look the same. The home page does the same: `HomeContent` waits on `connection()`, so its fallback is `HomePageSkeleton` (built from `HomeHero`, the same hero frame and search bar as the real page) next to the crawler-only `HomeStaticFallback`.
 
 A fallback that reads `params` can't go into the generic prerendered shell of a dynamic segment (event slugs are unknown at build time), so the first flush shows a blank `<main>`. Wrap the part that reads `params` in a static boundary:
 

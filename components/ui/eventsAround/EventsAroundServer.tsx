@@ -1,7 +1,9 @@
 import CardCarouselAnalytics from "@components/analytics/CardCarouselAnalytics";
 import CardContentServer from "@components/ui/common/cardContent/CardContentServer";
 import { getCardLabels } from "@components/ui/common/cardContent/getCardLabels";
+import CardImagePreload from "@components/ui/common/image/CardImagePreload";
 import HorizontalScroll from "@components/ui/common/HorizontalScroll";
+import { hasCardImage } from "@utils/event-helpers";
 import { buildEventListItems } from "@utils/schema-helpers";
 import type { EventsAroundServerProps } from "types/common";
 import { siteUrl } from "@config/index";
@@ -76,6 +78,8 @@ async function EventsAroundServer({
     />
   ) : null;
 
+  const priorityIndex = usePriority ? uniqueEvents.findIndex(hasCardImage) : -1;
+
   const scroller = (
     <HorizontalScroll
       className="py-element-gap px-section-x"
@@ -96,7 +100,7 @@ async function EventsAroundServer({
             compact
             hideCategoryBadge={hideCategoryBadge}
             labels={cardLabels}
-            isPriority={usePriority && index <= 2}
+            isPriority={index === priorityIndex}
             analyticsEventName={analyticsEventName}
             analyticsPosition={index + 1}
           />
@@ -107,6 +111,7 @@ async function EventsAroundServer({
 
   return (
     <>
+      {usePriority && <CardImagePreload events={uniqueEvents} />}
       {jsonLdBlock}
       {analyticsListName ? (
         <CardCarouselAnalytics
