@@ -69,7 +69,7 @@ export default function HeroSectionSkeleton({ copy }: HeroSectionSkeletonProps) 
 
         <div className="w-full max-w-2xl mx-auto relative">
           <div className="flex items-center gap-1 p-1 bg-background border border-input rounded-full shadow-md">
-            <div className="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[44px] pl-3 pr-2 sm:pl-4 sm:pr-3 rounded-full text-sm font-semibold text-foreground-strong shrink-0 max-w-[44%] sm:max-w-[200px]">
+            <div className="inline-flex items-center gap-1.5 min-h-[44px] pl-3 pr-2 sm:pl-4 sm:pr-3 rounded-full text-sm font-semibold text-foreground-strong shrink-0 max-w-[44%] sm:max-w-[200px]">
               <MapPinIcon className="h-4 w-4 text-primary shrink-0" />
               <span className="truncate">{copy.place}</span>
               <ChevronDownIcon className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -78,7 +78,7 @@ export default function HeroSectionSkeleton({ copy }: HeroSectionSkeletonProps) 
             <div className="w-full min-w-0 flex-1 pl-2 pr-1 py-2 text-base text-muted-foreground truncate">
               {copy.searchPlaceholder}
             </div>
-            <div className="btn-primary min-h-0 h-10 w-10 sm:h-11 sm:w-auto sm:px-5 p-0 flex items-center justify-center gap-1.5 rounded-full shrink-0">
+            <div className="btn-primary h-11 w-11 sm:w-auto sm:px-5 p-0 flex items-center justify-center gap-1.5 rounded-full shrink-0">
               <SearchIcon className="h-5 w-5 shrink-0" />
               <span className="hidden sm:inline">{copy.searchLabel}</span>
             </div>

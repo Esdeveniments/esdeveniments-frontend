@@ -26,8 +26,10 @@ export async function SponsorBannerSlotContent({
   await connection();
 
   const result = await getActiveSponsorForPlace(place, fallbackPlaces);
+  const isAllowedResult =
+    result && (!hideHouseAd || (result.sponsor.kind ?? "paid") === "paid");
 
-  if (result) {
+  if (isAllowedResult) {
     const { businessName, imageUrl, targetUrl, geoScope } = result.sponsor;
     return (
       <div className={hideHouseAd ? "container py-section-y border-b border-border/40" : undefined}>

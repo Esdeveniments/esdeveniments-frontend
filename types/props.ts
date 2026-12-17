@@ -987,9 +987,7 @@ export interface ServerEventsCategorizedProps {
 export type ServerEventsCategorizedContentProps = Pick<
   ServerEventsCategorizedProps,
   "categorizedEventsPromise" | "categoriesPromise"
-> & {
-  seoLinkSections?: SeoLinkSection[];
-};
+>;
 
 export interface HomeTerritoryHubProps {
   locale: import("types/i18n").AppLocale;

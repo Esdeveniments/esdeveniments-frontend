@@ -8,10 +8,6 @@ const { getActiveSponsorForPlaceMock, getHouseAdForSlotMock } = vi.hoisted(
   }),
 );
 
-vi.mock("next/server", () => ({
-  connection: vi.fn(() => Promise.resolve()),
-}));
-
 vi.mock("@config/sponsors", () => ({
   getActiveSponsorForPlace: getActiveSponsorForPlaceMock,
   getHouseAdForSlot: getHouseAdForSlotMock,
@@ -45,6 +41,43 @@ describe("SponsorBannerSlot hideHouseAd", () => {
     expect(ui).toBeNull();
   });
 
+  it("returns null when only an unpaid backfill sponsor exists and hideHouseAd is true", async () => {
+    getActiveSponsorForPlaceMock.mockResolvedValueOnce({
+      matchedPlace: "catalunya",
+      sponsor: {
+        businessName: "Backfill Promo",
+        imageUrl: "https://example.com/backfill.jpg",
+        targetUrl: "https://example.com/backfill",
+        geoScope: "country",
+        kind: "backfill",
+      },
+    });
+    const ui = await SponsorBannerSlotContent({
+      place: "catalunya",
+      hideHouseAd: true,
+    });
+    expect(ui).toBeNull();
+  });
+
+  it("preserves backfill rendering when hideHouseAd is false", async () => {
+    getActiveSponsorForPlaceMock.mockResolvedValueOnce({
+      matchedPlace: "catalunya",
+      sponsor: {
+        businessName: "Backfill Promo",
+        imageUrl: "https://example.com/backfill.jpg",
+        targetUrl: "https://example.com/backfill",
+        geoScope: "country",
+        kind: "backfill",
+      },
+    });
+    const ui = await SponsorBannerSlotContent({
+      place: "catalunya",
+      hideHouseAd: false,
+    });
+    const { getByTestId } = render(ui!);
+    expect(getByTestId("paid-sponsor")).toHaveTextContent("Backfill Promo");
+  });
+
   it("still renders the paid sponsor when hideHouseAd is true", async () => {
     getActiveSponsorForPlaceMock.mockResolvedValueOnce({
       matchedPlace: "catalunya",
@@ -53,6 +86,7 @@ describe("SponsorBannerSlot hideHouseAd", () => {
         imageUrl: "https://example.com/banner.jpg",
         targetUrl: "https://example.com",
         geoScope: "country",
+        kind: "paid",
       },
     });
     const ui = await SponsorBannerSlotContent({

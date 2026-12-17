@@ -336,6 +336,10 @@ p {
     @apply flex flex-col justify-center items-center gap-0.5 px-2.5 py-1.5 rounded-xl min-w-[54px] min-h-[44px] text-foreground-strong hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
   }
 
+  .bottom-nav-label {
+    @apply text-xs font-medium leading-none;
+  }
+
   .flex-between {
     @apply flex justify-between items-center;
   }

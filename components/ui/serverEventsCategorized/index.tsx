@@ -106,7 +106,7 @@ async function ServerEventsCategorized({
                 href={withLocale(item.href)}
                 prefetch={false}
                 variant="plain"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-badge border border-primary/40 bg-primary/5 px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-primary hover:border-primary hover:bg-primary/10 transition-colors focus-ring"
+                className="btn-category btn-sm whitespace-nowrap shrink-0 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
                 data-analytics-event-name="home_chip_click"
                 data-analytics-context="home_festivity_strip"
               >
@@ -125,7 +125,7 @@ async function ServerEventsCategorized({
                 href={url}
                 prefetch={false}
                 variant="plain"
-                className="btn-category whitespace-nowrap shrink-0 text-xs py-2 px-3.5"
+                className="btn-category btn-sm whitespace-nowrap shrink-0"
                 data-analytics-event-name="select_category"
                 data-analytics-context="home_quick_categories"
                 data-analytics-place-slug="catalunya"
@@ -163,7 +163,7 @@ async function ServerEventsCategorized({
 
       <section className="pb-section-y container">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-element-gap">
-          <div className="rounded-card border border-border/50 bg-muted/40 p-card-padding flex flex-col justify-between gap-element-gap">
+          <div className="card-bordered bg-muted/40 card-body flex flex-col justify-between gap-element-gap">
             <div className="stack gap-1.5">
               <h2 className="heading-3 text-foreground-strong">
                 {tServerCategories("consumerTitle")}
@@ -185,7 +185,7 @@ async function ServerEventsCategorized({
             </div>
           </div>
 
-          <div className="rounded-card border border-border/50 bg-muted/40 p-card-padding flex flex-col justify-between gap-element-gap">
+          <div className="card-bordered bg-muted/40 card-body flex flex-col justify-between gap-element-gap">
             <div className="stack gap-1.5">
               <h2 className="heading-3 text-foreground-strong">
                 {tServerCategories("organizerTitle")}

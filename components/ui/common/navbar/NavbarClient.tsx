@@ -255,7 +255,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
                   <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.home}`} />
                   </svg>
-                  <span className="text-[11px] font-medium leading-none">
+                  <span className="bottom-nav-label">
                     {navigation[0]?.name ?? labels.home}
                   </span>
                 </ActiveLink>
@@ -271,7 +271,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
                   <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.calendar}`} />
                   </svg>
-                  <span className="text-[11px] font-medium leading-none">
+                  <span className="bottom-nav-label">
                     {navigation[1]?.name ?? labels.agenda}
                   </span>
                 </ActiveLink>
@@ -287,7 +287,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
                   <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.heartOutline}`} />
                   </svg>
-                  <span className="text-[11px] font-medium leading-none">
+                  <span className="bottom-nav-label">
                     {navigation[2]?.name ?? labels.favorites}
                   </span>
                 </ActiveLink>
@@ -303,7 +303,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
                   <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.plus}`} />
                   </svg>
-                  <span className="text-[11px] font-medium leading-none">
+                  <span className="bottom-nav-label">
                     {labels.mobilePublishLabel}
                   </span>
                 </ActiveLink>
@@ -319,7 +319,7 @@ export default function NavbarClient({ navigation, labels }: NavbarClientProps) 
                   <svg className="h-5 w-5" aria-hidden="true">
                     <use href={`#${SPRITE_ICON.newspaper}`} />
                   </svg>
-                  <span className="text-[11px] font-medium leading-none">
+                  <span className="bottom-nav-label">
                     {navigation[4]?.name ?? labels.news}
                   </span>
                 </ActiveLink>

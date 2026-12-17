@@ -73,12 +73,15 @@ test.describe("Home flow", () => {
       dateLinks.getByRole("link", { name: "Cap de setmana" }),
     ).toHaveAttribute("href", "/catalunya/cap-de-setmana");
 
-    await expect(
-      page.getByRole("heading", { name: "Explora Catalunya per territori" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Girona, Capital" }),
-    ).toHaveAttribute("href", "/girona");
+    const territoryHeading = page.getByTestId("home-territory-heading");
+    await expect(territoryHeading).toBeVisible();
+    await expect(territoryHeading).toContainText(
+      "Explora Catalunya per territori",
+    );
+
+    const gironaLink = page.getByTestId("home-territory-link-girona");
+    await expect(gironaLink).toHaveAttribute("href", "/girona");
+    await expect(gironaLink).toContainText("Girona");
 
     await dateLinks.getByRole("link", { name: "Cap de setmana" }).click();
     await expect(page).toHaveURL(/\/catalunya\/cap-de-setmana/, {

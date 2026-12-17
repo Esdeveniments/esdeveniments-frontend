@@ -19,9 +19,10 @@ export function HomeTerritoryHub({
     <section
       className="py-section-y container"
       aria-labelledby="home-territory-heading"
+      data-testid="home-territory-hub"
     >
-      <div className="rounded-card border border-border/50 bg-muted/50 p-card-padding stack gap-6">
-        <div className="flex flex-col gap-1">
+      <div className="card-bordered bg-muted/50 card-body stack gap-6">
+        <div className="flex flex-col gap-1" data-testid="home-territory-heading">
           <SectionHeading
             title={labels.title}
             titleClassName="heading-2 text-foreground-strong"
@@ -44,7 +45,8 @@ export function HomeTerritoryHub({
                   prefetch={false}
                   variant="plain"
                   aria-label={`${territory.label}, ${scopeLabel}`}
-                  className="group flex items-center justify-between gap-2 rounded-card border border-border/60 bg-background px-3 py-2.5 sm:px-3.5 sm:py-3 hover:border-primary/50 transition-colors focus-ring h-full"
+                  data-testid={`home-territory-link-${territory.slug}`}
+                  className="group flex items-center justify-between gap-2 card-bordered px-3 py-2.5 sm:px-3.5 sm:py-3 hover:border-primary/50 transition-colors focus-ring h-full"
                   data-analytics-event-name="home_chip_click"
                   data-analytics-context="home_territory_hub"
                   data-analytics-place-slug={territory.slug}
@@ -53,7 +55,7 @@ export function HomeTerritoryHub({
                     <span className="body-small font-semibold text-foreground-strong leading-snug">
                       {territory.label}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="label text-muted-foreground">
                       {scopeLabel}
                     </span>
                   </span>
@@ -68,7 +70,7 @@ export function HomeTerritoryHub({
         </ul>
 
         {validSections.length > 0 && (
-          <div className="border-t border-border/50 pt-5 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="border-t border-border/50 pt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {validSections.map((section) => {
               const analyticsContext = `home_seo_${section.id}`;
               return (
@@ -88,7 +90,7 @@ export function HomeTerritoryHub({
                           href={withLocale(link.href)}
                           prefetch={false}
                           variant="plain"
-                          className="px-3 py-1.5 rounded-full border border-border/60 bg-background hover:border-primary/50 hover:text-foreground-strong text-xs sm:text-sm text-foreground transition-colors"
+                          className="body-small px-3 py-1.5 rounded-full border border-border/60 bg-background hover:border-primary/50 hover:text-foreground-strong text-foreground transition-colors"
                           data-analytics-event-name="home_chip_click"
                           data-analytics-context={analyticsContext}
                           data-analytics-place-slug={slugs.placeSlug}
