@@ -244,7 +244,7 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
             aria-expanded={isModalOpen}
             aria-label={t("changeLocation", { place: label })}
             data-testid="hero-location-button"
-            className="inline-flex items-center gap-1.5 min-h-[44px] pl-3 pr-2 sm:pl-4 sm:pr-3 rounded-full text-sm font-semibold text-foreground-strong hover:bg-muted transition-colors shrink-0 max-w-[44%] sm:max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex items-center gap-1.5 min-h-button pl-3 pr-2 sm:pl-4 sm:pr-3 rounded-full text-sm font-semibold text-foreground-strong hover:bg-muted transition-colors shrink-0 max-w-[44%] sm:max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <MapPinIcon
               className="h-4 w-4 text-primary shrink-0"
@@ -279,7 +279,7 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
             <Button
               variant="ghost"
               onClick={handleClearSearch}
-              className="h-11 w-11 p-0 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground shrink-0"
+              className="h-button w-button p-0 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground shrink-0"
               aria-label={t("clearSearch")}
             >
               <XIcon className="h-4 w-4" />
@@ -289,7 +289,7 @@ export default function HeroSearch({ subTitle }: { subTitle?: string }) {
           <Button
             variant="primary"
             onClick={submitTypedSearch}
-            className="h-11 w-11 sm:w-auto sm:px-5 p-0 flex items-center justify-center gap-1.5 rounded-full shrink-0"
+            className="h-button w-button sm:w-auto sm:px-5 p-0 flex items-center justify-center gap-1.5 rounded-full shrink-0"
             data-testid="search-button"
             aria-label={t("search")}
           >
