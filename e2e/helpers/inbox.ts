@@ -1,15 +1,20 @@
 import { expect, request as playwrightRequest, type APIRequestContext } from "@playwright/test";
 
 /**
- * Disposable inbox for the sign-up spec, on the free mail.tm API
- * (https://mail.tm, docs: https://docs.mail.tm). No key; 8 requests per
- * second per IP, so calls are spaced and a 429 is retried after its
- * Retry-After. Keep the whole inbox behind these functions so it can move to
- * an inbox we run without touching the spec.
+ * Disposable inbox for the sign-up spec. Uses InboxKitten
+ * (https://inboxkitten.com, Mailgun-backed) as primary and falls back to
+ * mail.tm (https://mail.tm) if InboxKitten is unreachable. Keep the whole
+ * inbox behind these functions so providers can change without touching the spec.
  */
 
+const INBOXKITTEN_API = "https://inboxkitten.com/api/v1/mail";
+const INBOXKITTEN_DOMAIN = "inboxkitten.com";
 const MAIL_TM = "https://api.mail.tm";
 const MAX_ATTEMPTS = 5;
+const POLL_OPTIONS = {
+  timeout: 90_000,
+  intervals: [2_000, 3_000, 5_000],
+};
 
 export type Inbox = {
   address: string;
@@ -18,7 +23,74 @@ export type Inbox = {
   dispose: () => Promise<void>;
 };
 
-async function call<T>(
+export function extractVerificationCode(content: string): string | undefined {
+  const plain = content
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n")
+    .replace(/<[^>]+>/g, "\n")
+    .replace(/&nbsp;|&#160;/gi, " ");
+  // Logto's email puts the code on a line of its own.
+  return plain.match(/^\s*(\d{6})\s*$/m)?.[1];
+}
+
+function formatError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function createInboxKittenInbox(
+  api: APIRequestContext,
+  prefix: string,
+): Promise<Inbox> {
+  const localPart = `${prefix.toLowerCase()}-${Date.now()}`;
+  const address = `${localPart}@${INBOXKITTEN_DOMAIN}`;
+  const listUrl = `${INBOXKITTEN_API}/list?${new URLSearchParams({ recipient: localPart })}`;
+
+  const probe = await api.fetch(listUrl, { method: "GET" });
+  if (!probe.ok()) {
+    throw new Error(`InboxKitten GET /list returned ${probe.status()}`);
+  }
+  const probeBody: unknown = await probe.json();
+  if (!Array.isArray(probeBody)) {
+    throw new Error("InboxKitten GET /list returned non-array payload");
+  }
+
+  return {
+    address,
+    async waitForCode() {
+      let code: string | undefined;
+      await expect
+        .poll(
+          async () => {
+            const listRes = await api.fetch(listUrl, { method: "GET" });
+            if (!listRes.ok()) return false;
+            const messages: unknown = await listRes.json();
+            if (!Array.isArray(messages) || messages.length === 0) return false;
+            for (const msg of messages as {
+              storage?: { region?: string; key?: string };
+            }[]) {
+              const region = msg.storage?.region;
+              const key = msg.storage?.key;
+              if (!region || !key) continue;
+              const htmlUrl = `${INBOXKITTEN_API}/getHtml?${new URLSearchParams({ region, key })}`;
+              const htmlRes = await api.fetch(htmlUrl, { method: "GET" });
+              if (!htmlRes.ok()) continue;
+              code = extractVerificationCode(await htmlRes.text());
+              if (code) return true;
+            }
+            return false;
+          },
+          { message: `verification email for ${address}`, ...POLL_OPTIONS },
+        )
+        .toBe(true);
+      return code!;
+    },
+    async dispose() {
+      await api.dispose();
+    },
+  };
+}
+
+async function callMailTm<T>(
   api: APIRequestContext,
   method: "GET" | "POST" | "DELETE",
   path: string,
@@ -42,22 +114,22 @@ async function call<T>(
   }
 }
 
-export async function createInbox(prefix: string): Promise<Inbox> {
-  const api = await playwrightRequest.newContext();
-  const domains = await call<{ "hydra:member": { domain: string; isActive: boolean }[] }>(
-    api,
-    "GET",
-    "/domains",
-  );
+async function createMailTmInbox(
+  api: APIRequestContext,
+  prefix: string,
+): Promise<Inbox> {
+  const domains = await callMailTm<{
+    "hydra:member": { domain: string; isActive: boolean }[];
+  }>(api, "GET", "/domains");
   const domain = domains["hydra:member"].find((d) => d.isActive)?.domain;
   if (!domain) throw new Error("mail.tm has no active domain");
 
   const address = `${prefix}-${Date.now()}@${domain}`;
   const password = crypto.randomUUID();
-  const account = await call<{ id: string }>(api, "POST", "/accounts", {
+  const account = await callMailTm<{ id: string }>(api, "POST", "/accounts", {
     data: { address, password },
   });
-  const { token } = await call<{ token: string }>(api, "POST", "/token", {
+  const { token } = await callMailTm<{ token: string }>(api, "POST", "/token", {
     data: { address, password },
   });
 
@@ -68,26 +140,50 @@ export async function createInbox(prefix: string): Promise<Inbox> {
       await expect
         .poll(
           async () => {
-            const list = await call<{ "hydra:member": { id: string }[] }>(api, "GET", "/messages", {
-              token,
-            });
+            const list = await callMailTm<{ "hydra:member": { id: string }[] }>(
+              api,
+              "GET",
+              "/messages",
+              { token },
+            );
             const latest = list["hydra:member"][0];
             if (!latest) return false;
-            const message = await call<{ text?: string }>(api, "GET", `/messages/${latest.id}`, {
-              token,
-            });
-            // Logto's email puts the code on a line of its own.
-            code = message.text?.match(/^\s*(\d{6})\s*$/m)?.[1];
+            const message = await callMailTm<{ text?: string; html?: string[] }>(
+              api,
+              "GET",
+              `/messages/${latest.id}`,
+              { token },
+            );
+            const body = message.text ?? message.html?.join("\n") ?? "";
+            code = extractVerificationCode(body);
             return Boolean(code);
           },
-          { message: `verification email for ${address}`, timeout: 90_000, intervals: [2_000, 3_000, 5_000] },
+          { message: `verification email for ${address}`, ...POLL_OPTIONS },
         )
         .toBe(true);
       return code!;
     },
     async dispose() {
-      await call(api, "DELETE", `/accounts/${account.id}`, { token }).catch(() => {});
+      await callMailTm(api, "DELETE", `/accounts/${account.id}`, { token }).catch(
+        () => {},
+      );
       await api.dispose();
     },
   };
+}
+
+export async function createInbox(prefix: string): Promise<Inbox> {
+  const api = await playwrightRequest.newContext();
+  try {
+    return await createInboxKittenInbox(api, prefix);
+  } catch (inboxKittenError) {
+    try {
+      return await createMailTmInbox(api, prefix);
+    } catch (mailTmError) {
+      await api.dispose();
+      throw new Error(
+        `Failed to create disposable inbox (InboxKitten: ${formatError(inboxKittenError)}; mail.tm: ${formatError(mailTmError)})`,
+      );
+    }
+  }
 }
