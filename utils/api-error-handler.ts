@@ -76,5 +76,8 @@ export function handleApiError(
     responseBody = { error: "Internal server error" };
   }
 
-  return NextResponse.json(responseBody, { status });
+  return NextResponse.json(responseBody, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }

@@ -5,13 +5,19 @@ import { CitySummaryResponseDTOSchema, PagedResponseMetaSchema } from "./event";
 
 export const CitySummaryArraySchema = z.array(CitySummaryResponseDTOSchema);
 
-export function parseCities(input: unknown): CitySummaryResponseDTO[] {
+export function parseCitiesStrict(
+  input: unknown,
+): CitySummaryResponseDTO[] | null {
   const result = CitySummaryArraySchema.safeParse(input);
   if (!result.success) {
     console.error("parseCities: invalid cities payload", result.error.format());
-    return [];
+    return null;
   }
   return result.data;
+}
+
+export function parseCities(input: unknown): CitySummaryResponseDTO[] {
+  return parseCitiesStrict(input) ?? [];
 }
 
 export function parseCity(input: unknown): CitySummaryResponseDTO | null {

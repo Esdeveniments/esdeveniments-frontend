@@ -1,6 +1,8 @@
 import { fetchWithHmac } from "./fetch-wrapper";
+import { fetchBackendJsonResult } from "./detail-external";
 import { getApiUrl } from "@utils/api-helpers";
 import type { PlaceResponseDTO } from "types/api/place";
+import type { SafeFetchResult } from "types/fetch";
 import { parsePlace, parsePlaces } from "lib/validation/place";
 
 // IMPORTANT: Do NOT add `next: { revalidate }` to external fetches.
@@ -84,50 +86,64 @@ export const PLACES_LIST_CACHE_KEY = "places:aggregated";
 
 // skipConnection: for the startup warm-up (instrumentation.ts), which runs
 // outside a request, where connection() throws.
-export async function fetchPlacesAggregatedExternal({
+export async function fetchPlacesAggregatedExternalResult({
   signal,
   skipConnection,
 }: Pick<RequestInit, "signal"> & { skipConnection?: boolean } = {}): Promise<
-  PlaceResponseDTO[]
+  SafeFetchResult<PlaceResponseDTO[]>
 > {
   const api = getApiUrl();
   const endpoints: Array<{ path: string; type: "REGION" | "CITY" }> = [
     { path: "/places/regions", type: "REGION" },
     { path: "/places/cities", type: "CITY" },
   ];
-  // Throws when either endpoint fails, so a partial list is never cached or
-  // served as complete.
+  // Both endpoints must succeed so a partial list is never cached or served.
   const results = await Promise.all(
-    endpoints.map(async ({ path, type }) => {
-      const endpoint = `${api}${path}`;
-      // No `next: { revalidate }` - uses no-store to avoid cache explosion
-      const response = await fetchWithHmac(endpoint, { signal, skipConnection });
-      if (!response.ok) {
-        throw new Error(
-          `fetchPlacesAggregatedExternal: ${endpoint} HTTP ${response.status}`
-        );
-      }
-      const json = await response.json();
-      if (!Array.isArray(json)) {
-        throw new Error(`fetchPlacesAggregatedExternal: ${endpoint} not a list`);
-      }
-      // Add type field to each place based on the endpoint
-      const placesWithType = json.map((place: unknown) => ({
-        ...(place as Record<string, unknown>),
-        type,
-      }));
-      const places = parsePlaces(placesWithType);
-      // parsePlaces returns [] for an invalid payload; only a real [] is empty.
-      if (placesWithType.length > 0 && places.length === 0) {
-        throw new Error(`fetchPlacesAggregatedExternal: ${endpoint} invalid payload`);
-      }
-      return places;
-    })
+    endpoints.map(({ path, type }) =>
+      fetchBackendJsonResult<PlaceResponseDTO[]>(
+        `${api}${path}`,
+        (json) => {
+          if (!Array.isArray(json)) return null;
+          const placesWithType = json.map((place: unknown) => ({
+            ...(place as Record<string, unknown>),
+            type,
+          }));
+          const places = parsePlaces(placesWithType);
+          // parsePlaces returns [] for an invalid payload; only a real [] is empty.
+          if (placesWithType.length > 0 && places.length === 0) return null;
+          return places;
+        },
+        `fetchPlacesAggregatedExternal (${path})`,
+        { signal, skipConnection },
+      ),
+    ),
   );
-  const all = results.flat();
-  const map = new Map<string, PlaceResponseDTO>();
-  for (const p of all) {
-    if (!map.has(p.slug)) map.set(p.slug, p);
+  const failed = results.find((result) => !result.data);
+  if (failed) {
+    return {
+      data: null,
+      error: failed.error,
+      status: failed.status ?? 502,
+    };
   }
-  return Array.from(map.values());
+  const map = new Map<string, PlaceResponseDTO>();
+  for (const result of results) {
+    for (const p of result.data!) {
+      if (!map.has(p.slug)) map.set(p.slug, p);
+    }
+  }
+  return { data: Array.from(map.values()), error: null, status: 200 };
+}
+
+export async function fetchPlacesAggregatedExternal(
+  options: Pick<RequestInit, "signal"> & { skipConnection?: boolean } = {},
+): Promise<PlaceResponseDTO[]> {
+  const result = await fetchPlacesAggregatedExternalResult(options);
+  if (!result.data) {
+    throw Object.assign(
+      result.error ?? new Error("fetchPlacesAggregatedExternal: failed"),
+      { status: result.status ?? 502 },
+    );
+  }
+  return result.data;
 }

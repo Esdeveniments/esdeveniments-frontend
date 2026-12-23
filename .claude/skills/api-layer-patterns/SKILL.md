@@ -35,34 +35,38 @@ From `lib/api/categories-external.ts`:
 
 ```typescript
 import { CategorySummaryResponseDTO } from "types/api/category";
-import { fetchWithHmac } from "lib/api/fetch-wrapper";
+import { fetchBackendJsonResult } from "./detail-external";
 import { getApiUrl } from "@utils/api-helpers";
-import { parseCategories } from "lib/validation/category";
+import type { SafeFetchResult } from "types/fetch";
+import { parseCategoriesStrict } from "lib/validation/category";
 
-export async function fetchCategoriesExternal(): Promise<CategorySummaryResponseDTO[]> {
-  const api = getApiUrl();
-  try {
-    // No `next: { revalidate }` - uses no-store to avoid cache explosion
-    const res = await fetchWithHmac(`${api}/categories`);
-    if (!res.ok) {
-      console.error(`Failed to fetch categories: HTTP ${res.status}`);
-      return [];
-    }
-    const json = await res.json();
-    return parseCategories(json);
-  } catch (error) {
-    console.error("fetchCategoriesExternal: failed", error);
-    return [];
-  }
+export function fetchCategoriesExternalResult({
+  skipConnection,
+}: { skipConnection?: boolean } = {}): Promise<
+  SafeFetchResult<CategorySummaryResponseDTO[]>
+> {
+  return fetchBackendJsonResult(
+    `${getApiUrl()}/categories`,
+    parseCategoriesStrict,
+    "fetchCategoriesExternal",
+    { skipConnection },
+  );
+}
+
+export async function fetchCategoriesExternal(
+  options: { skipConnection?: boolean } = {},
+): Promise<CategorySummaryResponseDTO[]> {
+  const { data } = await fetchCategoriesExternalResult(options);
+  return data ?? [];
 }
 ```
 
 - **Base URL**: `getApiUrl()` (`utils/api-helpers.ts`) resolves `API_URL` → `NEXT_PUBLIC_API_URL` → `config/api-defaults.json`. It already ends in `/api`, so write `${getApiUrl()}/categories`, not `/api/categories`.
 - **Missing config**: `getApiUrl()` never returns empty. If a missing config must take the fallback path, check `isApiUrlConfigured()` first (see `lib/api/users-external.ts`, `lib/api/promotions.ts`).
-- **Validation**: parse with a helper from `lib/validation/<resource>.ts` (`parseCategories`, `parsePagedEvents`, …). See the `data-validation-patterns` skill.
+- **Validation**: parse with a helper from `lib/validation/<resource>.ts` (`parseCategoriesStrict`, `parsePagedEvents`, …). See the `data-validation-patterns` skill.
 - **Reads** never throw: `!res.ok` → log and return `[]`/`null`/empty page; `catch` → log and return the same.
 - **Mutations** throw. On a non-OK response read `response.text()` first and put it in the error. JSON/FormData POST/PUT/DELETE pass `skipBodySigning: true`. Copy `lib/api/sponsors-external.ts` or `lib/api/favorites-external.ts`.
-- **Need the status upstream?** Return a result object instead of a fallback, like `fetchEventsExternalResult` in `lib/api/events-external.ts`, so the route can answer with an error status.
+- **Need the status upstream?** Use `fetchBackendJsonResult` (`lib/api/detail-external.ts`) to expose a `SafeFetchResult<T>` (`*ExternalResult`), so the internal route can return the upstream error status while the plain `*External` helper keeps its safe server fallback.
 
 ### `fetchWithHmac` (`lib/api/fetch-wrapper.ts`)
 
@@ -76,13 +80,22 @@ From `app/api/categories/route.ts`:
 
 ```typescript
 import { NextResponse } from "next/server";
-import { fetchCategoriesExternal } from "@lib/api/categories-external";
+import { fetchCategoriesExternalResult } from "@lib/api/categories-external";
 import { handleApiError } from "@utils/api-error-handler";
 
 export async function GET() {
   try {
-    const data = await fetchCategoriesExternal();
-    return NextResponse.json(data, {
+    const result = await fetchCategoriesExternalResult();
+    if (!result.data) {
+      return NextResponse.json(
+        { error: "Categories service unavailable" },
+        {
+          status: result.status ?? 502,
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
+    }
+    return NextResponse.json(result.data, {
       status: 200,
       headers: {
         "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
@@ -97,8 +110,8 @@ export async function GET() {
 ```
 
 - **Cache-Control** is set per route; read the neighbours in `app/api/**/route.ts` before picking values. Successful public GETs start with `public,`. Two examples: `/api/events` uses `s-maxage=1800, stale-while-revalidate=3600`; `/api/categories` uses `86400, 86400`. Per-user, auth and mutation responses use `no-store`.
-- **Don't let the CDN cache a failure.** If the success response is cacheable and the backend failed, return the error status with `Cache-Control: no-store`, not a cached empty list. See `app/api/events/route.ts`. `/api/categories` above doesn't do this yet: `fetchCategoriesExternal` returns `[]` on failure, so an outage is cached for a day.
-- `handleApiError` (`utils/api-error-handler.ts`) logs, reports to Sentry and returns a JSON error.
+- **Don't let the CDN or Service Worker cache a failure.** If the success response is cacheable and the backend failed, return the upstream error status with `Cache-Control: no-store`, never a cached empty list. `handleApiError` also sets `Cache-Control: no-store`.
+- `handleApiError` (`utils/api-error-handler.ts`) logs, reports to Sentry and returns a JSON error with `Cache-Control: no-store`.
 - Parse and clamp query params in the route (see the `page`/`size` clamp in `app/api/events/route.ts`).
 
 ### Cloudflare cache and mutations
@@ -212,7 +225,7 @@ Templates with placeholders: `templates/external-wrapper-template.ts`, `template
 ## Reference files
 
 - `lib/api/fetch-wrapper.ts`: `fetchWithHmac`
-- `lib/api/detail-external.ts`: `fetchBackendDetailBySlug` (strict detail-by-slug fetch shared by `events-external.ts` and `news-external.ts`)
+- `lib/api/detail-external.ts`: `fetchBackendJsonResult` (status-preserving JSON fetch for external wrappers) and `fetchBackendDetailBySlug` (strict detail-by-slug fetch shared by `events-external.ts` and `news-external.ts`)
 - `utils/api-helpers.ts`: `getApiUrl`, `isApiUrlConfigured`, query builders
 - `utils/api-gate.ts`: public route lists
 - `utils/api-error-handler.ts`: `handleApiError`, `getSanitizedErrorMessage`

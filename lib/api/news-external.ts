@@ -1,5 +1,7 @@
-import { fetchWithHmac } from "./fetch-wrapper";
-import { fetchBackendDetailBySlug } from "./detail-external";
+import {
+  fetchBackendDetailBySlug,
+  fetchBackendJsonResult,
+} from "./detail-external";
 import type {
   NewsSummaryResponseDTO,
   NewsDetailResponseDTO,
@@ -26,18 +28,13 @@ async function fetchStrictPaged<T>(
   label: string,
   options?: { skipConnection?: boolean; signal?: AbortSignal },
 ): Promise<T> {
-  // No `next: { revalidate }` - uses no-store to avoid cache explosion
-  const res = await fetchWithHmac(url, options);
-  if (!res.ok) {
-    throw Object.assign(new Error(`${label}: HTTP ${res.status}`), {
-      status: res.status,
+  const result = await fetchBackendJsonResult(url, parse, label, options);
+  if (!result.data) {
+    throw Object.assign(result.error ?? new Error(`${label}: failed`), {
+      status: result.status ?? 502,
     });
   }
-  const parsed = parse(await res.json());
-  if (!parsed) {
-    throw Object.assign(new Error(`${label}: invalid payload`), { status: 502 });
-  }
-  return parsed;
+  return result.data;
 }
 
 export class IncompleteNewsPageError extends Error {

@@ -1,7 +1,7 @@
 import { fetchWithHmac } from "./fetch-wrapper";
 import {
   fetchBackendDetailBySlug,
-  transportFailureStatus,
+  fetchBackendJsonResult,
 } from "./detail-external";
 import {
   parseCategorizedEvents,
@@ -51,63 +51,37 @@ export async function fetchEventsExternal(
   return data ?? emptyPagedResponse(0, 12);
 }
 
-export async function fetchEventsExternalResult(
+export function fetchEventsExternalResult(
   params: FetchEventsParams,
 ): Promise<SafeFetchResult<PagedResponseDTO<EventSummaryResponseDTO>>> {
-  const api = getApiUrl();
-  try {
-    const qs = buildEventsQuery(params);
-    // No `next: { revalidate }` - uses no-store to avoid cache explosion
-    const res = await fetchWithHmac(`${api}/events?${qs.toString()}`);
-    if (!res.ok) {
-      const error = new Error(`fetchEventsExternal: HTTP ${res.status}`);
-      console.error(error.message);
-      return {
-        data: null,
-        error,
-        status: res.status >= 400 ? res.status : 502,
-      };
-    }
-    const data = parsePagedEvents(await res.json());
-    if (!data) {
-      return {
-        data: null,
-        error: new Error("fetchEventsExternal: invalid paged events payload"),
-        status: 502,
-      };
-    }
-    return { data, error: null, status: 200 };
-  } catch (error) {
-    console.error("fetchEventsExternal: failed", error);
-    const failure =
-      error instanceof Error || error instanceof DOMException
-        ? error
-        : new Error(String(error));
-    return { data: null, error: failure, status: transportFailureStatus(error) };
+  const qs = buildEventsQuery(params);
+  return fetchBackendJsonResult(
+    `${getApiUrl()}/events?${qs.toString()}`,
+    parsePagedEvents,
+    "fetchEventsExternal",
+  );
+}
+
+export function fetchCategorizedEventsExternalResult(
+  maxEventsPerCategory?: number,
+): Promise<SafeFetchResult<CategorizedEvents>> {
+  const params = new URLSearchParams();
+  if (maxEventsPerCategory !== undefined) {
+    params.append("maxEventsPerCategory", String(maxEventsPerCategory));
   }
+  const url = `${getApiUrl()}/events/categorized${params.toString() ? `?${params}` : ""}`;
+  return fetchBackendJsonResult(
+    url,
+    parseCategorizedEvents,
+    "fetchCategorizedEventsExternal",
+  );
 }
 
 export async function fetchCategorizedEventsExternal(
   maxEventsPerCategory?: number,
 ): Promise<CategorizedEvents> {
-  const api = getApiUrl();
-  try {
-    const params = new URLSearchParams();
-    if (maxEventsPerCategory !== undefined) {
-      params.append("maxEventsPerCategory", String(maxEventsPerCategory));
-    }
-    const url = `${api}/events/categorized${params.toString() ? `?${params}` : ""}`;
-    // No `next: { revalidate }` - uses no-store to avoid cache explosion
-    const res = await fetchWithHmac(url);
-    if (!res.ok) {
-      console.error(`fetchCategorizedEventsExternal: HTTP ${res.status}`);
-      return {};
-    }
-    return parseCategorizedEvents(await res.json()) ?? {};
-  } catch (error) {
-    console.error("fetchCategorizedEventsExternal: failed", error);
-    return {};
-  }
+  const { data } = await fetchCategorizedEventsExternalResult(maxEventsPerCategory);
+  return data ?? {};
 }
 
 /**

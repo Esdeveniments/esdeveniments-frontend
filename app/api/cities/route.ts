@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
-import { fetchCitiesExternal } from "@lib/api/cities-external";
+import { fetchCitiesExternalResult } from "@lib/api/cities-external";
 import { handleApiError } from "@utils/api-error-handler";
 
 export async function GET() {
   try {
-    const data = await fetchCitiesExternal();
-    return NextResponse.json(data, {
+    const result = await fetchCitiesExternalResult();
+    if (!result.data) {
+      return NextResponse.json(
+        { error: "Cities service unavailable" },
+        {
+          status: result.status ?? 502,
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
+    }
+    return NextResponse.json(result.data, {
       status: 200,
       headers: {
         "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
@@ -13,7 +22,7 @@ export async function GET() {
     });
   } catch (e) {
     return handleApiError(e, "/api/cities", {
-      fallbackData: [],
+      errorMessage: "Cities service unavailable",
     });
   }
 }

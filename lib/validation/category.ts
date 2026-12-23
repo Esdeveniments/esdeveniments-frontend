@@ -24,16 +24,22 @@ export const CategoryDetailResponseDTOSchema = z
   })
   .passthrough();
 
-export function parseCategories(input: unknown): CategorySummaryResponseDTO[] {
+export function parseCategoriesStrict(
+  input: unknown,
+): CategorySummaryResponseDTO[] | null {
   const result = CategorySummaryArraySchema.safeParse(input);
   if (!result.success) {
     console.error(
       "parseCategories: invalid categories payload",
       result.error.format()
     );
-    return [];
+    return null;
   }
   return result.data;
+}
+
+export function parseCategories(input: unknown): CategorySummaryResponseDTO[] {
+  return parseCategoriesStrict(input) ?? [];
 }
 
 export function parseCategoryDetail(

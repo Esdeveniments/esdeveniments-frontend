@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fetchCategorizedEventsExternal } from "@lib/api/events-external";
+import { fetchCategorizedEventsExternalResult } from "@lib/api/events-external";
 import { handleApiError } from "@utils/api-error-handler";
 
 export async function GET(request: Request) {
@@ -9,8 +9,18 @@ export async function GET(request: Request) {
     const parsed = raw ? parseInt(raw, 10) : NaN;
     const maxEventsPerCategory =
       Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, 100) : undefined;
-    const data = await fetchCategorizedEventsExternal(maxEventsPerCategory);
-    return NextResponse.json(data, {
+    const result =
+      await fetchCategorizedEventsExternalResult(maxEventsPerCategory);
+    if (!result.data) {
+      return NextResponse.json(
+        { error: "Events service unavailable" },
+        {
+          status: result.status ?? 502,
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
+    }
+    return NextResponse.json(result.data, {
       status: 200,
       headers: {
         // s-maxage=1800: categorized events change infrequently.
@@ -20,7 +30,7 @@ export async function GET(request: Request) {
     });
   } catch (e) {
     return handleApiError(e, "/api/events/categorized", {
-      fallbackData: {},
+      errorMessage: "Events service unavailable",
     });
   }
 }
