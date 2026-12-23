@@ -1,6 +1,7 @@
 import { fetchWithHmac } from "./fetch-wrapper";
 import { getApiUrl } from "@utils/api-helpers";
 import type { DetailFetchOptions } from "types/api/internal";
+import type { SafeFetchResult } from "types/fetch";
 
 // Status for a backend request that never got a response: 504 when it was
 // aborted or timed out, 502 otherwise.
@@ -8,6 +9,49 @@ export function transportFailureStatus(error: unknown): number {
   const name =
     error instanceof Error || error instanceof DOMException ? error.name : "";
   return name === "AbortError" || name === "TimeoutError" ? 504 : 502;
+}
+
+export async function fetchBackendJsonResult<T>(
+  url: string,
+  parse: (json: unknown) => T | null,
+  label: string,
+  options?: DetailFetchOptions,
+): Promise<SafeFetchResult<T>> {
+  try {
+    // No `next: { revalidate }` - uses no-store to avoid cache explosion
+    const res = await fetchWithHmac(url, options);
+    if (!res.ok) {
+      const error = new Error(`${label}: HTTP ${res.status}`);
+      console.error(error.message);
+      return {
+        data: null,
+        error,
+        status: res.status >= 400 ? res.status : 502,
+      };
+    }
+    const data = parse(await res.json());
+    if (data === null) {
+      const error = new Error(`${label}: invalid payload`);
+      console.error(error.message);
+      return {
+        data: null,
+        error,
+        status: 502,
+      };
+    }
+    return { data, error: null, status: 200 };
+  } catch (error) {
+    console.error(`${label}: failed`, error);
+    const failure =
+      error instanceof Error || error instanceof DOMException
+        ? error
+        : new Error(String(error));
+    return {
+      data: null,
+      error: failure,
+      status: transportFailureStatus(error),
+    };
+  }
 }
 
 // A valid detail slug only uses URL-safe slug characters (letters, digits,

@@ -8,6 +8,7 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("lib/validation/category", () => ({
   parseCategories: vi.fn((data: unknown) => data),
+  parseCategoriesStrict: vi.fn((data: unknown) => data),
 }));
 
 vi.mock("react", async () => {

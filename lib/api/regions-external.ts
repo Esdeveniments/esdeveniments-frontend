@@ -1,57 +1,56 @@
 import { fetchWithHmac } from "./fetch-wrapper";
+import { fetchBackendJsonResult } from "./detail-external";
 import { getApiUrl } from "@utils/api-helpers";
 import { RegionSummaryResponseDTO } from "types/api/event";
 import { RegionsGroupedByCitiesResponseDTO } from "types/api/region";
-import { parseRegionsGrouped } from "@lib/validation/region";
+import type { SafeFetchResult } from "types/fetch";
+import {
+  parseRegionsGroupedStrict,
+  parseRegionsStrict,
+} from "@lib/validation/region";
 
 // IMPORTANT: Do NOT add `next: { revalidate }` to external fetches.
 // This creates a separate cache entry for every unique URL.
 // Use `cache: "no-store"` (fetchWithHmac default) to avoid unbounded cache growth.
 // Internal API routes handle caching via Cache-Control headers instead.
 
+export function fetchRegionsExternalResult(): Promise<
+  SafeFetchResult<RegionSummaryResponseDTO[]>
+> {
+  return fetchBackendJsonResult(
+    `${getApiUrl()}/places/regions`,
+    parseRegionsStrict,
+    "fetchRegionsExternal",
+  );
+}
+
 export async function fetchRegionsExternal(): Promise<
   RegionSummaryResponseDTO[]
 > {
-  const api = getApiUrl();
-  try {
-    // No `next: { revalidate }` - uses no-store to avoid cache explosion
-    const res = await fetchWithHmac(`${api}/places/regions`);
-    if (!res.ok) {
-      console.error(`fetchRegionsExternal: HTTP ${res.status}`);
-      return [];
-    }
-    return res.json();
-  } catch (error) {
-    console.error("fetchRegionsExternal: failed", error);
-    return [];
-  }
+  const { data } = await fetchRegionsExternalResult();
+  return data ?? [];
 }
 
 // skipConnection: for the startup warm-up (instrumentation.ts), which runs
 // outside a request, where connection() throws.
-export async function fetchRegionsOptionsExternal({
+export function fetchRegionsOptionsExternalResult({
   skipConnection,
 }: { skipConnection?: boolean } = {}): Promise<
-  RegionsGroupedByCitiesResponseDTO[]
+  SafeFetchResult<RegionsGroupedByCitiesResponseDTO[]>
 > {
-  const api = getApiUrl();
-  try {
-    // No `next: { revalidate }` - uses no-store to avoid cache explosion
-    const res = await fetchWithHmac(`${api}/places/regions/options`, {
-      skipConnection,
-    });
-    if (!res.ok) {
-      console.error(`fetchRegionsOptionsExternal: HTTP ${res.status}`);
-      return [];
-    }
-    const raw: unknown = await res.json();
-    // Validate with Zod and enrich with computed slug (API omits it).
-    // parseRegionsGrouped returns [] on validation failure (safe fallback).
-    return parseRegionsGrouped(raw);
-  } catch (error) {
-    console.error("fetchRegionsOptionsExternal: failed", error);
-    return [];
-  }
+  return fetchBackendJsonResult(
+    `${getApiUrl()}/places/regions/options`,
+    parseRegionsGroupedStrict,
+    "fetchRegionsOptionsExternal",
+    { skipConnection },
+  );
+}
+
+export async function fetchRegionsOptionsExternal(
+  options: { skipConnection?: boolean } = {},
+): Promise<RegionsGroupedByCitiesResponseDTO[]> {
+  const { data } = await fetchRegionsOptionsExternalResult(options);
+  return data ?? [];
 }
 
 export async function fetchRegionByIdExternal(

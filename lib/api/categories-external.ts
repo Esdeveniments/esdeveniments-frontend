@@ -3,8 +3,13 @@ import {
   CategorySummaryResponseDTO,
 } from "types/api/category";
 import { fetchWithHmac } from "lib/api/fetch-wrapper";
+import { fetchBackendJsonResult } from "./detail-external";
 import { getApiUrl } from "@utils/api-helpers";
-import { parseCategories, parseCategoryDetail } from "lib/validation/category";
+import type { SafeFetchResult } from "types/fetch";
+import {
+  parseCategoriesStrict,
+  parseCategoryDetail,
+} from "lib/validation/category";
 
 // IMPORTANT: Do NOT add `next: { revalidate }` to external fetches.
 // This creates a separate cache entry for every unique URL.
@@ -18,23 +23,24 @@ export const CATEGORIES_LIST_CACHE_KEY = "categories";
 
 // skipConnection: for the startup warm-up (instrumentation.ts), which runs
 // outside a request, where connection() throws.
-export async function fetchCategoriesExternal({
+export function fetchCategoriesExternalResult({
   skipConnection,
-}: { skipConnection?: boolean } = {}): Promise<CategorySummaryResponseDTO[]> {
-  const api = getApiUrl();
-  try {
-    // No `next: { revalidate }` - uses no-store to avoid cache explosion
-    const res = await fetchWithHmac(`${api}/categories`, { skipConnection });
-    if (!res.ok) {
-      console.error(`Failed to fetch categories: HTTP ${res.status}`);
-      return [];
-    }
-    const json = await res.json();
-    return parseCategories(json);
-  } catch (error) {
-    console.error("fetchCategoriesExternal: failed", error);
-    return [];
-  }
+}: { skipConnection?: boolean } = {}): Promise<
+  SafeFetchResult<CategorySummaryResponseDTO[]>
+> {
+  return fetchBackendJsonResult(
+    `${getApiUrl()}/categories`,
+    parseCategoriesStrict,
+    "fetchCategoriesExternal",
+    { skipConnection },
+  );
+}
+
+export async function fetchCategoriesExternal(
+  options: { skipConnection?: boolean } = {},
+): Promise<CategorySummaryResponseDTO[]> {
+  const { data } = await fetchCategoriesExternalResult(options);
+  return data ?? [];
 }
 
 export async function fetchCategoryByIdExternal(

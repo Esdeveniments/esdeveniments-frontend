@@ -8,6 +8,7 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("lib/validation/city", () => ({
   parseCities: vi.fn((data: unknown) => data),
+  parseCitiesStrict: vi.fn((data: unknown) => data),
 }));
 
 vi.mock("react", async () => {

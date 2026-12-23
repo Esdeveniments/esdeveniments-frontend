@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { slugifySegment } from "@utils/string-helpers";
+import type { RegionSummaryResponseDTO } from "types/api/event";
 import type { RegionsGroupedByCitiesResponseDTO } from "types/api/region";
+import { RegionSummaryResponseDTOSchema } from "./event";
 
 /**
  * Schema for each city in the regions/options dropdown response.
@@ -25,6 +27,36 @@ const RegionGroupedRawSchema = z.object({
 });
 
 const RegionGroupedArraySchema = z.array(RegionGroupedRawSchema);
+const RegionSummaryArraySchema = z.array(RegionSummaryResponseDTOSchema);
+
+export function parseRegionsStrict(
+  data: unknown,
+): RegionSummaryResponseDTO[] | null {
+  const raw = RegionSummaryArraySchema.safeParse(data);
+  if (!raw.success) {
+    console.error("parseRegionsStrict: validation failed", raw.error.format());
+    return null;
+  }
+  return raw.data;
+}
+
+export function parseRegionsGroupedStrict(
+  data: unknown,
+): RegionsGroupedByCitiesResponseDTO[] | null {
+  const raw = RegionGroupedArraySchema.safeParse(data);
+  if (!raw.success) {
+    console.error(
+      "parseRegionsGrouped: validation failed",
+      raw.error.format(),
+    );
+    return null;
+  }
+
+  return raw.data.map((region) => ({
+    ...region,
+    slug: region.slug || slugifySegment(region.name),
+  }));
+}
 
 /**
  * Parse and enrich regions-with-cities payload from the external API.
@@ -38,17 +70,5 @@ const RegionGroupedArraySchema = z.array(RegionGroupedRawSchema);
 export function parseRegionsGrouped(
   data: unknown,
 ): RegionsGroupedByCitiesResponseDTO[] {
-  const raw = RegionGroupedArraySchema.safeParse(data);
-  if (!raw.success) {
-    console.error(
-      "parseRegionsGrouped: validation failed",
-      raw.error.format(),
-    );
-    return [];
-  }
-
-  return raw.data.map((region) => ({
-    ...region,
-    slug: region.slug || slugifySegment(region.name),
-  }));
+  return parseRegionsGroupedStrict(data) ?? [];
 }

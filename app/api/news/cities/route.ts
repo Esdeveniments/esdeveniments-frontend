@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { fetchNewsCitiesExternal } from "@lib/api/news-external";
+import { fetchNewsCitiesStrictExternal } from "@lib/api/news-external";
 import { handleApiError } from "@utils/api-error-handler";
-import { emptyPagedResponse } from "@utils/api-helpers";
+import { getErrorStatus } from "@utils/error-status";
 
 export async function GET(request: Request) {
   try {
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const page = url.searchParams.get("page");
     const size = url.searchParams.get("size");
 
-    const data = await fetchNewsCitiesExternal({
+    const data = await fetchNewsCitiesStrictExternal({
       page: page ? parseInt(page, 10) : undefined,
       size: size ? parseInt(size, 10) : undefined,
     });
@@ -22,8 +22,15 @@ export async function GET(request: Request) {
       },
     });
   } catch (e) {
+    const status = getErrorStatus(e);
+    if (status !== undefined) {
+      return NextResponse.json(
+        { error: "News service unavailable" },
+        { status, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     return handleApiError(e, "/api/news/cities", {
-      fallbackData: emptyPagedResponse(),
+      errorMessage: "News service unavailable",
     });
   }
 }
