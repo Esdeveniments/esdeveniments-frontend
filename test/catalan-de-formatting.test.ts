@@ -62,6 +62,18 @@ describe("formatCatalanDe with article support", () => {
 
     it("should handle edge cases correctly", () => {
       expect(formatCatalanDe("gent gran", true, true)).toBe("de la gent gran");
+      expect(formatCatalanDe("festes populars", true, true)).toBe(
+        "de les festes populars"
+      );
+      expect(formatCatalanDe("fires i mercats", true, true)).toBe(
+        "de les fires i mercats"
+      );
+      expect(formatCatalanDe("salut i benestar", true, true)).toBe(
+        "de la salut i benestar"
+      );
+      expect(formatCatalanDe("tallers de salut", true, true)).toBe(
+        "dels tallers de salut"
+      );
       expect(formatCatalanDe("festivals", true, true)).toBe("dels festivals");
       expect(formatCatalanDe("tallers i formació", true, true)).toBe(
         "dels tallers i formació"

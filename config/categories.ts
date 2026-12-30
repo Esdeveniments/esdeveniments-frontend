@@ -95,4 +95,4 @@ export const PRIORITY_CATEGORY_SLUGS = Object.entries(CATEGORY_CONFIG)
 /**
  * Maximum number of category sections to display on homepage.
  */
-export const MAX_CATEGORY_SECTIONS = 5;
+export const MAX_CATEGORY_SECTIONS = 4;

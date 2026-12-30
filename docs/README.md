@@ -77,6 +77,11 @@ pipeline.
   `kabi.world`, `CitySpark`, `Data Thistle`, `6AM City`, `Zvents`), full
   competitor feature bank, and tightened 3-pillar syndicated widget + self-serve
   API plan (tracked in `#925`).
+- [`growth/homepage-redesign-plan-2026-12.md`](./growth/homepage-redesign-plan-2026-12.md):
+  4-year GA4 + 16-month GSC baseline, 25-site Catalan and global design-system
+  benchmark, section-by-section homepage redesign spec (light hero, curated
+  `Popular ara`, dynamic territory hub, `getCategorizedEventsCached`, `/`
+  ad-free), and verified before/after Lighthouse CI and DOM metrics (PR `#937`).
 
 ## Product
 

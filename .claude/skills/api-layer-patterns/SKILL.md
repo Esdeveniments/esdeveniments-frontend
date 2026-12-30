@@ -172,8 +172,8 @@ export const getCategories = reactCache(fetchCategories); // per-request dedupe
   - Export a `clear*Caches()` and register it: add the tag to `CacheTag`/`RevalidatableTag` (`types/cache.ts`), then to `ALLOWED_TAGS` and `TAG_TO_CLEAR_FN` in `app/api/revalidate/route.ts`. Unregistered caches only expire after 24 h.
 - A wrapper behind a cache must not hide a failure as a valid value: `fetchPlaceBySlugExternal` and `fetchPlacesAggregatedExternal` throw on errors and invalid payloads.
 - Wrap readers used by both `generateMetadata` and the page in React `cache()`.
-- Inside `"use cache"`, `connection()` throws: call `fetchWithHmac(url, { skipConnection: true })` and throw on failure, so the error is not cached. See `getCachedEventsPage`/`fetchEventsCached` in `lib/api/events.ts` (the `[place]` page's events).
-- `fetchEvents` and `fetchCategorizedEvents` have no cache (`no-store`).
+- Inside `"use cache"`, `connection()` throws: call `fetchWithHmac(url, { skipConnection: true })` and throw on failure (or empty response where empty means failure), so nothing bad is cached. See `getCachedEventsPage`/`fetchEventsCached` (the `[place]` page's events) and `getCachedCategorizedEvents`/`getCategorizedEventsCached` (the `/` homepage's categorized events, tagged `events` + `events:categorized`) in `lib/api/events.ts`.
+- `fetchEvents` and `fetchCategorizedEvents` remain uncached (`no-store`) fallbacks.
 - Browser code (SWR hooks) fetches relative `/api/...` URLs directly, e.g. `components/hooks/useEvents.ts`.
 
 ## Query builders and parameter mapping

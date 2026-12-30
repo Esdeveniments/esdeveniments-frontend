@@ -5,7 +5,7 @@ description: How to validate untrusted data with Zod in esdeveniments.cat - back
 
 # Data validation patterns
 
-Rule (AGENTS.md › API layer): parse every backend response with Zod in the external wrapper, and have reads return a safe fallback instead of throwing. One older reader still casts raw JSON (`fetchCategorizedEventsExternal` in `lib/api/events-external.ts`); don't copy it, and add a parser when you touch them. Where the parse call sits in the three layers: `api-layer-patterns` skill.
+Rule (AGENTS.md › API layer): parse every backend response with Zod in the external wrapper, and have reads return a safe fallback instead of throwing. Two older region readers still return raw JSON (`fetchRegionsExternal` and `fetchRegionByIdExternal` in `lib/api/regions-external.ts`); don't copy them, and add a parser when you touch them. Where the parse call sits in the three layers: `api-layer-patterns` skill.
 
 ## Where schemas live
 

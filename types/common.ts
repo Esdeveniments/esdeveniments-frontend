@@ -472,6 +472,7 @@ export interface EventsAroundServerProps extends EventsAroundProps {
   showJsonLd?: boolean;
   jsonLdId?: string;
   analyticsCategory?: string;
+  hideCategoryBadge?: boolean;
 }
 
 export interface BaseLayoutProps {
@@ -767,4 +768,25 @@ export interface ExternalStore<T> {
   getInitial(): T;
   set(next: T): void;
   subscribe(listener: () => void): () => void;
+}
+
+export type HomepageCurationTier = 1 | 2 | 3;
+
+export interface HomepageCuratedCategorySection<TEvent = unknown> {
+  key: string;
+  categoryName: string;
+  categorySlug: string;
+  events: TEvent[];
+}
+
+export interface HomepageCuratedSelection<TEvent = unknown> {
+  popularEvents: TEvent[];
+  categorySections: HomepageCuratedCategorySection<TEvent>[];
+  orderedEvents: TEvent[];
+}
+
+export interface HomepageTerritoryItem {
+  readonly slug: string;
+  readonly label: string;
+  readonly type: Exclude<PlaceType, "">;
 }

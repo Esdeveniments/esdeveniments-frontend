@@ -73,7 +73,8 @@ BOUNCE_SEVERE_DELTA = 0.05
 TRACKED_CUSTOM_EVENTS = [
     "filter_change", "search", "share", "share_error", "add_to_calendar",
     "add_to_calendar_view", "load_more", "outbound_click", "view_event_page",
-    "hero_cta_click", "sponsor_click", "select_category", "home_chip_click",
+    "hero_cta_click", "hero_date_click", "home_organizer_cta_click",
+    "sponsor_click", "select_category", "home_chip_click",
     "ai_referrer", "select_event", "search_results_loaded", "filters_open",
     "filter_chip_click", "filter_remove", "restaurant_section_view",
     "restaurant_promote_click", "location_selected", "hero_date_filter_toggle",

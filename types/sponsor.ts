@@ -176,6 +176,8 @@ export interface SponsorBannerSlotProps {
    * to appear when no town sponsor exists.
    */
   fallbackPlaces?: string[];
+  /** When true, renders nothing unless a paid sponsor is active (no house ad or empty CTA). */
+  hideHouseAd?: boolean;
 }
 
 /**

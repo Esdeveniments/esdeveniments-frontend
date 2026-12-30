@@ -270,7 +270,7 @@ function classifyCategory(
   const masculineTraps = /(cinema|programa|tema)$/i;
 
   const isFeminine =
-    FEMININE_EXCEPTIONS.some((e) => full.includes(e)) ||
+    FEMININE_EXCEPTIONS.some((e) => full === e || full.startsWith(`${e} `)) ||
     pluralCions ||
     (feminineEndings.test(stem) && !masculineTraps.test(stem));
 

@@ -3,46 +3,37 @@
     "Home": {
       "seoSections": {
         "weekend": {
-          "title": "Què fer aquest cap de setmana",
+          "title": "Cap de setmana",
           "links": {
-            "topPlans": "10 plans per al cap de setmana",
-            "popularFestes": "Festes populars cap de setmana",
-            "family": "Activitats amb nens cap de setmana",
-            "music": "Concerts cap de setmana"
+            "barcelona": "Cap de setmana a Barcelona",
+            "girona": "Cap de setmana a Girona",
+            "tarragona": "Cap de setmana a Tarragona",
+            "lleida": "Cap de setmana a Lleida",
+            "maresme": "Cap de setmana al Maresme",
+            "vallesOriental": "Cap de setmana al Vallès Oriental"
           }
         },
         "today": {
-          "title": "Què fer avui",
+          "title": "Avui",
           "links": {
-            "barcelona": "Què fer avui a Barcelona",
-            "maresme": "Què fer avui al Maresme",
-            "vallesOriental": "Què fer avui al Vallès Oriental",
-            "mataro": "Què fer avui a Mataró"
+            "barcelona": "Avui a Barcelona",
+            "maresme": "Avui al Maresme",
+            "vallesOriental": "Avui al Vallès Oriental",
+            "mataro": "Avui a Mataró",
+            "girona": "Avui a Girona",
+            "tarragona": "Avui a Tarragona",
+            "lleida": "Avui a Lleida"
           }
         },
         "tomorrow": {
-          "title": "Què fer demà",
+          "title": "Demà",
           "links": {
-            "barcelona": "Què fer demà a Barcelona",
-            "baixLlobregat": "Què fer demà al Baix Llobregat",
-            "vallesOriental": "Què fer demà al Vallès Oriental"
+            "barcelona": "Demà a Barcelona",
+            "baixLlobregat": "Demà al Baix Llobregat",
+            "vallesOriental": "Demà al Vallès Oriental",
+            "girona": "Demà a Girona",
+            "tarragona": "Demà a Tarragona"
           }
-        },
-        "localAgendas": {
-          "title": "Agendes locals més visitades"
-        }
-      },
-      "featuredPlaces": {
-        "barcelona": {
-          "title": "Què fer a Barcelona",
-          "subtitle": "Plans destacats a la ciutat"
-        },
-        "maresme": {
-          "title": "Agenda del Maresme",
-          "subtitle": "El millor de la comarca"
-        },
-        "vallesOccidental": {
-          "title": "Plans al Vallès Occidental"
         }
       },
       "noscriptDescription": "Esdeveniments.cat és la plataforma gratuïta més completa per descobrir esdeveniments culturals a Catalunya. Consulta l'agenda de concerts, teatre, exposicions, festivals, activitats familiars i molt més en més de 900 municipis catalans. Troba què fer avui, demà o aquest cap de setmana a prop teu.",
@@ -685,10 +676,10 @@
       },
       "logoAlt": "Logo Esdeveniments.cat",
       "aria": {
-        "home": "Home",
+        "home": "Inici",
         "agenda": "Agenda",
         "favorites": "Preferits",
-        "publish": "Publish",
+        "publish": "Publica",
         "news": "Notícies"
       },
       "languageLabel": "Idioma",
@@ -778,15 +769,15 @@
       "retry": "Torna-ho a provar",
       "selectPlaceholder": "Cercar població o comarca...",
       "subtitleDefault": "Agenda cultural, festes majors i activitats",
-      "searchPlaceholder": "Cerca esdeveniments {placeIn}...",
       "clearSearch": "Neteja la cerca",
-      "search": "Cerca"
+      "search": "Cerca",
+      "changeLocation": "{place}: canvia la ubicació",
+      "searchExamplesPlaceholder": "Concerts, fires, pobles…"
     },
     "HeroFilters": {
       "today": "Avui",
       "tomorrow": "Demà",
-      "weekend": "Cap de setmana",
-      "active": "actiu"
+      "weekend": "Cap de setmana"
     },
     "HomePageSkeleton": {
       "seeAlso": "Vegeu també"
@@ -796,10 +787,14 @@
       "relatedEvents": "Esdeveniments relacionats"
     },
     "ServerEventsCategorized": {
-      "cta": "No trobes el que busques?",
-      "ctaButton": "Veure tota l'agenda",
-      "quickCategoriesTitle": "Explora per interessos",
-      "popularTitle": "Popular ara a Catalunya"
+      "popularTitle": "Popular ara a Catalunya",
+      "interestsAriaLabel": "Explora per interessos i festivitats",
+      "shortFamilyLabel": "Família",
+      "territoryTitle": "Explora Catalunya per territori",
+      "territorySubtitle": "Capitals i comarques amb més activitat cultural ara mateix.",
+      "organizerTitle": "Organitzes un acte o una festa?",
+      "organizerDescription": "Publica'l gratuïtament en dos minuts i arriba a persones que busquen plans a prop teu.",
+      "organizerButton": "Publica un acte gratis"
     },
     "Filters": {
       "triggerLabel": "Filtres",
@@ -928,11 +923,6 @@
       "formatHelper": "JPG, PNG o WebP",
       "change": "Canvia"
     },
-    "HeroCTA": {
-      "buttonBase": "Veure esdeveniments",
-      "dateWeekend": "aquest cap de setmana",
-      "helper": "Descobreix els millors plans a prop teu"
-    },
     "PromotionInfoModal": {
       "title": "Promociona el teu restaurant",
       "intro1": "Vols que el teu restaurant aparegui destacat aquí quan la gent mira un esdeveniment proper? Estem preparant el sistema de promocions.",
@@ -957,17 +947,11 @@
       "loginCta": "Inicia sessió per veure restaurants",
       "empty": "Ara mateix no podem mostrar restaurants a prop."
     },
-    "FeaturedPlaceSection": {
-      "seeMore": "Veure més",
-      "aria": "Explora {title} per data"
-    },
     "EventCategories": {
       "title": "Categories"
     },
     "CategoryEventsSection": {
-      "heading": "L'agenda {categoryPhrase} a Catalunya",
-      "seeMore": "Veure més",
-      "headingNoArticle": "Agenda a Catalunya · {categoryName}"
+      "seeMore": "Veure més"
     },
     "Weather": {
       "title": "El temps",
@@ -1456,7 +1440,7 @@
       },
       "root": {
         "title": "Què fer a Catalunya. Agenda {year}",
-        "subTitle": "Agenda cultural a Catalunya aquest {month}, amb concerts, exposicions, teatre, activitats familiars i plans per a totes les edats.",
+        "subTitle": "Concerts, fires, festes majors i plans culturals aquest {month}.",
         "metaTitle": "Esdeveniments.cat: què fer a Catalunya, agenda cultural {year}",
         "metaDescription": "Descobreix què fer a Catalunya aquest {month}. Explora concerts, exposicions, teatre, activitats familiars i plans gratuïts a prop teu.",
         "notFound": "Ho sentim, però no hi ha esdeveniments disponibles a Catalunya en aquest moment. Mira altres dates o localitats properes a la nostra agenda cultural, on segur que hi trobaràs plans que t’agradaran."

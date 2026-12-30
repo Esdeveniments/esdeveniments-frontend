@@ -49,8 +49,43 @@ test.describe("Home flow", () => {
       const href = await seeMoreLinks.nth(index).getAttribute("href");
       expect(href).toBeTruthy();
       expect(href).not.toContain("%20");
-      // Allow both patterns: /catalunya/... for categories and /place for featured places
       expect(href).toMatch(/^\/(catalunya\/[a-z0-9-]+|[a-z0-9-]+)$/);
     }
+  });
+
+  test("navigates in 1 click from hero date links and exposes location trigger + territory hub", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 90000 });
+
+    const locationButton = page.getByTestId("hero-location-button");
+    await expect(locationButton).toBeVisible({
+      timeout: process.env.CI ? 60000 : 30000,
+    });
+    await expect(locationButton).toContainText("Catalunya");
+
+    const dateLinks = page.getByTestId("hero-date-links");
+    await expect(dateLinks.getByRole("link", { name: "Avui" })).toHaveAttribute(
+      "href",
+      "/catalunya/avui",
+    );
+    await expect(
+      dateLinks.getByRole("link", { name: "Cap de setmana" }),
+    ).toHaveAttribute("href", "/catalunya/cap-de-setmana");
+
+    const territoryHeading = page.getByTestId("home-territory-heading");
+    await expect(territoryHeading).toBeVisible();
+    await expect(territoryHeading).toContainText(
+      "Explora Catalunya per territori",
+    );
+
+    const gironaLink = page.getByTestId("home-territory-link-girona");
+    await expect(gironaLink).toHaveAttribute("href", "/girona");
+    await expect(gironaLink).toContainText("Girona");
+
+    await dateLinks.getByRole("link", { name: "Cap de setmana" }).click();
+    await expect(page).toHaveURL(/\/catalunya\/cap-de-setmana/, {
+      timeout: process.env.CI ? 60000 : 30000,
+    });
   });
 });

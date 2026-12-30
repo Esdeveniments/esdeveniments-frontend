@@ -163,8 +163,7 @@ describe("text search outcome", () => {
 
   it("doesn't report abandoned after a submit from anywhere, or another outcome", () => {
     markSuggestionsShown("hero_search");
-    // The hero CTA submits outside the search box, even with the list closed.
-    markTextSearchSubmitted("hero_cta", "castell");
+    markTextSearchSubmitted("hero_search", "castell");
     flushAbandonedSearch();
     markSuggestionsShown("search");
     sendSearchOutcomeGA("search", "place");

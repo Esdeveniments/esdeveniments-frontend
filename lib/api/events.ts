@@ -12,14 +12,14 @@ import {
   emptyPagedResponse,
 } from "@utils/api-helpers";
 import { slugifySegment } from "@utils/string-helpers";
-import { eventsTag, eventTag } from "@lib/cache/tags";
+import { eventsTag, eventsCategorizedTag, eventTag } from "@lib/cache/tags";
 import { eventDetailCache } from "@lib/cache/event-detail-cache";
 import type { ServerReaderOptions } from "types/api/internal";
 import { cacheLife, cacheTag } from "next/cache";
 import { getErrorStatus } from "@utils/error-status";
 import { markEventReadFailed } from "./event-outage";
 import { reportCachedReadFailure } from "./report-cached-read";
-import { parsePagedEvents } from "@lib/validation/event";
+import { parseCategorizedEvents, parsePagedEvents } from "@lib/validation/event";
 import {
   fetchCategorizedEventsExternal,
   fetchEventBySlug as fetchEventBySlugExternal,
@@ -585,8 +585,8 @@ function createE2EEvent(
 }
 
 /**
- * Fetch events categorized by category, straight from the backend (no-store;
- * the home page caches its render).
+ * Fetch events categorized by category straight from the backend (no-store
+ * fallback; `/` uses `getCategorizedEventsCached`).
  */
 export async function fetchCategorizedEvents(
   maxEventsPerCategory?: number,
@@ -609,6 +609,58 @@ export async function fetchCategorizedEvents(
 // Cached wrapper to deduplicate categorized events within the same request
 // Mirrors existing pattern used for events/news slugs
 export const getCategorizedEvents = cache(fetchCategorizedEvents);
+
+async function getCachedCategorizedEvents(
+  maxEventsPerCategory?: number,
+): Promise<CategorizedEvents> {
+  "use cache";
+  cacheTag(eventsTag, eventsCategorizedTag);
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  return reportCachedReadFailure(
+    async () => {
+      const params = new URLSearchParams();
+      if (maxEventsPerCategory !== undefined) {
+        params.append("maxEventsPerCategory", String(maxEventsPerCategory));
+      }
+      const url = `${getApiUrl()}/events/categorized${params.toString() ? `?${params}` : ""}`;
+      const res = await fetchWithHmac(url, {
+        skipConnection: true,
+        timeout: CACHED_EVENTS_TIMEOUT_MS,
+      });
+      if (!res.ok) {
+        throw new Error(`getCachedCategorizedEvents: HTTP ${res.status}`);
+      }
+      const data = parseCategorizedEvents(await res.json());
+      if (!data || Object.keys(data).length === 0) {
+        throw new Error("getCachedCategorizedEvents: invalid or empty payload");
+      }
+      return data;
+    },
+    {
+      tags: {
+        section: "events-categorized-fetch",
+        fallback: "cached-read-failed",
+      },
+      extra: { maxEventsPerCategory },
+    },
+  );
+}
+
+export async function fetchCategorizedEventsCached(
+  maxEventsPerCategory?: number,
+): Promise<CategorizedEvents> {
+  const startedAt = performance.now();
+  try {
+    return await getCachedCategorizedEvents(maxEventsPerCategory);
+  } catch {
+    if (performance.now() - startedAt >= CACHED_EVENTS_TIMEOUT_MS) {
+      return isE2ETestMode ? buildE2EFallbackCategorizedEvents() : {};
+    }
+    return fetchCategorizedEvents(maxEventsPerCategory);
+  }
+}
+
+export const getCategorizedEventsCached = cache(fetchCategorizedEventsCached);
 
 function buildE2EFallbackCategorizedEvents(): CategorizedEvents {
   const now = new Date();

@@ -17,7 +17,7 @@ import type { SearchBoxSuggestion } from "types/search";
  * until they arrive a place name stays a search.
  */
 export function useHeroSearchSubmit(
-  context: "hero_search" | "hero_cta",
+  context: "hero_search",
 ): (suggestion?: SearchBoxSuggestion) => void {
   const { place, date, searchTerm, setSearchTerm } = useHero();
   const router = useRouter();

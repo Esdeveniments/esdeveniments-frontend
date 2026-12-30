@@ -9,6 +9,7 @@ import type {
 } from "types/ui";
 import { DEFAULT_LOCALE } from "types/i18n";
 import { NO_VIGNETTE_LINK_ATTRS } from "@utils/constants";
+import { ensureLocale, localizePath } from "@utils/i18n-routing";
 
 const VARIANT_CLASSES: Record<PressableLinkVariant, string> = {
   inline: "pressable-inline",
@@ -34,14 +35,8 @@ export function LocalizedPressableAnchor({
   disableNavigationSignal = false,
   ...props
 }: LocalizedPressableAnchorProps) {
-  const prefix = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
-  const withLocale = (path: string) => {
-    if (!path.startsWith("/")) return path;
-    if (!prefix) return path;
-    if (path === "/") return prefix || "/";
-    if (path.startsWith(prefix)) return path;
-    return `${prefix}${path}`;
-  };
+  const appLocale = ensureLocale(locale);
+  const withLocale = (path: string) => localizePath(path, appLocale);
 
   const normalizeHref = (hrefValue: PressableAnchorProps["href"]) => {
     if (typeof hrefValue === "string") {

@@ -1,3 +1,14 @@
+import type { AppLocale } from "types/i18n";
+
+const DEFAULT_PLACE_LABELS: Record<AppLocale, string> = {
+  ca: "Catalunya",
+  es: "Cataluña",
+  en: "Catalonia",
+};
+
+export const getDefaultPlaceLabel = (locale: AppLocale): string =>
+  DEFAULT_PLACE_LABELS[locale] ?? DEFAULT_PLACE_LABELS.ca;
+
 export const buildHeroUrl = (
   place: string,
   date: string | null,

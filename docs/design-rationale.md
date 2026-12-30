@@ -141,17 +141,20 @@ Event cards (`CardLayout` in its `default`, `featured`, `row` and `compact` form
 
 ## 3. Homepage Structure
 
-### 3.1 Current Architecture (validated as sound)
+### 3.1 Current Architecture (updated Dec 2026, PR `#937`)
+
+See `docs/growth/homepage-redesign-plan-2026-12.md` for the full analytics, competitor, and SEO rationale.
 
 ```
-Hero (text + search + date pills + CTA)
-→ Sponsor banner
-→ SEO link sections (weekend / today / tomorrow / local agendas)
-→ Category buttons ("Explore by interests")
-→ Featured places (Barcelona, Maresme, Vallès Occidental) with carousels
-→ Category event sections (up to 5 categories) with carousels
-→ Bottom CTA ("No trobes el que busques?")
-→ Footer
+Light Hero (localized H1 + unified [Location | Search | Submit] pill + 1-click date links)
+→ Single-row interest and in-season festivity strip
+→ Promoted events (when active)
+→ Popular ara a Catalunya (curated, photo-first, single preloaded LCP card)
+→ Paid-only Sponsor banner (hidden when no paid Catalunya sponsor is active)
+→ Curated category carousels (up to 4 categories, deduped against Popular ara, no repeated card category badge)
+→ Dynamic Catalonia Territory Hub + compact 4-column editorial SEO date/festivity links
+→ Slim organizer CTA strip (/publica)
+→ Footer (carries the single 13-town Featured agendas block and Sponsor CTA)
 ```
 
 ### 3.2 Strengths (don't change these)
@@ -159,32 +162,28 @@ Hero (text + search + date pills + CTA)
 | Strength                          | Why it matters                                                                      |
 | --------------------------------- | ----------------------------------------------------------------------------------- |
 | **Geographic depth**              | No competitor covers all of Catalunya — regions and towns, not just Barcelona       |
-| **SEO link architecture**         | Massive internal linking ("Què fer avui a Barcelona") — genuine organic search moat |
-| **Date-specific quick filtering** | "Avui / Demà / Cap de setmana" per-section — more granular than any competitor      |
+| **SEO link architecture**         | Clean indexable 1- and 2-segment internal links below events, with zero `noindex` links |
+| **Date-specific quick filtering** | 1-click "Avui / Demà / Cap de setmana" links in hero + territory date columns       |
 | **Category icons**                | Culturally specific to Catalan events (Festes Populars, Fires i Mercats)            |
-| **Content density**               | Dozens of real upcoming events organized by geography + category                    |
+| **Content density**               | Curated upcoming events above the fold, organized by popularity, category and place |
 | **3-locale i18n**                 | ca/es/en — ahead of all local competitors                                           |
 
-### 3.3 Known Gaps (future opportunities)
+### 3.3 Remaining Opportunities (deferred)
 
-| Gap                                   | Competitive reference                               | Priority |
-| ------------------------------------- | --------------------------------------------------- | -------- |
-| No hero visual/image                  | Eventbrite, Fever, Time Out all use hero photos     | High     |
-| No "Popular/Trending" section         | Fever's "Top 10" drives engagement                  | High     |
-| No price/free on cards                | Eventbrite/Fever show prominently                   | High     |
-| No social proof framing               | Fever uses star ratings; Meetup shows "X going"     | Medium   |
-| Sponsor banner before content         | Eventbrite puts ads inline, not before events       | Medium   |
-| No newsletter/email capture           | Time Out's primary retention channel                | Medium   |
-| Featured places hardcoded (3 regions) | A user from Tarragona sees Barcelona/Maresme first  | Medium   |
-| SEO link chips lack visual punch      | Flat gray chips vs. Fever's themed collection cards | Low      |
+| Gap                                   | Competitive reference                               | Status / Priority |
+| ------------------------------------- | --------------------------------------------------- | ----------------- |
+| No price/free on cards                | Eventbrite/Fever show prominently                   | Open (High)       |
+| No social proof framing               | Fever uses star ratings; Meetup shows "X going"     | Open (Medium)     |
+| No newsletter/email capture           | Time Out's primary retention channel                | Open (Medium)     |
+| "Popular ara" section                 | Fever's "Top 10" drives engagement                  | Shipped Dec 2026  |
+| Sponsor banner moved below Popular    | Eventbrite puts ads inline, not before events       | Shipped Dec 2026  |
+| Dynamic all-Catalonia territory hub   | Replaces 3 hardcoded featured-place carousels       | Shipped Dec 2026  |
 
-### 3.4 Hero Image Decision
+### 3.4 Hero Surface & Retired Photo Decision
 
-A castellers (human towers) image was sourced from Unsplash (Andrea Huls Pareja, Barcelona, April 2023). File: `public/static/images/hero-castellers.webp` (1920×1080, 113 KB WebP), plus `-1280` (1x laptops), `-m1152` (a 1152×1080 centre crop for phones up to 440px) and `-m800` (the same crop at 800×750). Phones get `-m1152.avif` and `-m800.avif` first (sharp AVIF, quality 45, effort 9, 4:4:4 chroma; 49.7 KB and 30.8 KB against 67.5 KB and 46.0 KB for the WebP crops), with the WebP crops as the fallback source. `config/hero-image.ts` holds the `srcset` values that the `<picture>` and the preload links share.
+In March 2026 a castellers (human towers) image was sourced from Unsplash (Andrea Huls Pareja, Barcelona, April 2023) as `public/static/images/hero-castellers.webp` (plus `-1280`, `-m1152`, `-m800`, and AVIF variants, with `config/hero-image.ts`).
 
-**Why castellers**: Most iconic symbol of Catalan culture (UNESCO Intangible Cultural Heritage). Vibrant yellow/blue palette complements brand red. Upward angle creates aspiration. Sky in upper 40% provides contrast space for white text overlay.
-
-**Usage**: Darkened background behind hero section — `background: linear-gradient(rgba(0,0,0,0.55), ...), url(...)`.
+**Retired on `/` in Dec 2026 (PR `#937`):** Once the hero tightened to bring event cards above the fold, the full-bleed photo cropped into an ultrawide ~7:1 to 9:1 letterbox strip while adding 30 to 113 KB to initial load. Following Airbnb, Luma, and Meetup, the homepage hero switched to a light `bg-muted/50` discovery surface (`DESIGN.md`) so the event photography directly below carries the page color. The `public/static/images/hero-castellers*` assets remain in the repo because `e2e/image-proxy.spec.ts` probes them as a self-hosted test upstream.
 
 ---
 

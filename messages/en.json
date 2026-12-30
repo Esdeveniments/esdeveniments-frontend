@@ -3,46 +3,37 @@
     "Home": {
       "seoSections": {
         "weekend": {
-          "title": "What to do this weekend",
+          "title": "Weekend",
           "links": {
-            "topPlans": "10 plans for the weekend",
-            "popularFestes": "Popular festivals this weekend",
-            "family": "Activities with kids this weekend",
-            "music": "Concerts this weekend"
+            "barcelona": "Weekend in Barcelona",
+            "girona": "Weekend in Girona",
+            "tarragona": "Weekend in Tarragona",
+            "lleida": "Weekend in Lleida",
+            "maresme": "Weekend in the Maresme",
+            "vallesOriental": "Weekend in Vallès Oriental"
           }
         },
         "today": {
-          "title": "What to do today",
+          "title": "Today",
           "links": {
-            "barcelona": "What to do today in Barcelona",
-            "maresme": "What to do today in the Maresme",
-            "vallesOriental": "What to do today in Vallès Oriental",
-            "mataro": "What to do today in Mataró"
+            "barcelona": "Today in Barcelona",
+            "maresme": "Today in the Maresme",
+            "vallesOriental": "Today in Vallès Oriental",
+            "mataro": "Today in Mataró",
+            "girona": "Today in Girona",
+            "tarragona": "Today in Tarragona",
+            "lleida": "Today in Lleida"
           }
         },
         "tomorrow": {
-          "title": "What to do tomorrow",
+          "title": "Tomorrow",
           "links": {
-            "barcelona": "What to do tomorrow in Barcelona",
-            "baixLlobregat": "What to do tomorrow in Baix Llobregat",
-            "vallesOriental": "What to do tomorrow in Vallès Oriental"
+            "barcelona": "Tomorrow in Barcelona",
+            "baixLlobregat": "Tomorrow in Baix Llobregat",
+            "vallesOriental": "Tomorrow in Vallès Oriental",
+            "girona": "Tomorrow in Girona",
+            "tarragona": "Tomorrow in Tarragona"
           }
-        },
-        "localAgendas": {
-          "title": "Most visited local agendas"
-        }
-      },
-      "featuredPlaces": {
-        "barcelona": {
-          "title": "What to do in Barcelona",
-          "subtitle": "Featured plans in the city"
-        },
-        "maresme": {
-          "title": "Maresme agenda",
-          "subtitle": "The best of the county"
-        },
-        "vallesOccidental": {
-          "title": "Plans in Vallès Occidental"
         }
       },
       "noscriptDescription": "Esdeveniments.cat is the most comprehensive free platform for discovering cultural events across Catalonia. Browse concerts, theatre, exhibitions, festivals, family activities, and more across 900+ Catalan municipalities. Find what to do today, tomorrow, or this weekend near you.",
@@ -760,15 +751,15 @@
       "retry": "Try again",
       "selectPlaceholder": "Search town or county...",
       "subtitleDefault": "Cultural agenda, festivals, and activities",
-      "searchPlaceholder": "Search events {placeIn}...",
       "clearSearch": "Clear search",
-      "search": "Search"
+      "search": "Search",
+      "changeLocation": "{place}: change location",
+      "searchExamplesPlaceholder": "Concerts, fairs, towns…"
     },
     "HeroFilters": {
       "today": "Today",
       "tomorrow": "Tomorrow",
-      "weekend": "Weekend",
-      "active": "active"
+      "weekend": "Weekend"
     },
     "HomePageSkeleton": {
       "seeAlso": "See also"
@@ -778,10 +769,14 @@
       "relatedEvents": "Related events"
     },
     "ServerEventsCategorized": {
-      "cta": "Can't find what you're looking for?",
-      "ctaButton": "View full agenda",
-      "quickCategoriesTitle": "Explore by interests",
-      "popularTitle": "Popular now in Catalonia"
+      "popularTitle": "Popular now in Catalonia",
+      "interestsAriaLabel": "Explore by interests and festivities",
+      "shortFamilyLabel": "Family",
+      "territoryTitle": "Explore Catalonia by region",
+      "territorySubtitle": "Cities and counties with the most cultural activity right now.",
+      "organizerTitle": "Organising an event or festival?",
+      "organizerDescription": "Publish it for free in two minutes and reach people looking for plans nearby.",
+      "organizerButton": "Publish an event free"
     },
     "Filters": {
       "triggerLabel": "Filters",
@@ -910,11 +905,6 @@
       "formatHelper": "JPG, PNG or WebP",
       "change": "Change"
     },
-    "HeroCTA": {
-      "buttonBase": "See events",
-      "dateWeekend": "this weekend",
-      "helper": "Discover the best plans near you"
-    },
     "PromotionInfoModal": {
       "title": "Promote your restaurant",
       "intro1": "Want your restaurant featured here when people view a nearby event? We're preparing the promotions system.",
@@ -939,16 +929,10 @@
       "title": "Where you can eat",
       "promote": "Promote your restaurant"
     },
-    "FeaturedPlaceSection": {
-      "seeMore": "See more",
-      "aria": "Explore {title} by date"
-    },
     "EventCategories": {
       "title": "Categories"
     },
     "CategoryEventsSection": {
-      "heading": "The {categoryPhrase} agenda in Catalonia",
-      "headingNoArticle": "Agenda in Catalonia · {categoryName}",
       "seeMore": "See more"
     },
     "Weather": {
@@ -1456,7 +1440,7 @@
       },
       "root": {
         "title": "What to do in Catalonia. Agenda {year}",
-        "subTitle": "Agenda today in Catalonia this {month}, with concerts, exhibitions, theatre, family activities, and plans for all ages.",
+        "subTitle": "Concerts, fairs, local festivals and cultural plans this {month}.",
         "metaTitle": "Esdeveniments.cat: what to do in Catalonia, cultural agenda {year}",
         "metaDescription": "Explore today's agenda in Catalonia: concerts, exhibitions, theatre, family activities, and free plans to inspire you this {month}.",
         "notFound": "Sorry, there are no events available in Catalonia right now. Check other dates or nearby locations in our cultural agenda, where you'll surely find plans you'll like."
