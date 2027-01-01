@@ -59,6 +59,9 @@ HIGH_BOUNCE_MIN_SESSIONS = 20
 HIGH_BOUNCE_THRESHOLD = 0.7
 BOUNCE_DIVERGENCE_THRESHOLD = 0.15
 LOW_USAGE_THRESHOLD = 50
+# Distinct users who got 0 results for a term before it counts as a content gap.
+# Same floor as CONTENT_GAP_MIN_USERS in ga-dashboard.py.
+CONTENT_GAP_MIN_USERS = 3
 # KPIs compare two overlapping 90-day windows spaced ~14 days apart, so a 30%
 # two-week drop moves the 90-day sum by ~4.7%: 2% filters rounding/jitter, 2-10%
 # surfaces as P2, and >=10% fires P1.
@@ -140,10 +143,10 @@ LOCALE_PATH_PREFIXES = ["/es/", "/en/"]
 TODAY = datetime.now(timezone.utc)
 END = (TODAY - timedelta(days=3)).strftime("%Y-%m-%d")
 START_90 = (TODAY - timedelta(days=93)).strftime("%Y-%m-%d")
-START_30 = (TODAY - timedelta(days=33)).strftime("%Y-%m-%d")
+START_30 = (TODAY - timedelta(days=32)).strftime("%Y-%m-%d")
 START_RECENT = (TODAY - timedelta(days=EXPIRED_EVENT_RECENT_DAYS + 2)).strftime("%Y-%m-%d")
-END_PREV = (TODAY - timedelta(days=34)).strftime("%Y-%m-%d")
-START_PREV = (TODAY - timedelta(days=63)).strftime("%Y-%m-%d")
+END_PREV = (TODAY - timedelta(days=33)).strftime("%Y-%m-%d")
+START_PREV = (TODAY - timedelta(days=62)).strftime("%Y-%m-%d")
 
 # ─── AUTH ───
 gsc = None
@@ -267,6 +270,30 @@ def find_cannibalization(rows):
         key=lambda x: x["total_impressions"],
         reverse=True,
     )[:20]
+
+
+def find_query_trends(recent_rows, previous_rows):
+    """Impression changes of the queries returned for both periods. Search
+    Console returns top rows by clicks, not all of them, so a query missing from
+    one period has an unknown count there, not 0."""
+    previous = {r["keys"][0]: r for r in previous_rows}
+    trends = []
+    for r in recent_rows:
+        p = previous.get(r["keys"][0])
+        if not p:
+            continue
+        trends.append({
+            "query": r["keys"][0],
+            "clicks_now": r["clicks"],
+            "clicks_prev": p["clicks"],
+            "impressions_now": r["impressions"],
+            "impressions_prev": p["impressions"],
+            "impressions_delta": r["impressions"] - p["impressions"],
+        })
+    return {
+        "rising": sorted(trends, key=lambda x: x["impressions_delta"], reverse=True)[:15],
+        "declining": sorted(trends, key=lambda x: x["impressions_delta"])[:15],
+    }
 
 
 def find_expired_events(rows, window_start):
@@ -497,24 +524,10 @@ def collect_gsc_data():
         ]
 
     # Trends: last 30d vs previous 30d
-    recent = {r["keys"][0]: r for r in gsc_query(["query"], START_30, END, 200)}
-    previous = {r["keys"][0]: r for r in gsc_query(["query"], START_PREV, END_PREV, 200)}
-    trends = []
-    for q in set(recent) | set(previous):
-        r = recent.get(q, {"clicks": 0, "impressions": 0})
-        p = previous.get(q, {"clicks": 0, "impressions": 0})
-        trends.append({
-            "query": q,
-            "clicks_now": r["clicks"],
-            "clicks_prev": p["clicks"],
-            "impressions_now": r["impressions"],
-            "impressions_prev": p["impressions"],
-            "impressions_delta": r["impressions"] - p["impressions"],
-        })
-    data["trends"] = {
-        "rising": sorted(trends, key=lambda x: x["impressions_delta"], reverse=True)[:15],
-        "declining": sorted(trends, key=lambda x: x["impressions_delta"])[:15],
-    }
+    data["trends"] = find_query_trends(
+        gsc_query(["query"], START_30, END, limit=25000),
+        gsc_query(["query"], START_PREV, END_PREV, limit=25000),
+    )
 
     # Search appearance (rich results)
     sa_rows = gsc_query(["searchAppearance"], START_90, END)
@@ -1092,9 +1105,10 @@ def collect_ga4_data():
         },
     }
 
-    # Zero-result searches (results_count = 0)
+    # Zero-result searches (results_count = 0). `count` is search_results_loaded
+    # events (one per listing mount), so users is the demand signal.
     zero_result_rows = ga_report(
-        ["searchTerm"], ["eventCount"],
+        ["searchTerm"], ["totalUsers", "eventCount"],
         dim_filter=FilterExpression(and_group=FilterExpressionList(expressions=[
             FilterExpression(filter=Filter(
                 field_name="eventName",
@@ -1108,7 +1122,7 @@ def collect_ga4_data():
         limit=15,
     )
     data["behavior"]["zero_result_searches"] = [
-        {"term": r["dims"][0], "count": safe_int(r["metrics"][0])}
+        {"term": r["dims"][0], "users": safe_int(r["metrics"][0]), "count": safe_int(r["metrics"][1])}
         for r in zero_result_rows if r["dims"][0] != "(not set)"
     ]
 
@@ -1272,6 +1286,8 @@ def generate_markdown(data, previous=None):
 
     # ── Trends ──
     lines.append("## 📈 Query Trends (30d vs Previous 30d)")
+    lines.append("")
+    lines.append("Only queries Search Console returned for both periods; new and vanished queries are left out.")
     lines.append("")
     lines.append("### Rising")
     lines.append("| Query | Δ Impressions | Current | Previous |")
@@ -1663,10 +1679,10 @@ def generate_markdown(data, previous=None):
             lines.append("")
             lines.append("Users searched for these but found nothing — content gaps or search issues:")
             lines.append("")
-            lines.append("| Search Term | Times |")
-            lines.append("|------------|-------|")
+            lines.append("| Search Term | Users | Loads |")
+            lines.append("|------------|-------|-------|")
             for r in zrs:
-                lines.append(f"| {sanitize_md(r['term'])} | {r['count']:,} |")
+                lines.append(f"| {sanitize_md(r['term'])} | {r['users']:,} | {r['count']:,} |")
             lines.append("")
 
         # ── Publish Funnel Health ──
@@ -1931,12 +1947,12 @@ def generate_actions(data, previous=None):
             })
 
         # Zero-result searches (content gaps)
-        if len(zrs) >= 3:
-            terms = ", ".join(r["term"] for r in zrs[:5])
-            total = sum(r["count"] for r in zrs)
+        gaps = [r for r in zrs if r["users"] >= CONTENT_GAP_MIN_USERS]
+        if gaps:
+            terms = ", ".join(r["term"] for r in gaps[:5])
             actions.append({
-                "priority": "P1",
-                "title": f"{len(zrs)} search terms return 0 results ({total} searches lost)",
+                "priority": "P2",
+                "title": f"{len(gaps)} search terms return 0 results for {CONTENT_GAP_MIN_USERS}+ users each",
                 "description": f"Content gaps for: {terms}. Consider adding events/categories for these searches or improving search fuzzy matching.",
             })
 

@@ -136,4 +136,90 @@ print(json.dumps({
     // Cutoff is 2026-10-01: Oct 5 is still within 60 days of the window start.
     expect(parsed.expired.sort()).toEqual(["2025-10-31", "2026-09-01"]);
   });
+
+  it("compares only queries present in both periods", () => {
+    const scriptPath = join(process.cwd(), "scripts", "seo-audit.py");
+    const output = execFileSync(
+      "python3",
+      [
+        "-B",
+        "-c",
+        `
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("seo_audit", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+def row(query, impressions):
+    return {"keys": [query], "position": 5.0, "clicks": 1, "impressions": impressions}
+
+trends = mod.find_query_trends(
+    [row("agenda maresme", 150), row("agenda masnou", 40), row("only recent", 900)],
+    [row("agenda maresme", 100), row("agenda masnou", 70), row("only previous", 900)],
+)
+print(json.dumps({k: [[t["query"], t["impressions_delta"]] for t in v] for k, v in trends.items()}))
+`,
+        scriptPath,
+      ],
+      { encoding: "utf8" },
+    );
+
+    expect(JSON.parse(output)).toEqual({
+      rising: [
+        ["agenda maresme", 50],
+        ["agenda masnou", -30],
+      ],
+      declining: [
+        ["agenda masnou", -30],
+        ["agenda maresme", 50],
+      ],
+    });
+  });
+
+  it("raises a P2 content gap only for terms that enough users searched", () => {
+    const scriptPath = join(process.cwd(), "scripts", "seo-audit.py");
+    const output = execFileSync(
+      "python3",
+      [
+        "-B",
+        "-c",
+        `
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("seo_audit", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+def gap_actions(searches):
+    data = {
+        "gsc": {"quick_wins": [], "cannibalization": [], "search_appearance": []},
+        "ga4": {
+            "kpis": {},
+            "custom_events": {},
+            "high_bounce_pages": [],
+            "behavior": {"zero_result_searches": searches},
+        },
+        "cwv": {},
+    }
+    return [[a["priority"], a["description"]] for a in mod.generate_actions(data) if "0 results" in a["title"]]
+
+thin = [{"term": t, "users": 2, "count": 9} for t in ["blaned", "micro obert", "bahaus"]]
+print(json.dumps({
+    "thin": gap_actions(thin),
+    "demand": gap_actions([{"term": "talleres", "users": 3, "count": 3}] + thin),
+}))
+`,
+        scriptPath,
+      ],
+      { encoding: "utf8" },
+    );
+
+    const parsed = JSON.parse(output) as { thin: string[][]; demand: string[][] };
+
+    expect(parsed.thin).toEqual([]);
+    expect(parsed.demand).toEqual([
+      ["P2", expect.stringContaining("Content gaps for: talleres.")],
+    ]);
+  });
 });
